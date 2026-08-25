@@ -86,6 +86,19 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
   ayarlarla neyin yakalandığını, maskeli halini ve daha geniş bir kapsamın ne
   ekleyeceğini gösterir. "Neden maskelemedi?" sorusunun cevabı burada.
 
+## GitHub'a yükleme
+
+Depo git geçmişiyle birlikte geliyor (`v0.1.0` ilk sürüm, `v0.2.0` hata avı).
+Kendi hesabında boş bir depo açıp:
+
+```
+git remote add origin git@github.com:KULLANICI/ortu-chrome.git
+git push -u origin main --tags
+```
+
+CI (`.github/workflows/ci.yml`) her push'ta birim testlerini, DOM testlerini ve
+ikonların depodakiyle aynı üretildiğini denetler.
+
 ## Kurulum
 
 ```
