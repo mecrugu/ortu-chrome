@@ -1,0 +1,14 @@
+{
+  "name": "ortu-chrome",
+  "version": "0.1.0",
+  "description": "Chrome eklentisi: yapay zeka sitelerine yazdığınız ve yapıştırdığınız kişisel verileri tarayıcıdan çıkmadan maskeler",
+  "private": true,
+  "scripts": {
+    "test": "node test.js",
+    "icons": "node tools/make-icons.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
