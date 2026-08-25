@@ -1,9 +1,23 @@
 // Örtü — biçimden tanınan veriler
 //
 // Buradaki her tanıyıcı bir regex + isteğe bağlı bir doğrulayıcıdan oluşur.
-// Doğrulayıcı varsa skoru belirler: sağlama toplamı tutan bir TC kimlik ile
-// rastgele 11 hane aynı güvende değil. Tutmayan aday ATILMAZ, düşük skorla
-// listede kalır — bir gizlilik aracında yanlış negatif, yanlış pozitiften pahalı.
+// Doğrulayıcı skoru belirler; üç ayrı değer var:
+//
+//   score    doğrulayıcısı olmayan tanıyıcının sabit skoru
+//   valid    sağlama tuttuğunda
+//   invalid  sağlama TUTMADIĞINDA
+//
+// `invalid` bilinçli olarak tür tür ayarlanıyor. TC/IBAN/kart biçimindeki bir
+// dizi, sağlaması tutmasa bile büyük olasılıkla hassastır (yazım hatası, elle
+// değiştirilmiş örnek, farklı ülke formatı) — bunlar varsayılan eşiğin ÜSTÜNDE
+// kalır, panelde düşük güven çubuğuyla görünür ve kullanıcı isterse işareti
+// kaldırır. Vergi numarası ve IP ise tutmadığında düşürülür: 10 haneli sayı ve
+// nokta ayraçlı sayı günlük metinde sipariş/sürüm numarası olarak sürekli
+// geçiyor ve her birini panele koymak, paneli okunmaz hale getiriyordu.
+//
+// Yön şu: bir gizlilik aracında yanlış negatif, yanlış pozitiften pahalıdır —
+// ama panel gürültüden okunmaz hale gelirse kullanıcı hepsini onaylamayı
+// öğrenir ve bu da bir yanlış negatif üretir.
 
 function ortuOnlyDigits(s) {
     return String(s).replace(/\D/g, '');
@@ -81,6 +95,7 @@ const ORTU_PATTERNS = [
         score: 0.55,
         validate: ortuValidIBAN,
         valid: 1.0,
+        invalid: 0.5,
     },
     {
         entity: 'KREDI_KARTI',
@@ -88,6 +103,7 @@ const ORTU_PATTERNS = [
         score: 0.35,
         validate: ortuValidLuhn,
         valid: 0.9,
+        invalid: 0.5,
     },
     {
         entity: 'TC_KIMLIK',
@@ -95,17 +111,21 @@ const ORTU_PATTERNS = [
         score: 0.5,
         validate: ortuValidTC,
         valid: 0.95,
+        invalid: 0.5,
     },
     {
         entity: 'TELEFON',
         // 0532 123 45 67 · +90 532 123 45 67 · (0212) 555 44 33
-        re: /(?:\+90|0090|0)?[ .-]?\(?(?:5\d{2}|2\d{2}|3\d{2}|4\d{2})\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}\b/g,
+        // (?<![\d+]) ve (?!\d) şart: bu kalıp bunlar olmadan 16 haneli bir kart
+        // numarasının İÇİNDE eşleşiyor ve numarayı "telefon" diye etiketliyordu.
+        re: /(?<![\d+])(?:\+90|0090|0)?[ .-]?\(?(?:5\d{2}|2\d{2}|3\d{2}|4\d{2})\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}(?!\d)/g,
         score: 0.8,
         validate: (v) => {
             const d = ortuOnlyDigits(v);
             return d.length >= 10 && d.length <= 12;
         },
         valid: 0.9,
+        invalid: 0,
     },
     {
         entity: 'VERGI_NO',
@@ -113,6 +133,7 @@ const ORTU_PATTERNS = [
         score: 0.3,
         validate: ortuValidVergiNo,
         valid: 0.85,
+        invalid: 0,
     },
     {
         entity: 'PASAPORT',
@@ -135,6 +156,7 @@ const ORTU_PATTERNS = [
         score: 0.4,
         validate: ortuValidIPv4,
         valid: 0.9,
+        invalid: 0,
     },
     {
         entity: 'DOSYA_NO',

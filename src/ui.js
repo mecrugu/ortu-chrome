@@ -72,7 +72,10 @@ const ORTU_UI = (() => {
     .link:hover { background: #1e2632 }
     .link:focus-visible { outline: 2px solid #5fd3b0; outline-offset: 1px }
 
-    .body { overflow-y: auto; padding: 6px 0; }
+    /* min-height: 0 şart. Flex çocuğunun varsayılan min-height'i auto olduğu
+       için liste uzunken panel max-height'ini aşıyor ve alt sıra (gönder
+       düğmeleri) ekranın dışında kalıyordu. */
+    .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 0; }
 
     .row {
       display: grid; grid-template-columns: 20px 1fr auto;
@@ -215,12 +218,17 @@ const ORTU_UI = (() => {
         panel.setAttribute('aria-modal', 'true');
         panel.setAttribute('aria-label', 'Örtü kontrolü');
 
+        // Çözme görünümü maskeleme değil, okuma işidir: liste, "maskesiz gönder"
+        // ve stil ayarı burada anlamsız, gizleniyor.
+        const isDecode = opts.reason === 'decode';
+
         // Başlık
         const head = el('div', 'head');
         head.append(el('span', 'dot'), el('strong', 'brand', 'Örtü'));
         head.appendChild(el('span', 'why',
-            opts.reason === 'paste' ? 'yapıştırma kontrolü'
-                : opts.reason === 'field' ? 'alan kontrolü' : 'gönderim kontrolü'));
+            isDecode ? 'çözülmüş metin'
+                : opts.reason === 'paste' ? 'yapıştırma kontrolü'
+                    : opts.reason === 'field' ? 'alan kontrolü' : 'gönderim kontrolü'));
         const close = el('button', 'x', '✕');
         close.setAttribute('aria-label', 'Kapat');
         close.onclick = () => { closePanel(); opts.onCancel && opts.onCancel(); };
@@ -242,6 +250,7 @@ const ORTU_UI = (() => {
         bulk.append(allMask, allOpen);
         strip.appendChild(bulk);
         panel.appendChild(strip);
+        if (!summary.total) strip.style.display = 'none';
 
         // Bulgu listesi
         const body = el('div', 'body');
@@ -276,6 +285,7 @@ const ORTU_UI = (() => {
             };
         }
         panel.appendChild(body);
+        if (!summary.total) body.style.display = 'none';
 
         allMask.onclick = () => {
             kept.clear();
@@ -295,7 +305,8 @@ const ORTU_UI = (() => {
         const preview = el('details', 'preview');
         preview.open = true;
         const sum = el('summary', null,
-            opts.reason === 'paste' ? 'Alana girecek metin' : 'Gidecek metin');
+            isDecode ? 'Çözülmüş metin'
+                : opts.reason === 'paste' ? 'Alana girecek metin' : 'Gidecek metin');
         const out = el('div', 'out');
         preview.append(sum, out);
         panel.appendChild(preview);
@@ -327,9 +338,16 @@ const ORTU_UI = (() => {
         if (opts.reason === 'paste') raw.textContent = 'Olduğu gibi yapıştır';
         raw.onclick = () => { closePanel(); opts.onRaw && opts.onRaw(); };
         const go = el('button', 'btn primary',
-            opts.reason === 'paste' ? 'Maskele ve yapıştır' : 'Maskele ve gönder');
+            isDecode ? 'Panoya kopyala'
+                : opts.reason === 'paste' ? 'Maskele ve yapıştır' : 'Maskele ve gönder');
         go.onclick = () => { closePanel(); opts.onConfirm(kept, settings); };
-        foot.append(gear, el('span', 'spacer'), raw, go);
+        if (isDecode) {
+            // Çözülmüş metin gerçek veri içerir: panoya yazmak bilinçli bir
+            // seçim olmalı, kazara basılan ikinci bir düğme bulunmasın.
+            foot.append(el('span', 'spacer'), go);
+        } else {
+            foot.append(gear, el('span', 'spacer'), raw, go);
+        }
         panel.appendChild(foot);
 
         function render() {
@@ -380,6 +398,10 @@ const ORTU_UI = (() => {
         b.style.position = 'fixed';
         b.style.left = Math.max(8, rect.left) + 'px';
         b.style.top = Math.max(8, rect.top - 30) + 'px';
+        // mousedown'ı iptal etmek şart: aksi halde tıklama önce metin alanını
+        // bulanıklaştırıyor, content.js blur'da rozeti kaldırıyor ve click hiç
+        // ateşlenmiyordu. Rozet görünüyor ama tıklanamıyordu.
+        b.addEventListener('mousedown', (e) => e.preventDefault());
         b.onclick = () => { hideBadge(); onClick && onClick(); };
         r.appendChild(b);
         badgeEl = b;

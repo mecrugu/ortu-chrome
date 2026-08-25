@@ -30,6 +30,9 @@ async function init() {
 
     buildSegments();
     paint();
+    // Eskiden çağrılmıyordu ve "bu siteyi ekle" satırı hiç görünmüyordu:
+    // allowlist dışındaki sitelerde eklentiyi açmanın yolu yoktu.
+    refreshAddRow();
 
     $('enabled').onchange = () => save({ enabled: $('enabled').checked });
     $('typingHints').onchange = () => save({ typingHints: $('typingHints').checked });
@@ -41,12 +44,58 @@ async function init() {
     $('try').addEventListener('input', runTry);
     $('fill').onclick = () => { $('try').value = ORNEK; runTry(); };
     $('clearTry').onclick = () => { $('try').value = ''; runTry(); };
+    $('addSite').onclick = addCurrentSite;
+    // Sayaç arka planda artıyor; popup açıkken de güncel kalsın.
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.maskedTotal) {
+            $('total').textContent = (changes.maskedTotal.newValue || 0) + ' veri maskelendi';
+        }
+    });
+
     $('clearMaps').onclick = () => {
         chrome.runtime.sendMessage({ type: 'ortu:clear-maps' }, () => {
             $('clearMaps').textContent = 'Silindi';
             setTimeout(() => { $('clearMaps').textContent = 'Token haritasını sil'; }, 1500);
         });
     };
+}
+
+// ─── Ek site ─────────────────────────────────────────────────────────────────
+//
+// Manifest'te bilerek <all_urls> istenmiyor. Başka bir siteye ihtiyacı olan
+// kullanıcı izni burada, tıklama anında verir; content script o origin için
+// dinamik kaydedilir. İzin verilmezse hiçbir şey değişmez.
+
+async function isCovered(h) {
+    if (!h) return true;
+    const list = chrome.runtime.getManifest().host_permissions || [];
+    if (list.some(p => p.includes('://' + h + '/') || p.includes('://*.' + h + '/'))) return true;
+    const { extraSites = [] } = await chrome.storage.local.get('extraSites');
+    return extraSites.includes(h);
+}
+
+async function addCurrentSite() {
+    if (!host) return;
+    const origin = 'https://*.' + host + '/*';
+    const granted = await chrome.permissions.request({ origins: [origin] }).catch(() => false);
+    if (!granted) {
+        $('addSite').textContent = 'İzin verilmedi';
+        setTimeout(refreshAddRow, 1800);
+        return;
+    }
+    const { extraSites = [] } = await chrome.storage.local.get('extraSites');
+    if (!extraSites.includes(host)) {
+        await chrome.storage.local.set({ extraSites: [...extraSites, host] });
+    }
+    chrome.runtime.sendMessage({ type: 'ortu:register-sites' }, () => {
+        $('addSite').textContent = 'Eklendi. Sayfayı yenile';
+    });
+}
+
+async function refreshAddRow() {
+    const covered = await isCovered(host);
+    $('addRow').hidden = covered;
+    $('addSite').textContent = 'Bu siteyi ekle (izin ister)';
 }
 
 function buildSegments() {

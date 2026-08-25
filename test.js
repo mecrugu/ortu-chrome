@@ -77,10 +77,58 @@ test('kimliklendiriciler yakalanıyor', () => {
 
 test('sağlaması tutan bulgu daha yüksek skor alır', () => {
     const iyi = detect('TC 10000000146').find(f => f.entity === 'TC_KIMLIK');
-    const kotu = ortuDetectPatterns('11111111111').find(f => f.entity === 'TC_KIMLIK');
+    const kotu = detect('TC 11111111111').find(f => f.entity === 'TC_KIMLIK');
     assert.ok(iyi.score > kotu.score);
-    // Tutmayan aday ATILMAZ, düşük skorla kalır: yanlış negatif daha pahalı.
-    assert.ok(kotu.score > 0);
+});
+
+test('sağlaması TUTMAYAN yüksek riskli biçimler yine de panele çıkar', () => {
+    // Yazım hatalı bir TC ya da IBAN hâlâ kişisel veridir. Varsayılan eşiğin
+    // altına düşerse kullanıcı hiç görmez ve veri sessizce sızar.
+    for (const t of ['TC 11111111111', 'IBAN TR330006100519786457841327',
+        'kart 4242424242424243']) {
+        assert.ok(detect(t).length > 0, 'sessizce elendi: ' + t);
+    }
+});
+
+test('sağlaması tutmayan gürültülü türler elenir', () => {
+    // 10 haneli sipariş numarası ve sürüm numarası panelde yer kaplamamalı;
+    // gürültü kullanıcıya "hepsini onayla" alışkanlığı kazandırıyor.
+    assert.ok(!kinds(detect('sürüm 999.1.1.1')).has('IP_ADRESI'));
+    assert.ok(!kinds(detect('sipariş 9999999999')).has('VERGI_NO'));
+});
+
+test('telefon kalıbı kart numarasının içinde eşleşmiyor', () => {
+    const f = detect('kart 4242424242424243');
+    assert.ok(!kinds(f).has('TELEFON'), 'kart numarası telefon diye etiketlendi');
+    assert.ok(kinds(f).has('KREDI_KARTI'));
+});
+
+test('her bulgunun indisleri değeriyle birebir uyuşur', () => {
+    // Bu değişmez bozulursa maskeleme metni yanlış yerden keser ve gerçek veri
+    // maskeli metinde kalır. En sessiz sızıntı yolu bu.
+    const orneler = [
+        'Örnek Mahallesi Çınar Sokak No: 5 Düzce adresinde ikamet ediyor.',
+        'Mahallesi. Örnek Mahallesi Çınar Sokak No: 5',
+        'Ankara  Belediyesi  Müdürlüğü yazısı geldi',
+        'Akdeniz Üniversitesi Hastanesi raporu ekte.',
+        'Müvekkilim Ada Yılmaz (TC 10000000146), IBAN TR330006100519786457841326',
+        'Sn. Kevork Bezciyan, 34 ABC 123, ada.yilmaz@ornek.com, 0532 123 45 67',
+    ];
+    for (const t of orneler) {
+        for (const f of detect(t)) {
+            assert.equal(t.slice(f.start, f.end), f.value, 'indis kayması: ' + f.entity);
+        }
+    }
+});
+
+test('maskeli metinde hiçbir gerçek değer kalmıyor', () => {
+    const t = 'Müvekkilim Ada Yılmaz (TC 10000000146), IBAN TR330006100519786457841326, ' +
+        'tel 0532 123 45 67, ada.yilmaz@ornek.com';
+    const f = detect(t);
+    const { text: masked } = ortuMask(t, f, { style: 'token', labels: ORTU_LABELS });
+    for (const gizli of f.map(x => x.value)) {
+        assert.ok(!masked.includes(gizli), 'sızdı: ' + gizli);
+    }
 });
 
 test('ad cümle başındaki büyük harfli sözcüğe takılmıyor', () => {
@@ -232,6 +280,18 @@ test('göç saf: girdiyi değiştirmez', () => {
     const input = { profile: 'guvenli' };
     ortuMigrate(input);
     assert.equal(input.profile, 'guvenli');
+});
+
+test('göç iç içe nesneleri paylaştırmaz', () => {
+    // ORTU_DEFAULTS sığ yayılıyor. Kopyalanmazsa ayarı olmayan her çağrı AYNI
+    // perSite nesnesini alır ve bir sitede yapılan kapatma her yere sızar.
+    const a = ortuMigrate({});
+    const b = ortuMigrate({});
+    a.perSite['claude.ai'] = false;
+    a.disabledEntities.push('EPOSTA');
+    assert.deepEqual(b.perSite, {});
+    assert.deepEqual(b.disabledEntities, []);
+    assert.deepEqual(ORTU_DEFAULTS.perSite, {});
 });
 
 // ─── Koruma özeti ────────────────────────────────────────────────────────────
@@ -416,6 +476,12 @@ test('popup.js\'in aradığı her id popup.html\'de var', () => {
     const js = read('src/popup.js');
     const ids = new Set([...js.matchAll(/\$\('([A-Za-z]+)'\)/g)].map(m => m[1]));
     for (const id of ids) assert.ok(html.includes('id="' + id + '"'), 'eksik id: ' + id);
+});
+
+test('popup [hidden] kuralını yazar stiliyle geri getiriyor', () => {
+    // .row { display: flex } tarayıcının [hidden] kuralını eziyor; bu satır
+    // olmadan gizlenmesi gereken alanlar her zaman görünür.
+    assert.match(read('src/popup.html'), /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 });
 
 test('popup gerekli betikleri doğru sırada yüklüyor', () => {

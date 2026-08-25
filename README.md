@@ -91,7 +91,7 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
 ```
 git clone <bu-depo> ortu-chrome
 cd ortu-chrome
-npm test          # 56 birim testi, bağımlılık yok
+npm test          # 63 birim testi, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -196,9 +196,10 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
 - **Yalnızca üst çerçeve.** `all_frames: false`, iframe içindeki editörler kapsam
   dışı.
 - **Dosya yükleme kapsam dışı.** Siteye dosya olarak eklenen belge denetlenmez.
-- **DOM katmanının otomatik testi henüz yok.** `npm test` saf mantığı ve depo
-  bütünlüğünü kapsıyor; gerçek tarayıcıda gönderim/yapıştırma yolları elle
-  denendi. Playwright tabanlı e2e yol haritasında.
+- **DOM testleri jsdom'da koşuyor, gerçek Chromium'da değil.** Olay sırası,
+  capture fazı ve panel akışı doğrulanıyor; `execCommand('insertText')`in React
+  ve ProseMirror üzerindeki gerçek etkisi doğrulanamıyor. O katman hâlâ elle
+  deneniyor, Playwright tabanlı e2e yol haritasında.
 
 ## Mimari
 
@@ -230,14 +231,27 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test
+npm test              # 63 birim testi, bağımlılık yok
+npm i -D jsdom
+npm run test:dom      # 32 DOM testi
 ```
 
-56 birim testi: sağlama doğrulayıcıları (TC, IBAN, Luhn, VKN), tespit davranışı,
-çakışma çözme, token round-trip, profil içerme ilişkisi, ayar göçü, koruma özeti,
-site kapsamı, maskeleme stilleri, manifest ↔ dosya bütünlüğü, popup.html ↔
-popup.js id eşleşmesi ve gizlilik denetimleri (ağ isteği yok, konsol yok, kalıcı
-depoda kişisel veri yok, panel kapalı shadow root'ta).
+**Birim testleri** (`test.js`): sağlama doğrulayıcıları (TC, IBAN, Luhn, VKN),
+tespit davranışı, indis değişmezi, çakışma çözme, token round-trip, profil
+içerme ilişkisi, ayar göçü, koruma özeti, site kapsamı, maskeleme stilleri,
+manifest ↔ dosya bütünlüğü, popup.html ↔ popup.js eşleşmesi ve gizlilik
+denetimleri (ağ isteği yok, konsol yok, kalıcı depoda kişisel veri yok, panel
+kapalı shadow root'ta).
+
+**DOM testleri** (`tools/dom-test.js`, jsdom gerektirir): gönderim korumasının
+bütün yolları (temiz mesaj geçer, kirli mesaj durur, maskeli gider, maskesiz
+gönder, iptal, Shift+Enter, IME, gönder düğmesi, otomatik mod, kapalı mod,
+**olayı tüketen editörde** — ChatGPT davranışı — gönderimin yine kesilmesi),
+gidecek metin önizlemesinin canlılığı, yapıştırma koruması, contenteditable,
+şifre alanı, panel içi stil değişikliği, Esc, yazarken rozet, token çözme ve
+ayrı bir **sızıntı denetimi**: 5 gerçek değer tek tek aranıp giden metinde,
+önizlemede, sayfanın okuyabildiği DOM'da, kalıcı depoda ve konsolda
+bulunmadığı doğrulanıyor.
 
 ## Lisans
 

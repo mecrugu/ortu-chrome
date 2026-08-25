@@ -56,12 +56,29 @@ function ortuPrevWord(text, pos) {
 
 // ─── Sözlük katmanı ──────────────────────────────────────────────────────────
 
+// Sözlük regexleri BİR KEZ derlenir. Eskiden her çağrıda 81 il + 24 sağlık
+// terimi + 14 meslek için ayrı RegExp kuruluyordu; yazarken tarama her 600 ms'de
+// bir çalıştığı için bu, uzun metinde gözle görülür takılma demekti.
+// Uzun alternatif önce gelmeli, yoksa "kars" kalıbı "kastamonu"yu gölgeleyebilir.
+function ortuAlternation(terms) {
+    const sorted = [...terms].sort((a, b) => b.length - a.length)
+        .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    return '(?:' + sorted.join('|') + ')';
+}
+
+const ORTU_CITY_RE = new RegExp(
+    '(?<![\\p{L}])' + ortuAlternation(ORTU_CITIES) + '(?![\\p{L}])', 'giu');
+const ORTU_HEALTH_RE = new RegExp(
+    '(?<![\\p{L}])' + ortuAlternation(ORTU_HEALTH_TERMS) + '[\\p{L}]{0,6}(?![\\p{L}])', 'giu');
+const ORTU_ORG_RE = new RegExp(ortuAlternation(ORTU_ORG_TAILS), 'gi');
+const ORTU_ADDRESS_RE = new RegExp(
+    '(?<![\\p{L}])' + ortuAlternation(ORTU_ADDRESS_CUES) + '(?![\\p{L}])', 'giu');
+
 function ortuDetectOrgs(text) {
     const out = [];
-    const tails = ORTU_ORG_TAILS.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    const re = new RegExp('(?:' + tails.join('|') + ')', 'gi');
+    ORTU_ORG_RE.lastIndex = 0;
     let m;
-    while ((m = re.exec(text)) !== null) {
+    while ((m = ORTU_ORG_RE.exec(text)) !== null) {
         const tailStart = m.index;
         const end = m.index + m[0].length;
         // Soldaki büyük harfli sözcükleri kuruma kat.
@@ -69,19 +86,23 @@ function ortuDetectOrgs(text) {
         const left = text.slice(Math.max(0, tailStart - 60), tailStart);
         const lm = left.match(/((?:[\p{Lu}][\p{L}.]*\s+){1,4})$/u);
         if (lm) start = tailStart - lm[1].length;
-        const value = text.slice(start, end).trim();
+        // Boşlukları kırparken indisleri de kaydır: value ile
+        // text.slice(start, end) her zaman birebir aynı olmalı, yoksa
+        // maskeleme metni yanlış yerden keser. Bir test bu değişmezi denetliyor.
+        while (start < end && /\s/.test(text[start])) start++;
+        while (end > start && /\s/.test(text[end - 1])) end--;
+        const value = text.slice(start, end);
         if (value.length < 4) continue;
-        out.push({ entity: 'KURUM', value, start: end - value.length, end, score: 0.85 });
+        out.push({ entity: 'KURUM', value, start, end, score: 0.85 });
     }
     return out;
 }
 
 function ortuDetectAddresses(text) {
-    const cues = ORTU_ADDRESS_CUES.map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    const re = new RegExp('(?<![\\p{L}])(?:' + cues.join('|') + ')(?![\\p{L}])', 'giu');
     const hits = [];
+    ORTU_ADDRESS_RE.lastIndex = 0;
     let m;
-    while ((m = re.exec(text)) !== null) hits.push({ start: m.index, end: m.index + m[0].length });
+    while ((m = ORTU_ADDRESS_RE.exec(text)) !== null) hits.push({ start: m.index, end: m.index + m[0].length });
     if (!hits.length) return [];
 
     // Birbirine yakın ipuçlarını tek adrese topla.
@@ -111,15 +132,12 @@ function ortuDetectAddresses(text) {
             const stop = tm[0].search(/[.;]|adres|ikamet|bulunan/i);
             end = sp.end + (stop === -1 ? tm[0].length : stop);
         }
-        const value = text.slice(start, end).trim();
-        const realStart = text.indexOf(value, start);
-        return {
-            entity: 'ADRES',
-            value,
-            start: realStart === -1 ? start : realStart,
-            end: (realStart === -1 ? start : realStart) + value.length,
-            score: 0.85,
-        };
+        // indexOf ile geri aramak yanlıştı: aynı metin daha erken geçiyorsa
+        // indisler kayıyor ve maskeleme yanlış yeri kesiyordu. Sınırları
+        // doğrudan kaydırıyoruz.
+        while (start < end && /[\s,:]/.test(text[start])) start++;
+        while (end > start && /[\s,:]/.test(text[end - 1])) end--;
+        return { entity: 'ADRES', value: text.slice(start, end), start, end, score: 0.85 };
     }).filter(f => f.value.length >= 8);
 }
 
@@ -177,25 +195,21 @@ function ortuDetectPlaces(text) {
         }
     }
     // Küçük harfle yazılmış şehir adları da geçer ("düzce'de oturuyor").
-    for (const city of ORTU_CITIES) {
-        const re = new RegExp('(?<![\\p{L}])' + city + '(?![\\p{L}])', 'giu');
-        let m;
-        while ((m = re.exec(text)) !== null) {
-            if (out.some(f => f.start === m.index)) continue;
-            out.push({ entity: 'YER', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.7 });
-        }
+    ORTU_CITY_RE.lastIndex = 0;
+    let m;
+    while ((m = ORTU_CITY_RE.exec(text)) !== null) {
+        if (out.some(f => f.start === m.index)) continue;
+        out.push({ entity: 'YER', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.7 });
     }
     return out;
 }
 
 function ortuDetectHealth(text) {
     const out = [];
-    for (const term of ORTU_HEALTH_TERMS) {
-        const re = new RegExp('(?<![\\p{L}])' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\p{L}]{0,6}(?![\\p{L}])', 'giu');
-        let m;
-        while ((m = re.exec(text)) !== null) {
-            out.push({ entity: 'SAGLIK', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.75 });
-        }
+    ORTU_HEALTH_RE.lastIndex = 0;
+    let m;
+    while ((m = ORTU_HEALTH_RE.exec(text)) !== null) {
+        out.push({ entity: 'SAGLIK', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.75 });
     }
     return out;
 }
@@ -205,14 +219,15 @@ const ORTU_OCCUPATIONS = [
     'polis', 'hakim', 'savcı', 'eczacı', 'mimar', 'şoför', 'öğrenci', 'emekli',
 ];
 
+const ORTU_OCC_RE = new RegExp(
+    '(?<![\\p{L}])' + ortuAlternation(ORTU_OCCUPATIONS) + '[\\p{L}]{0,4}(?![\\p{L}])', 'giu');
+
 function ortuDetectOccupations(text) {
     const out = [];
-    for (const job of ORTU_OCCUPATIONS) {
-        const re = new RegExp('(?<![\\p{L}])' + job + '[\\p{L}]{0,4}(?![\\p{L}])', 'giu');
-        let m;
-        while ((m = re.exec(text)) !== null) {
-            out.push({ entity: 'MESLEK', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.6 });
-        }
+    ORTU_OCC_RE.lastIndex = 0;
+    let m;
+    while ((m = ORTU_OCC_RE.exec(text)) !== null) {
+        out.push({ entity: 'MESLEK', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.6 });
     }
     return out;
 }
@@ -229,7 +244,12 @@ function ortuDetectPatterns(text) {
             if (!value) continue;
             const start = m.index + m[0].indexOf(value);
             let score = p.score;
-            if (p.validate) score = p.validate(value) ? (p.valid || p.score) : p.score * 0.5;
+            if (p.validate) {
+                score = p.validate(value)
+                    ? (p.valid != null ? p.valid : p.score)
+                    : (p.invalid != null ? p.invalid : 0);
+            }
+            if (score <= 0) continue;
             out.push({ entity: p.entity, value, start, end: start + value.length, score });
         }
     }

@@ -124,7 +124,12 @@ function ortuMigrate(settings) {
     }
     if (typeof s.minLength !== 'number' || s.minLength < 0) s.minLength = ORTU_DEFAULTS.minLength;
     if (!Array.isArray(s.disabledEntities)) s.disabledEntities = [];
+    else s.disabledEntities = [...s.disabledEntities];
     if (!s.perSite || typeof s.perSite !== 'object') s.perSite = {};
+    else s.perSite = { ...s.perSite };
+    // Kopyalamak şart: ORTU_DEFAULTS sığ yayıldığı için, kopyalanmazsa ayarı
+    // olmayan her kullanıcı AYNI perSite nesnesini paylaşır ve bir sitede
+    // yapılan kapatma her yere sızar.
     return s;
 }
 

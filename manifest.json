@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Örtü — yapay zekaya giden veriyi maskele",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Yapay zeka sitelerine yazdığınız ve yapıştırdığınız kişisel verileri tarayıcıdan çıkmadan maskeler. Tamamen yerel çalışır, ağ isteği yok.",
   "minimum_chrome_version": "116",
 

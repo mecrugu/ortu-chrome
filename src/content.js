@@ -22,27 +22,36 @@
     // Kendi tetiklediğimiz gönderimi tekrar yakalamamak için tek seferlik bayrak.
     let bypass = false;
     let lastTyped = null;
+    // Açık tür kümesi yalnızca ayar değişince yeniden kuruluyor. Eskiden her
+    // çağrıda kuruluyordu ve yazarken tarama her 600 ms'de bir çalıştığı için
+    // uzun metinde gereksiz iş çıkarıyordu.
+    let enabledCache = null;
 
-    chrome.storage.local.get(['settings'], (res) => {
-        settings = ortuMigrate(res && res.settings);
-        siteOn = ortuSiteEnabled(settings, host);
-    });
+    chrome.storage.local.get(['settings'], (res) => applySettings(res && res.settings));
 
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area !== 'local' || !changes.settings) return;
-        settings = ortuMigrate(changes.settings.newValue);
-        siteOn = ortuSiteEnabled(settings, host);
+        applySettings(changes.settings.newValue);
     });
+
+    function applySettings(raw) {
+        settings = ortuMigrate(raw);
+        siteOn = ortuSiteEnabled(settings, host);
+        enabledCache = null;   // profil değişmiş olabilir
+    }
 
     // ── Alan yardımcıları ────────────────────────────────────────────────────
 
     function isEditable(el) {
-        if (!el) return false;
+        if (!el || el.nodeType !== 1) return false;
         // Şifre alanına hiç dokunulmaz.
         if (el.tagName === 'INPUT' && el.type === 'password') return false;
         if (el.tagName === 'TEXTAREA') return true;
         if (el.tagName === 'INPUT') return ['text', 'search', 'email', 'url', 'tel', ''].includes(el.type);
-        return el.isContentEditable === true;
+        if (el.isContentEditable === true) return true;
+        // isContentEditable her ortamda yok; niteliğe de bakılır ve üst
+        // elemanlar taranır (editörler çoğu zaman iç bir düğümü odaklar).
+        return !!(el.closest && el.closest('[contenteditable=""], [contenteditable="true"]'));
     }
 
     function readValue(el) {
@@ -58,7 +67,8 @@
         el.focus();
         try {
             if ('value' in el && typeof el.value === 'string') {
-                el.setSelectionRange(0, el.value.length);
+                // email/url gibi tiplerde setSelectionRange istisna atar.
+                try { el.setSelectionRange(0, el.value.length); } catch (_) { el.select && el.select(); }
             } else {
                 const range = document.createRange();
                 range.selectNodeContents(el);
@@ -84,6 +94,23 @@
         }
     }
 
+    // Gönder düğmesine tıklandığında hangi alanın denetleneceğini bulur.
+    // Eskiden yalnızca `lastTyped`e bakılıyordu: kullanıcı metni YAPIŞTIRIP
+    // (input olayı bizim yolumuzdan geçmeden) düğmeye tıkladığında alan
+    // bulunamıyor ve gönderim hiç denetlenmeden çıkıyordu.
+    function editableFor(btn) {
+        if (isEditable(document.activeElement)) return document.activeElement;
+        if (lastTyped && document.contains(lastTyped) && isEditable(lastTyped)) return lastTyped;
+        const scopes = [btn.closest('form'), btn.parentElement,
+            btn.closest('div[class]'), document].filter(Boolean);
+        for (const scope of scopes) {
+            const found = scope.querySelector &&
+                scope.querySelector('textarea, [contenteditable="true"], [contenteditable=""]');
+            if (found && isEditable(found)) return found;
+        }
+        return null;
+    }
+
     function findSendButton(el) {
         const form = el.closest && el.closest('form');
         const scopes = [form, el.parentElement, el.closest && el.closest('div[class]'), document].filter(Boolean);
@@ -106,8 +133,8 @@
     // ── Analiz ───────────────────────────────────────────────────────────────
 
     function analyze(text) {
-        const enabled = ortuResolveEntities(settings, ORTU_ALL_ENTITIES);
-        return ortuDetect(text, { enabled, threshold: settings.threshold });
+        if (!enabledCache) enabledCache = ortuResolveEntities(settings, ORTU_ALL_ENTITIES);
+        return ortuDetect(text, { enabled: enabledCache, threshold: settings.threshold });
     }
 
     function active() {
@@ -173,10 +200,12 @@
         bypass = true;
         el.focus();
         const opts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
-        const sent = el.dispatchEvent(new KeyboardEvent('keydown', opts));
+        el.dispatchEvent(new KeyboardEvent('keydown', opts));
         el.dispatchEvent(new KeyboardEvent('keyup', opts));
         setTimeout(() => { bypass = false; }, 250);
-        if (!sent) return;
+        // Denetim her durumda yapılır. Eskiden yalnızca olay iptal EDİLMEDİĞİNDE
+        // yedek yol deneniyordu; oysa sayfa preventDefault çağırıp yine de
+        // göndermeyebiliyor (düğme pasifse) ve mesaj sessizce asılı kalıyordu.
         setTimeout(() => {
             if (readValue(el).trim().length) {
                 const btn = findSendButton(el);
@@ -208,11 +237,15 @@
         if (ORTU_UI.isPanelOpen()) return;
         const btn = e.target.closest && e.target.closest('button, [role="button"]');
         if (!btn) return;
+        // DİKKAT: btn.type özelliği, nitelik yazılmamış her <button> için
+        // "submit" döner. Özelliği kullanmak sayfadaki HER düğmeyi gönder
+        // düğmesi sayıyordu ("kopyala", "yeni sohbet" dahil). Niteliğe bakılır.
         const hint = ((btn.getAttribute('data-testid') || '') + ' ' +
-                      (btn.getAttribute('aria-label') || '') + ' ' + (btn.type || '')).toLowerCase();
+                      (btn.getAttribute('aria-label') || '') + ' ' +
+                      (btn.getAttribute('type') || '')).toLowerCase();
         // Tanımadığı düğmeye karışmaz. Enter yolu birincil, bu yol yedek.
         if (!/send|gönder|submit/.test(hint)) return;
-        const el = lastTyped && document.contains(lastTyped) ? lastTyped : null;
+        const el = editableFor(btn);
         if (!el || !readValue(el).trim()) return;
         submitGuard(e, el, resumeByClick(btn));
     }, true);
@@ -325,12 +358,13 @@
 
     function showDecoded(text) {
         ORTU_UI.showPanel({
-            text, findings: [], settings, labels: ORTU_LABELS, reason: 'field',
-            onConfirm: () => navigator.clipboard && navigator.clipboard.writeText(text),
+            text, findings: [], settings, labels: ORTU_LABELS, reason: 'decode',
+            onConfirm: () => {
+                if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => { });
+                ORTU_UI.toast('Panoya kopyalandı. Pano başka uygulamalara açıktır');
+            },
             onRaw: () => { },
         });
-        // Panel çözülmüş metni gösterir; onaylamak panoya kopyalar.
-        ORTU_UI.toast('Çözüldü. "Maskele ve gönder" düğmesi panoya kopyalar');
     }
 
     chrome.runtime.onMessage.addListener((msg) => {
@@ -343,6 +377,7 @@
 
     function saveSettings(patch) {
         settings = ortuMigrate({ ...settings, ...patch });
+        enabledCache = null;
         chrome.storage.local.set({ settings }, () => void chrome.runtime.lastError);
     }
 
