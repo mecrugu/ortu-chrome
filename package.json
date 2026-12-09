@@ -4,7 +4,7 @@
   "description": "Chrome eklentisi: yapay zeka sitelerine yazdığınız ve yapıştırdığınız kişisel verileri tarayıcıdan çıkmadan maskeler",
   "private": true,
   "scripts": {
-    "test": "node test.js",
+    "test": "node test.js && node test-compliance.js && node test-lang.js && node test-invariants.js",
     "icons": "node tools/make-icons.js",
     "test:dom": "node tools/dom-test.js"
   },
