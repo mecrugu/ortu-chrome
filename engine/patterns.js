@@ -83,7 +83,89 @@ function ortuValidIPv4(raw) {
 
 // Sıra önemli: yukarıdakiler önce denenir, çakışan aday soldan sağa ve yüksek
 // skorluya göre çözülür (detect.js).
+// ─── İspanyol DNI / NIE ─────────────────────────────────────────────────────
+//
+// Sekiz rakam + kontrol harfi. NIE'de baştaki X/Y/Z sırasıyla 0/1/2 sayılır.
+// Harf, sayının 23'e bölümünden kalanla bulunur; sağlama olmadan sekiz
+// haneli her sayı DNI sanılırdı.
+const ORTU_DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+
+function ortuValidDniNie(raw) {
+    let v = String(raw || '').toUpperCase().replace(/[ .-]/g, '');
+    if (!/^[XYZ]?\d{7,8}[A-Z]$/.test(v)) return false;
+    const letter = v.slice(-1);
+    let digits = v.slice(0, -1);
+    if (/^[XYZ]/.test(digits)) digits = String('XYZ'.indexOf(digits[0])) + digits.slice(1);
+    if (digits.length !== 8) return false;
+    return ORTU_DNI_LETTERS[Number(digits) % 23] === letter;
+}
+
+// ─── Birleşik Krallık National Insurance Number ─────────────────────────────
+//
+// İki harf + altı rakam + A-D arası bir harf. Bazı harf çiftleri hiç
+// verilmiyor; onlar elenmezse sıradan kısaltmalar NIN sanılıyor.
+const ORTU_NIN_BAD_PREFIX = new Set(['BG', 'GB', 'NK', 'KN', 'TN', 'NT', 'ZZ']);
+
+function ortuValidNin(raw) {
+    const v = String(raw || '').toUpperCase().replace(/[ -]/g, '');
+    if (!/^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\d{6}[A-D]$/.test(v)) return false;
+    return !ORTU_NIN_BAD_PREFIX.has(v.slice(0, 2));
+}
+
 const ORTU_PATTERNS = [
+    // ── İspanyolca / İngilizce kimlikler ───────────────────────────────────
+    {
+        entity: 'DNI_NIE',
+        re: /(?<![A-Za-z0-9])[XYZ]?\d{7,8}[ -]?[A-HJ-NP-TV-Z](?![A-Za-z0-9])/gi,
+        validate: ortuValidDniNie,
+        valid: 0.95,
+        invalid: 0,
+    },
+    {
+        entity: 'NIN',
+        re: /(?<![A-Za-z0-9])[A-Za-z]{2}[ -]?\d{2}[ -]?\d{2}[ -]?\d{2}[ -]?[A-Da-d](?![A-Za-z0-9])/g,
+        validate: ortuValidNin,
+        valid: 0.95,
+        invalid: 0,
+    },
+    {
+        // Ayırıcı ZORUNLU: ayırıcısız dokuz hane her yerde geçiyor ve
+        // sağlaması olmadığı için elenemiyor.
+        entity: 'SSN',
+        re: /(?<![\d-])(?!000|666|9\d\d)\d{3}[- ](?!00)\d{2}[- ](?!0000)\d{4}(?![\d-])/g,
+        score: 0.9,
+    },
+    {
+        // Uluslararası biçim: ülke kodu başta, ardından 7-14 hane.
+        entity: 'TELEFON',
+        re: /(?<![\d+])\+\d{1,3}[ .-]?\d(?:[ .-]?\d){6,13}(?!\d)/g,
+        score: 0.85,
+    },
+    {
+        // İspanya: 6-9 ile başlayan dokuz hane, en az bir ayırıcıyla.
+        // Ayırıcı şartı tutarlarla karışmayı önlüyor.
+        entity: 'TELEFON',
+        re: /(?<![\d.,+])[6-9]\d{2}[ .-]\d{2}[ .-]?\d{2}[ .-]?\d{2}(?![\d.,])/g,
+        score: 0.7,
+    },
+    {
+        // Birleşik Krallık: 01/02/07 ile başlayan numaralar.
+        entity: 'TELEFON',
+        re: /(?<![\d+])0[127]\d{2}[ -]?\d{3}[ -]?\d{3,4}(?!\d)/g,
+        score: 0.7,
+    },
+    {
+        // Kuzey Amerika: 3-3-4 gruplaması, ayırıcı zorunlu.
+        entity: 'TELEFON',
+        re: /(?<![\d+])\(?[2-9]\d{2}\)?[ .-][2-9]\d{2}[ .-]\d{4}(?!\d)/g,
+        score: 0.7,
+    },
+    {
+        // Birleşik Krallık posta kodu: tek başına güçlü bir yarı-tanımlayıcı.
+        entity: 'ADRES',
+        re: /(?<![A-Za-z0-9])[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}(?![A-Za-z0-9])/g,
+        score: 0.8,
+    },
     {
         entity: 'EPOSTA',
         re: /\b[\p{L}0-9._%+-]+@[\p{L}0-9.-]+\.[\p{L}]{2,}\b/gu,
@@ -189,6 +271,7 @@ const ORTU_PATTERNS = [
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         ORTU_PATTERNS, ortuValidTC, ortuValidIBAN, ortuValidLuhn,
+        ortuValidDniNie, ortuValidNin,
         ortuValidVergiNo, ortuValidIPv4, ortuOnlyDigits,
     };
 }

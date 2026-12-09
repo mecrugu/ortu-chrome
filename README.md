@@ -4,9 +4,12 @@ Yapay zeka sitelerine **yazdığın ve yapıştırdığın kişisel verileri, ta
 çıkmadan** maskeler. Bütün analiz sayfanın içinde, yerelde çalışır: **ağ isteği
 yok**, hiçbir şey sunucuya gitmez.
 
-> **Durum:** çalışan iskelet (v0.1.0). Chrome Web Store'a yüklenmedi, elle
-> "paketlenmemiş öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü
-> okumadan güvenme.
+> **Durum:** v0.5.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> öğe" olarak kurulur. Türkçe, İngilizce ve İspanyolca arayüz ve tespit;
+> 205 otomatik test; gerçek ProseMirror ve Lexical editörleriyle uçtan uca
+> koşum. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme.
+>
+> Gizlilik politikası: `docs/index.html` (GitHub Pages ile yayımlanır).
 
 Bu depo [perde-chrome](https://github.com/ersancetin/perde-chrome) mimarisi örnek
 alınarak sıfırdan kuruldu. Kod, motor ve sözlükler bu depoya ait; ortak olan
@@ -179,10 +182,11 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
 
 ## Bilinen sınırlar
 
-- **Tespit eksik kalabilir.** Motor kural ve sözlük tabanlı. Sözlükler bilerek
-  küçük ve denetlenebilir tutuldu; listede olmayan bir ad, ipucu sözcüğü de
-  yoksa yakalanmaz. **Kaçan bir kimliklendirici yine sızar** — panel listesini
-  kendin de gözden geçir.
+- **Tespit eksik kalabilir.** Motor kural ve sözlük tabanlı, yapay zeka
+  kullanmıyor. Sözlükler bilerek küçük ve denetlenebilir tutuldu; listede
+  olmayan bir ad, ipucu sözcüğü de yoksa yakalanmaz. **Kaçan bir
+  kimliklendirici yine sızar** — panel listesini kendin de gözden geçir.
+  Panelde bu uyarı kullanıcıya da gösteriliyor.
 - **Maskelemek anonimleştirmek değildir.** İsimler maskeli olsa bile olayın
   anlatısı kişiyi tanınabilir kılabilir. Bu araç KVKK uyumluluğu garanti etmez.
 - **Olay yakalama `window` üzerinde ve capture fazında; content script
@@ -201,18 +205,22 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
   gönderim hiç kesilmez. Kullanıcının mesajını rehin almıyoruz.
 - **Zengin metin kaybolur.** Yapıştırma `text/plain` olarak yeniden yazıldığı
   için biçimlendirme düşer.
-- **Metin yazma yöntemi kırılgan.** `document.execCommand('insertText')`
-  kullanılıyor; deprecated ama React/ProseMirror/Lexical'ın duyduğu input
-  olaylarını doğru üreten tek güvenilir yol. Native setter yedeği var, yine de
-  bir editör güncellemesi bunu bozabilir.
+- **Metin yazma doğrulanıyor, sessizce başarısız olmuyor.** Zengin editörlerde
+  `insertHTML`, sonra `insertText`, sonra düz alanlarda native setter deneniyor;
+  her denemeden sonra alan geri okunup doğrulanıyor. Hiçbiri tutmazsa gönderim
+  **başlatılmıyor** ve kullanıcı uyarılıyor. Bu, v0.4.1'de Lexical'da bulunan
+  sessiz sızıntının ardından eklendi: `execCommand('insertText')` boşluk içeren
+  metinde Lexical'da düşüyor, komut `true` dönüyor ama DOM değişmiyordu.
 - **Sürükle bırak yakalanmıyor.** Yalnızca `paste` denetlenir, `drop` denetlenmez.
 - **Yalnızca üst çerçeve.** `all_frames: false`, iframe içindeki editörler kapsam
   dışı.
 - **Dosya yükleme kapsam dışı.** Siteye dosya olarak eklenen belge denetlenmez.
-- **DOM testleri jsdom'da koşuyor, gerçek Chromium'da değil.** Olay sırası,
-  capture fazı ve panel akışı doğrulanıyor; `execCommand('insertText')`in React
-  ve ProseMirror üzerindeki gerçek etkisi doğrulanamıyor. O katman hâlâ elle
-  deneniyor, Playwright tabanlı e2e yol haritasında.
+- **Gerçek editör testi var, gerçek site testi yok.** `tools/editor-test.js`
+  gerçek ProseMirror ve Lexical kurup eklentiyi içlerinde çalıştırıyor ve
+  editörün DOM'unu değil **iç modelini** ölçüyor. Ama bunlar sitelerin
+  kendisi değil: ChatGPT veya Claude arayüzünü değiştirdiğinde gönder düğmesi
+  eşleştirmesi yine kayabilir. Enter yolu birincil olduğu için bu durumda da
+  koruma sürer.
 
 ## Mimari
 

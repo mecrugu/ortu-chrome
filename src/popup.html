@@ -100,54 +100,88 @@
     <h1>Örtü</h1>
     <label class="switch">
       <input type="checkbox" id="enabled">
-      <span>açık</span>
+      <span data-i18n="popup.on">açık</span>
     </label>
   </header>
 
   <div id="status">Yükleniyor…</div>
 
   <section>
-    <h2>Gönderirken</h2>
+    <h2 data-i18n="popup.language">Dil</h2>
+    <div class="seg" id="lang"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="popup.onSend">Gönderirken</h2>
     <div class="seg" id="sendMode"></div>
     <p class="hint" id="sendHint"></p>
   </section>
 
   <section>
-    <h2>Yapıştırınca</h2>
+    <h2 data-i18n="popup.onPaste">Yapıştırınca</h2>
     <div class="seg" id="pasteMode"></div>
     <p class="hint" id="pasteHint"></p>
   </section>
 
   <section>
-    <h2>Kapsam</h2>
+    <h2 data-i18n="popup.scope">Kapsam</h2>
     <div class="seg" id="profile"></div>
     <p class="hint" id="profileHint"></p>
     <div class="row">
       <input type="checkbox" id="typingHints">
-      <label for="typingHints">Yazarken de uyar</label>
+      <label for="typingHints" data-i18n="popup.typingHints">Yazarken de uyar</label>
     </div>
     <div class="row">
       <input type="checkbox" id="siteOn">
-      <label for="siteOn">Bu sitede çalışsın</label>
+      <label for="siteOn" data-i18n="popup.siteOn">Bu sitede çalışsın</label>
       <span class="site" id="siteName"></span>
     </div>
     <div class="row" id="addRow" hidden>
-      <button class="link" id="addSite">Bu siteyi ekle (izin ister)</button>
+      <button class="link" id="addSite" data-i18n="popup.addSite">Bu siteyi ekle (izin ister)</button>
     </div>
   </section>
 
   <section>
-    <h2>Maskeleme stili</h2>
+    <h2 data-i18n="popup.style">Maskeleme stili</h2>
     <div class="seg" id="style"></div>
     <p class="hint" id="styleHint"></p>
   </section>
 
   <section>
-    <h2>Dene</h2>
+    <h2 data-i18n="popup.compliance">Uyum taraması</h2>
+    <p class="hint" data-i18n="popup.complianceHint">Metne dokunmaz, yalnızca hangi yükümlülüklerin doğabileceğini gösterir. Tarama tamamen yereldir.</p>
+    <div class="row">
+      <input type="checkbox" id="gdprMode">
+      <label for="gdprMode" data-i18n="popup.gdpr">GDPR değerlendirmesi</label>
+    </div>
+    <div class="row">
+      <input type="checkbox" id="aiActMode">
+      <label for="aiActMode" data-i18n="popup.aiAct">AB Yapay Zeka Yasası taraması</label>
+    </div>
+    <div class="row">
+      <input type="checkbox" id="professional">
+      <label for="professional" data-i18n="popup.professional">Mesleki kullanım</label>
+    </div>
+    <p class="hint" id="profHint" data-i18n="popup.professionalHint">Açıksa AI Act'te dağıtıcı (deployer) sayılırsınız ve Art. 26 yükümlülükleri gösterilir. Kapalıysa Art. 2(10) kişisel kullanım istisnası hatırlatılır.</p>
+    <div class="row">
+      <input type="checkbox" id="auditLog">
+      <label for="auditLog" data-i18n="popup.auditLog">Denetim kaydı tut</label>
+    </div>
+    <p class="hint" data-i18n="popup.auditHint">Yalnızca zaman, site, veri türü sayıları ve madde numaraları saklanır. Metin ve veri değeri hiçbir zaman kaydedilmez.</p>
+    <div class="tools" id="auditTools" hidden>
+      <button class="link" id="exportJson" data-i18n="popup.exportJson">JSON indir</button>
+      <button class="link" id="exportCsv" data-i18n="popup.exportCsv">CSV indir</button>
+      <button class="link" id="clearAudit" data-i18n="popup.clearAudit">Kaydı sil</button>
+      <span class="site" id="auditCount"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="popup.try">Dene</h2>
     <textarea id="try" placeholder="Bir metin yaz; neyin yakalandığını ve maskeli halini gör."></textarea>
     <div class="tools">
-      <button class="link" id="fill">Örnek metin doldur</button>
-      <button class="link" id="clearTry">Temizle</button>
+      <button class="link" id="fill" data-i18n="popup.fillSample">Örnek metin doldur</button>
+      <button class="link" id="clearTry" data-i18n="popup.clear">Temizle</button>
     </div>
     <div id="found"></div>
     <div id="out"></div>
@@ -157,13 +191,15 @@
   <footer>
     <span id="total">0 veri maskelendi</span>
     <span class="spacer"></span>
-    <button class="link" id="clearMaps">Token haritasını sil</button>
+    <button class="link" id="clearMaps" data-i18n="popup.clearMaps">Token haritasını sil</button>
   </footer>
 
   <script src="../engine/dictionaries.js"></script>
   <script src="../engine/patterns.js"></script>
   <script src="../engine/detect.js"></script>
   <script src="../engine/tokenize.js"></script>
+  <script src="../engine/compliance.js"></script>
+  <script src="i18n.js"></script>
   <script src="policy.js"></script>
   <script src="popup.js"></script>
 </body>

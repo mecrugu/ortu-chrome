@@ -459,7 +459,11 @@ test('kalıcı depoya yalnızca ayar, sayaç ve ek site yazılıyor', () => {
     const src = read('src/background.js') + read('src/content.js') + read('src/popup.js');
     const keys = [...src.matchAll(/storage\.local\.set\(\{\s*([A-Za-z]+)/g)].map(m => m[1]);
     for (const k of keys) {
-        assert.ok(['settings', 'maskedTotal', 'extraSites'].includes(k), 'beklenmeyen kalıcı anahtar: ' + k);
+        // auditLog 0.3.0'te eklendi: kullanıcının açıkça açtığı, İÇERİK
+        // BARINDIRMAYAN kurumsal denetim kaydı. İçerik taşımadığı
+        // test-compliance.js içindeki ayrı bir testle doğrulanıyor.
+        assert.ok(['settings', 'maskedTotal', 'extraSites', 'auditLog'].includes(k),
+            'beklenmeyen kalıcı anahtar: ' + k);
     }
 });
 
@@ -500,4 +504,132 @@ test('arayüz metinlerinde tire yerine düzgün noktalama', () => {
     const ui = read('src/ui.js');
     const texts = [...ui.matchAll(/el\('[a-z]+', [^,]+, '([^']*)'\)/g)].map(m => m[1]);
     for (const t of texts) assert.ok(!t.includes('--'), 'çift tire: ' + t);
+});
+
+// ─── Gizlilik politikasının iddialarını koruyan testler ──────────────────────
+//
+// PRIVACY.md "Örtü hiçbir ağ isteği yapmaz" diyor ve mağaza formundaki
+// "hiçbir veri toplanmıyor" beyanı buna dayanıyor. Bir iddia ne kadar
+// güçlüyse testle korunması o kadar gerekli: yarın eklenen tek bir fetch
+// satırı politikayı sessizce yanlış hâle getirir ve bunu kimse fark etmez.
+
+const ORTU_JS = () => {
+    const out = [];
+    for (const d of ['src', 'engine']) {
+        for (const f of fs.readdirSync(path.join(__dirname, d))) {
+            if (f.endsWith('.js')) out.push(d + '/' + f);
+        }
+    }
+    return out;
+};
+
+// Yorumlar ayıklanıyor: bu dosyalarda ağ API'lerinden KAÇINILDIĞINI anlatan
+// yorumlar var ve onlar ihlal değil.
+const ortuYorumsuz = (src) => src
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+
+test('yayımlanan hiçbir dosyada ağ çağrısı yok', () => {
+    const yasak = [
+        [/\bfetch\s*\(/, 'fetch()'],
+        [/\bXMLHttpRequest\b/, 'XMLHttpRequest'],
+        [/\bWebSocket\b/, 'WebSocket'],
+        [/\bEventSource\b/, 'EventSource'],
+        [/\bsendBeacon\s*\(/, 'sendBeacon()'],
+        [/importScripts\s*\(\s*['"`]https?:/, 'uzaktan importScripts'],
+    ];
+    const ihlal = [];
+    for (const f of ORTU_JS()) {
+        const src = ortuYorumsuz(read(f));
+        for (const [re, ad] of yasak) if (re.test(src)) ihlal.push(f + ' → ' + ad);
+    }
+    assert.deepEqual(ihlal, [], 'ağ çağrısı bulundu — PRIVACY.md yanlış olur:\n  ' + ihlal.join('\n  '));
+});
+
+test('popup uzak kaynak yüklemiyor', () => {
+    const html = read('src/popup.html').replace(/<!--[\s\S]*?-->/g, '');
+    assert.ok(!/https?:\/\//.test(html), 'popup.html uzak bir adres içeriyor');
+});
+
+test('belgelerdeki site sayısı manifest ile aynı', () => {
+    // Site eklenip belge güncellenmezse mağaza beyanı yanlış olur.
+    const n = (JSON.parse(read('manifest.json')).host_permissions || []).length;
+    for (const dosya of ['PRIVACY.md', 'STORE-LISTING.md']) {
+        assert.ok(read(dosya).includes(n + ' yapay zeka sitesi'),
+            `${dosya} "${n} yapay zeka sitesi" demiyor (manifestte ${n} site var)`);
+    }
+});
+
+test('gizlilik politikası güncel sürümü gösteriyor', () => {
+    const v = JSON.parse(read('manifest.json')).version;
+    assert.ok(read('PRIVACY.md').includes('**Sürüm:** ' + v),
+        'PRIVACY.md sürümü manifest ile uyuşmuyor (manifest: ' + v + ')');
+});
+
+test('yayımlanan gizlilik sayfası üç dilde de güncel sürümü gösteriyor', () => {
+    // Mağazaya verilen URL bu sayfa. Sürüm geride kalırsa kullanıcı eski
+    // politikayı okur; üç dil ayrı ayrı denetleniyor çünkü biri unutulabilir.
+    const v = JSON.parse(read('manifest.json')).version;
+    const sayfa = read('docs/index.html');
+    for (const kalip of ['Sürüm ' + v, 'Version ' + v, 'Versión ' + v]) {
+        assert.ok(sayfa.includes(kalip), 'docs/index.html "' + kalip + '" demiyor');
+    }
+});
+
+test('yayımlanan gizlilik sayfası dış kaynak yüklemiyor', () => {
+    // Politikanın kendisi "hiçbir ağ isteği yok" diyor; onu anlatan sayfanın
+    // bir CDN'den yazı tipi çekmesi çelişki olurdu.
+    const sayfa = read('docs/index.html').replace(/<!--[\s\S]*?-->/g, '');
+    const uzak = sayfa.match(/(?:src|href)\s*=\s*["']https?:\/\/[^"']+/g) || [];
+    assert.deepEqual(uzak, [], 'uzak kaynak: ' + uzak.join(', '));
+});
+
+// ─── İlk açılış sayfası ──────────────────────────────────────────────────────
+
+test('welcome.js\'in aradığı her id welcome.html\'de var', () => {
+    const html = read('src/welcome.html');
+    const js = read('src/welcome.js');
+    const idler = new Set([...js.matchAll(/\$\('([a-zA-Z]+)'\)/g)].map(m => m[1]));
+    for (const id of idler) {
+        assert.ok(html.includes('id="' + id + '"'), 'welcome.html\'de yok: ' + id);
+    }
+});
+
+test('welcome.html gerekli betikleri doğru sırada yüklüyor', () => {
+    const html = read('src/welcome.html');
+    const sira = [...html.matchAll(/<script src="\/([^"]+)"/g)].map(m => m[1]);
+    const beklenen = ['src/i18n.js', 'engine/dictionaries.js', 'engine/patterns.js',
+        'engine/tokenize.js', 'engine/detect.js', 'src/policy.js', 'src/welcome.js'];
+    assert.deepEqual(sira, beklenen, 'betik sırası motorun yüklenme sırasına uymuyor');
+});
+
+test('welcome.html\'deki her i18n anahtarı üç dilde de var', () => {
+    const html = read('src/welcome.html');
+    const anahtarlar = [...html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)].map(m => m[1]);
+    assert.ok(anahtarlar.length >= 10, 'çevrilecek metin beklenenden az');
+    const { ortuT } = require('./src/i18n.js');
+    const eksik = [];
+    for (const k of anahtarlar) {
+        for (const l of ['tr', 'en', 'es']) {
+            if (ortuT(k, l) === k) eksik.push(l + ':' + k);
+        }
+    }
+    assert.deepEqual(eksik, [], 'çevirisi eksik: ' + eksik.join(', '));
+});
+
+test('tanıtım yalnızca sıfırdan kurulumda açılıyor', () => {
+    // Paketlenmemiş eklenti her açılışta reason='install' ile gelir.
+    // Yalnızca sebebe bakan bir kontrol, eklentiyi yeniden yükleyen
+    // kullanıcıyı her seferinde karşılama sayfasına düşürürdü.
+    const bg = read('src/background.js');
+    assert.match(bg, /!settings\s*&&\s*details\s*&&\s*details\.reason === 'install'/,
+        'ilk kurulum ölçütü hem ayarın yokluğuna hem sebebe bakmalı');
+    assert.match(bg, /if \(!ilkKurulum\) migrated\.onboarded = true/,
+        'mevcut kullanıcı onboarded sayılmalı');
+});
+
+test('onboarded ayarı varsayılanda kapalı ve boolean\'a çekiliyor', () => {
+    assert.equal(ORTU_DEFAULTS.onboarded, false);
+    assert.equal(ortuMigrate({ onboarded: 'evet' }).onboarded, false, 'boolean\'a çekilmeli');
+    assert.equal(ortuMigrate({ onboarded: true }).onboarded, true);
 });

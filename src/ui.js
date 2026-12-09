@@ -12,6 +12,12 @@
 
 const ORTU_UI = (() => {
     let host = null, root = null;
+
+    // Geçerli arayüz dili. showPanel her açılışta tazeliyor; bildirim ve
+    // rozet için content.js setLang ile ayarlıyor. Varsayılan Türkçe: dil
+    // katmanı yüklenmemiş bir ortamda bile metin görünür kalsın.
+    let LANG = 'tr';
+    const T = (k) => (typeof ortuT === 'function' ? ortuT(k, LANG) : k);
     let panelEl = null, badgeEl = null, toastEl = null;
     let escHandler = null;
 
@@ -116,6 +122,52 @@ const ORTU_UI = (() => {
     }
     .out.leaky { border-left-color: #ffab5e }
 
+    /* Uyum bölümü — GDPR ve AI Act bulguları. Maskeleme listesinden görsel
+       olarak ayrılıyor çünkü burada kullanıcıdan bir seçim beklenmiyor;
+       bilgilendirme var. Renk yalnızca derece için, tek taşıyıcı değil:
+       her satırda madde numarası da yazıyor. */
+    .comp { border-top: 1px solid #1e2632; background: #10141a }
+    .comp > summary {
+      list-style: none; cursor: pointer; padding: 11px 16px;
+      font-size: 12.5px; color: #b8c4d2; display: flex; gap: 7px; align-items: center;
+    }
+    .comp > summary::-webkit-details-marker { display: none }
+    .comp > summary::before { content: '▸'; color: #5fd3b0; font-size: 11px }
+    .comp[open] > summary::before { content: '▾' }
+    .comp .lvl {
+      margin-left: auto; font-size: 10.5px; letter-spacing: .05em;
+      text-transform: uppercase; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid #2a3444; color: #9fb0c4;
+    }
+    .comp .lvl.orta     { color: #ffd98e; border-color: #5a4a26 }
+    .comp .lvl.yuksek   { color: #ffab5e; border-color: #6b4524 }
+    .comp .lvl.kritik,
+    .comp .lvl.yasak    { color: #ff8f8f; border-color: #6e2f2f }
+    .cgroup { padding: 0 16px 12px }
+    .cgroup h5 {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .07em;
+      color: #8d9bad; margin: 10px 0 6px; font-weight: 600;
+    }
+    .citem {
+      display: flex; gap: 9px; align-items: flex-start;
+      padding: 7px 0; border-top: 1px solid #1a212c;
+    }
+    .citem:first-of-type { border-top: 0 }
+    .cart {
+      flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; padding: 2px 7px; border-radius: 5px;
+      background: #1b2330; border: 1px solid #2a3444; color: #9fb0c4; white-space: nowrap;
+    }
+    .cart.hot { color: #ff8f8f; border-color: #6e2f2f }
+    .ctxt { font-size: 12.5px; color: #cdd7e3; line-height: 1.5 }
+    .ctxt b { color: #e7ecf2; font-weight: 600 }
+    .ctxt .ev { color: #8d9bad; font-size: 11.5px }
+    .cnote {
+      margin: 8px 16px 0; padding: 8px 11px; border-radius: 7px;
+      background: #141a23; border: 1px solid #1e2632;
+      font-size: 11.5px; color: #8d9bad; line-height: 1.5;
+    }
+
     .foot {
       display: flex; align-items: center; gap: 8px;
       padding: 12px 16px; border-top: 1px solid #1e2632; background: #151a22;
@@ -168,6 +220,9 @@ const ORTU_UI = (() => {
         if (root) return root;
         host = document.createElement('div');
         host.setAttribute('data-ortu', '');
+        // Panelin dili sayfanın dili değil, Örtü'nün dilidir. Büyük harf
+        // dönüşümü ve tire bölme kurallarını bu belirliyor.
+        host.setAttribute('lang', LANG);
         host.style.cssText = 'all:initial;position:static';
         (document.body || document.documentElement).appendChild(host);
         root = host.attachShadow({ mode: 'closed' });
@@ -182,6 +237,138 @@ const ORTU_UI = (() => {
         if (cls) n.className = cls;
         if (text != null) n.textContent = text;
         return n;
+    }
+
+    // ── Uyum bölümü ──────────────────────────────────────────────────────────
+    //
+    // Rapor ortuComplianceScan'den geliyor; burada yalnızca çiziliyor. Hiçbir
+    // hukuki karar bu katmanda verilmiyor, böylece kural değişince yalnızca
+    // compliance.js güncelleniyor.
+
+    const lvlText = (lvl) => T('comp.lvl.' + lvl);
+
+    function cItem(article, hot, html) {
+        const row = el('div', 'citem');
+        const tag = el('span', 'cart', article);
+        if (hot) tag.classList.add('hot');
+        const txt = el('div', 'ctxt');
+        txt.append(...html);
+        row.append(tag, txt);
+        return row;
+    }
+
+    function evidence(list) {
+        if (!list || !list.length) return el('span');
+        return el('span', 'ev', T('comp.evidence') + '“' + list.join('”, “') + '”');
+    }
+
+    // Kural metni dil katmanından gelir; gelmezse motorun Türkçe metni
+    // kullanılır. Böylece uyum motoru tek dilde kalıp sunum çok dilli oluyor.
+    const ruleLabel = (r) => (typeof ortuT === 'function'
+        ? ortuT('comp.rule.' + r.code + '.label', LANG) : null) || r.label;
+    const ruleHint = (r) => (typeof ortuT === 'function'
+        ? ortuT('comp.rule.' + r.code + '.hint', LANG) : null) || r.hint || '';
+
+    function buildCompliance(panel, rep) {
+        const g = rep.gdpr, a = rep.aiAct;
+        const gOn = g && g.applicable, aOn = a && a.applicable;
+        if (!gOn && !aOn) return;
+
+        // En ağır derece başlıkta gösteriliyor.
+        const order = ['dusuk', 'yok', 'orta', 'seffaflik', 'yuksek', 'kritik', 'yasak'];
+        let worst = 'dusuk';
+        for (const lvl of [gOn ? g.risk : null, aOn ? a.risk : null]) {
+            if (lvl && order.indexOf(lvl) > order.indexOf(worst)) worst = lvl;
+        }
+
+        const box = el('details', 'comp');
+        box.open = worst === 'kritik' || worst === 'yasak' || worst === 'yuksek';
+        const sum = el('summary', null, T('comp.title'));
+        const lvl = el('span', 'lvl ' + worst, lvlText(worst));
+        sum.appendChild(lvl);
+        box.appendChild(sum);
+
+        // ── GDPR ──
+        if (gOn) {
+            const grp = el('div', 'cgroup');
+            grp.appendChild(el('h5', null, T('comp.gdpr')));
+
+            if (g.specialCategories.length) {
+                for (const s of g.specialCategories) {
+                    grp.appendChild(cItem('Art. ' + s.article, true, [
+                        el('b', null, ruleLabel(s)),
+                        document.createTextNode(T('comp.art9suffix')),
+                        evidence(s.evidence),
+                    ]));
+                }
+            }
+            for (const s of g.criminal) {
+                grp.appendChild(cItem('Art. ' + s.article, true, [
+                    el('b', null, ruleLabel(s)),
+                    document.createTextNode(T('comp.art10suffix')),
+                    evidence(s.evidence),
+                ]));
+            }
+            if (g.identifiers.length) {
+                const direct = g.identifiers.filter((i) => i.kind === 'direct');
+                const indirect = g.identifiers.filter((i) => i.kind === 'indirect');
+                const parts = [];
+                if (direct.length) parts.push(direct.length + T('comp.direct'));
+                if (indirect.length) parts.push(indirect.length + T('comp.indirect'));
+                grp.appendChild(cItem('Art. 4(1)', false, [
+                    el('b', null, T('comp.personalData')),
+                    document.createTextNode(' — ' + parts.join(', ') + '.'),
+                ]));
+            }
+            if (g.transfer) {
+                // Aktarım cümlesi motorun Türkçe özetinden değil, değerlendirme
+                // SONUCUNDAN kuruluyor: yeterlilik durumu bir kod, metni dil
+                // katmanı veriyor.
+                grp.appendChild(cItem(g.transfer.chapterV ? T('comp.chapterV') : 'Art. 44',
+                    g.transfer.adequacy === 'none', [
+                        el('b', null, g.transfer.provider + ' · ' + g.transfer.country),
+                        document.createTextNode(T('comp.transfer.' + g.transfer.adequacy)),
+                    ]));
+            }
+            box.appendChild(grp);
+        }
+
+        // ── AI Act ──
+        if (aOn) {
+            const grp = el('div', 'cgroup');
+            grp.appendChild(el('h5', null, T('comp.aiact')));
+
+            for (const p of a.prohibited) {
+                grp.appendChild(cItem('Art. ' + p.article, true, [
+                    el('b', null, T('comp.prohibitedPrefix') + ruleLabel(p)),
+                    document.createTextNode(' — ' + ruleHint(p)),
+                    evidence(p.evidence),
+                ]));
+            }
+            for (const h of a.highRisk) {
+                grp.appendChild(cItem('Annex ' + h.annex, false, [
+                    el('b', null, ruleLabel(h)),
+                    document.createTextNode(' — ' + ruleHint(h)),
+                    evidence(h.evidence),
+                ]));
+            }
+            for (const t of a.transparency) {
+                grp.appendChild(cItem('Art. ' + t.article, false, [
+                    el('b', null, ruleLabel(t)),
+                    document.createTextNode(' — ' + ruleHint(t)),
+                ]));
+            }
+            if (a.role === 'deployer' && a.highRisk.length) {
+                grp.appendChild(cItem('Art. 26', false, [
+                    el('b', null, T('comp.deployer')),
+                    document.createTextNode(T('comp.deployerText')),
+                ]));
+            }
+            box.appendChild(grp);
+        }
+
+        box.appendChild(el('div', 'cnote', T('comp.note')));
+        panel.appendChild(box);
     }
 
     function scoreBar(score) {
@@ -206,6 +393,8 @@ const ORTU_UI = (() => {
      * }} opts
      */
     function showPanel(opts) {
+        LANG = opts.lang || LANG;
+        if (host) host.setAttribute('lang', LANG);
         closePanel();
         const r = ensure();
         const labels = opts.labels || {};
@@ -216,7 +405,7 @@ const ORTU_UI = (() => {
         const panel = el('div', 'panel');
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-modal', 'true');
-        panel.setAttribute('aria-label', 'Örtü kontrolü');
+        panel.setAttribute('aria-label', T('ui.dialogLabel'));
 
         // Çözme görünümü maskeleme değil, okuma işidir: liste, "maskesiz gönder"
         // ve stil ayarı burada anlamsız, gizleniyor.
@@ -226,11 +415,11 @@ const ORTU_UI = (() => {
         const head = el('div', 'head');
         head.append(el('span', 'dot'), el('strong', 'brand', 'Örtü'));
         head.appendChild(el('span', 'why',
-            isDecode ? 'çözülmüş metin'
-                : opts.reason === 'paste' ? 'yapıştırma kontrolü'
-                    : opts.reason === 'field' ? 'alan kontrolü' : 'gönderim kontrolü'));
+            isDecode ? T('ui.reason.decode')
+                : opts.reason === 'paste' ? T('ui.reason.paste')
+                    : opts.reason === 'field' ? T('ui.reason.field') : T('ui.reason.send')));
         const close = el('button', 'x', '✕');
-        close.setAttribute('aria-label', 'Kapat');
+        close.setAttribute('aria-label', T('ui.close'));
         close.onclick = () => { closePanel(); opts.onCancel && opts.onCancel(); };
         head.appendChild(close);
         panel.appendChild(head);
@@ -241,12 +430,12 @@ const ORTU_UI = (() => {
         strip.appendChild(el('span', 'count', String(summary.total)));
         const types = el('div');
         types.appendChild(el('div', 'types', ortuGroupText(summary.groups, 3)));
-        const sub = el('div', 'sub', 'Tümü maskelenecek');
+        const sub = el('div', 'sub', T('ui.allMasked'));
         types.appendChild(sub);
         strip.appendChild(types);
         const bulk = el('div', 'bulk');
-        const allMask = el('button', 'link', 'tümünü maskele');
-        const allOpen = el('button', 'link', 'tümünü açık bırak');
+        const allMask = el('button', 'link', T('ui.maskAll'));
+        const allOpen = el('button', 'link', T('ui.openAll'));
         bulk.append(allMask, allOpen);
         strip.appendChild(bulk);
         panel.appendChild(strip);
@@ -260,7 +449,7 @@ const ORTU_UI = (() => {
             const cb = el('input');
             cb.type = 'checkbox';
             cb.checked = true;
-            cb.setAttribute('aria-label', item.label + ' maskelensin');
+            cb.setAttribute('aria-label', item.label + T('ui.maskThis'));
             const mid = el('div');
             mid.appendChild(el('div', 'val', item.value));
             const meta = el('div', 'meta');
@@ -269,7 +458,7 @@ const ORTU_UI = (() => {
                 meta.appendChild(scoreBar(item.score));
                 meta.appendChild(el('span', null, '%' + Math.round(item.score * 100)));
             }
-            const leak = el('span', 'warn', 'açık gidecek');
+            const leak = el('span', 'warn', T('ui.willLeak'));
             leak.style.display = 'none';
             meta.appendChild(leak);
             mid.appendChild(meta);
@@ -301,12 +490,22 @@ const ORTU_UI = (() => {
             render();
         };
 
+        // Uyum bölümü — yalnızca modüller açık ve bir bulgu varsa görünür.
+        // Çözme görünümünde anlamsız olduğu için atlanıyor.
+        if (!isDecode && opts.compliance) buildCompliance(panel, opts.compliance);
+
+        // Eksiksizlik uyarısı. Kullanıcının karar verdiği an burası: panelde
+        // listelenenler "yakalanabilenler"dir, "metindeki her kişisel veri"
+        // değil. Bu cümle olmadan liste, olmadığı bir şeyi vaat ediyor.
+        // Çözme görünümünde anlamsız olduğu için atlanıyor.
+        if (!isDecode) panel.appendChild(el('div', 'cnote', T('panel.note')));
+
         // Gidecek metin — son kontrol
         const preview = el('details', 'preview');
         preview.open = true;
         const sum = el('summary', null,
-            isDecode ? 'Çözülmüş metin'
-                : opts.reason === 'paste' ? 'Alana girecek metin' : 'Gidecek metin');
+            isDecode ? T('ui.outDecoded')
+                : opts.reason === 'paste' ? T('ui.outPaste') : T('ui.outSend'));
         const out = el('div', 'out');
         preview.append(sum, out);
         panel.appendChild(preview);
@@ -332,14 +531,30 @@ const ORTU_UI = (() => {
 
         // Alt sıra
         const foot = el('div', 'foot');
-        const gear = el('button', 'btn ghost', 'Ayarlar');
+        const gear = el('button', 'btn ghost', T('ui.settings'));
         gear.onclick = () => opts_.classList.toggle('show');
-        const raw = el('button', 'btn', 'Maskesiz gönder');
-        if (opts.reason === 'paste') raw.textContent = 'Olduğu gibi yapıştır';
-        raw.onclick = () => { closePanel(); opts.onRaw && opts.onRaw(); };
+        // Maskelenecek hiçbir şey yokken panel yalnızca uyum uyarısı için
+        // açılmıştır. "Maskele ve gönder" demek yanıltıcı olurdu: maskelenecek
+        // veri yok, kullanıcıdan beklenen karar "bu yükümlülüğü görerek devam
+        // ediyor muyum" sorusudur.
+        const onlyCompliance = !isDecode && !summary.total;
+
+        const raw = el('button', 'btn', T('ui.sendRaw'));
+        if (opts.reason === 'paste') raw.textContent = T('ui.pasteRaw');
+        if (onlyCompliance) raw.textContent = T('ui.cancel');
+        raw.onclick = onlyCompliance
+            ? () => { closePanel(); opts.onCancel && opts.onCancel(); }
+            : () => { closePanel(); opts.onRaw && opts.onRaw(); };
+
         const go = el('button', 'btn primary',
-            isDecode ? 'Panoya kopyala'
-                : opts.reason === 'paste' ? 'Maskele ve yapıştır' : 'Maskele ve gönder');
+            isDecode ? T('ui.copyToClipboard')
+                : onlyCompliance ? T('ui.proceed')
+                    : opts.reason === 'paste' ? T('ui.maskPaste') : T('ui.maskSend'));
+        // Yasak uygulamada yeşil "onay" rengi yanlış mesaj veriyor: devam etmek
+        // tavsiye edilen yol değil. Düğme nötrleştiriliyor.
+        if (opts.compliance && opts.compliance.aiAct && opts.compliance.aiAct.prohibited.length) {
+            go.classList.remove('primary');
+        }
         go.onclick = () => { closePanel(); opts.onConfirm(kept, settings); };
         if (isDecode) {
             // Çözülmüş metin gerçek veri içerir: panoya yazmak bilinçli bir
@@ -355,8 +570,8 @@ const ORTU_UI = (() => {
             out.textContent = masked.text;
             out.classList.toggle('leaky', kept.size > 0);
             sub.textContent = kept.size === 0
-                ? 'Tümü maskelenecek'
-                : kept.size + ' veri açık gidecek';
+                ? T('ui.allMasked')
+                : kept.size + T('ui.someOpen');
             strip.querySelector('.count').style.color = kept.size ? '#ffab5e' : '#5fd3b0';
         }
         render();
@@ -428,5 +643,7 @@ const ORTU_UI = (() => {
         setTimeout(() => { if (toastEl === t) { t.remove(); toastEl = null; } }, ms || 5000);
     }
 
-    return { showPanel, closePanel, isPanelOpen, showBadge, hideBadge, toast };
+    function setLang(l) { if (l) LANG = l; }
+
+    return { showPanel, closePanel, isPanelOpen, showBadge, hideBadge, toast, setLang };
 })();

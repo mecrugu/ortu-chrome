@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Örtü — Gizlilik Politikası / Privacy Policy / Política de Privacidad</title>
+<meta name="description" content="Örtü Chrome eklentisinin gizlilik politikası. Veri toplanmaz, sunucu yoktur, her şey cihazda çalışır.">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1b2430; --muted:#5b6778; --line:#e2e6ec;
+    --card:#f6f8fa; --accent:#0f7a5a; --warn-bg:#fff8e6; --warn-line:#e8d9a8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1117; --fg:#e7ecf2; --muted:#8d9bad; --line:#1e2632;
+      --card:#141a23; --accent:#5fe3b1; --warn-bg:#1e1a10; --warn-line:#3b3320;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:32px 20px 80px}
+  header{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  h1{font-size:25px; margin:0; letter-spacing:-.01em}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--accent);flex:none}
+  .langs{margin-left:auto; display:flex; gap:6px}
+  .langs button{
+    font:inherit; font-size:13px; padding:6px 12px; border-radius:999px;
+    border:1px solid var(--line); background:transparent; color:var(--muted); cursor:pointer;
+  }
+  .langs button[aria-current="true"]{background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:600}
+  .meta{color:var(--muted); font-size:13.5px; margin:0 0 26px}
+  h2{font-size:17px; margin:34px 0 10px; padding-top:18px; border-top:1px solid var(--line)}
+  h2:first-of-type{border-top:0; padding-top:0}
+  h3{font-size:15px; margin:20px 0 6px}
+  p,li{color:var(--fg)}
+  .lead{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 8px}
+  .lead p{margin:0}
+  .limits{background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:10px; padding:4px 18px 14px}
+  table{border-collapse:collapse; width:100%; margin:12px 0; font-size:14.5px}
+  th,td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--muted); font-weight:600; font-size:13px; text-transform:uppercase; letter-spacing:.03em}
+  code{background:var(--card); border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-size:13.5px}
+  a{color:var(--accent)}
+  footer{margin-top:46px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:13.5px}
+  section[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="dot" aria-hidden="true"></span>
+  <h1>Örtü</h1>
+  <nav class="langs" aria-label="Dil / Language / Idioma">
+    <button type="button" data-lang="tr" aria-current="true">Türkçe</button>
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="es">Español</button>
+  </nav>
+</header>
+
+<!-- ─────────────────────────────  TÜRKÇE  ───────────────────────────── -->
+<section id="sec-tr">
+<p class="meta"><strong>Gizlilik Politikası</strong> · Son güncelleme: 9 Aralık 2026 · Sürüm 0.5.0</p>
+
+<div class="lead"><p>Örtü hiçbir veri toplamaz, hiçbir yere göndermez ve hiçbir sunucusu yoktur.
+Tüm işlem tarayıcınızın içinde gerçekleşir. Bu politika GDPR (AB 2016/679) ve Chrome Web Store
+Kullanıcı Verileri Politikası uyarınca hazırlanmıştır.</p></div>
+
+<h2>1. Veri sorumlusu</h2>
+<p>Örtü, geliştiricisi tarafından ücretsiz ve açık kaynak olarak sunulur.
+İletişim: <code>ugurcembiricik@outlook.com</code></p>
+<p>Örtü kullanıcılarının kişisel verilerini <strong>işlemediği</strong> için GDPR Art. 4(7) anlamında
+bu veriler bakımından bir veri sorumlusu bulunmamaktadır. Eklenti yalnızca kullanıcının kendi
+cihazında, kullanıcının kendi talimatıyla çalışan bir araçtır.</p>
+
+<h2>2. Toplanan veriler</h2>
+<p><strong>Hiçbiri.</strong> Örtü hiçbir ağ isteği yapmaz; kodunda <code>fetch</code>,
+<code>XMLHttpRequest</code>, <code>WebSocket</code> veya <code>sendBeacon</code> gibi hiçbir ağ
+çağrısı yoktur ve bu, her sürümde otomatik testle denetlenir. Analitik, telemetri, çökme raporu
+göndermez; üçüncü taraf kütüphane veya uzak kaynak yüklemez; hesap açmanızı istemez; reklam
+içermez.</p>
+
+<h2>3. Cihazda saklananlar</h2>
+<table>
+<tr><th>Ne</th><th>Nerede</th><th>Ne kadar</th></tr>
+<tr><td>Ayarlarınız</td><td><code>chrome.storage.local</code></td><td>Siz silene kadar</td></tr>
+<tr><td>Maskelenen veri sayısı (yalnızca bir sayı)</td><td><code>chrome.storage.local</code></td><td>Siz silene kadar</td></tr>
+<tr><td>Jeton haritası (<code>[KISI_1]</code> → gerçek değer)</td><td><code>chrome.storage.session</code></td><td>Tarayıcı kapanınca silinir</td></tr>
+<tr><td>Denetim kaydı (yalnızca açarsanız)</td><td><code>chrome.storage.local</code></td><td>Siz silene kadar, en fazla 2000 satır</td></tr>
+</table>
+<p><strong>Jeton haritası diske yazılmaz</strong> ve popup'tan elle silinebilir.
+<strong>Denetim kaydı içerik barındırmaz:</strong> yalnızca zaman, site, işlem türü, tespit edilen
+veri <em>türleri ve sayıları</em> ve madde numaraları saklanır. Metninizin kendisi veya tespit
+edilen değerler hiçbir zaman kaydedilmez; bu kısıt otomatik testle doğrulanır.</p>
+
+<h2>4. Okunan ama saklanmayan veriler</h2>
+<p>Örtü'nün çalışabilmesi için desteklenen sitelerde yazdığınız metni o an okuması gerekir. Bu
+okuma yalnızca bellekte ve yalnızca o işlem süresince gerçekleşir; sonuç hiçbir yere yazılmaz.</p>
+
+<h2>5. İzinler</h2>
+<table>
+<tr><th>İzin</th><th>Neden</th></tr>
+<tr><td><code>storage</code></td><td>Ayarlar ve oturumluk jeton haritası</td></tr>
+<tr><td><code>contextMenus</code></td><td>Sağ tık komutları</td></tr>
+<tr><td><code>scripting</code></td><td>Sizin eklediğiniz sitelere betik kaydetmek</td></tr>
+<tr><td>12 yapay zeka sitesine erişim</td><td>Metni gönderilmeden önce denetlemek</td></tr>
+</table>
+<p>Örtü kurulumda <code>&lt;all_urls&gt;</code> <strong>istemez</strong>. Listede olmayan bir site
+eklemek isterseniz izin, isteğe bağlı desen üzerinden <strong>o anda, sizin tıklamanızla ve
+yalnızca o site için</strong> istenir.</p>
+
+<h2>6. Üçüncü taraflarla paylaşım</h2>
+<p>Yoktur; paylaşılacak veri yoktur. Kullandığınız yapay zeka hizmetleri kendi gizlilik
+politikalarına tabidir. Örtü'nün amacı o hizmetlere giden kişisel veriyi azaltmaktır, ancak
+onların veri işleme uygulamalarını denetleyemez.</p>
+
+<h2>7. GDPR kapsamındaki haklarınız</h2>
+<p>Örtü kişisel verinizi işlemediği için Art. 15–22 kapsamında bir işleme faaliyeti yoktur.
+Cihazınızdaki her şey zaten sizin kontrolünüzdedir: denetim kaydını JSON/CSV olarak dışa
+aktarabilir, jeton haritasını ve kaydı popup'tan silebilir, eklentiyi kaldırarak her şeyi
+temizleyebilirsiniz. AB'de ikamet ediyorsanız kendi ülkenizin veri koruma otoritesine şikâyette
+bulunma hakkınız saklıdır.</p>
+
+<h2>8. Çocuklar</h2>
+<p>Örtü çocuklara yönelik değildir ve yaş bilgisi dahil hiçbir veri toplamaz.</p>
+
+<h2>9. Uyum taraması</h2>
+<p>GDPR ve AB Yapay Zeka Yasası tarama modülleri <strong>varsayılan olarak kapalıdır</strong> ve
+açıldığında da tamamen cihaz içinde çalışır.</p>
+
+<div class="limits">
+<h2>10. Örtü neyi vaat etmez</h2>
+<p>Bir gizlilik aracının en tehlikeli hatası, koruduğundan fazlasını koruduğunu düşündürmektir.</p>
+
+<h3>Her kişisel veriyi yakalamayı garanti etmez</h3>
+<p>Tespit motoru kural ve sözlük tabanlıdır; yapay zeka kullanmaz. Sözlükte olmayan bir ad,
+alışılmadık biçimde yazılmış bir numara ya da kimseyi adıyla anmayan ama bağlamdan tanınabilir
+kılan bir anlatı <strong>yakalanmayabilir</strong>. Panelde gördüğünüz liste nihai değildir;
+göndermeden önce metni kendiniz de gözden geçirin.</p>
+
+<h3>Maskelemek anonimleştirmek değildir</h3>
+<p>Jetonlama (<code>[KISI_1]</code>) GDPR anlamında takma adlaştırmadır, anonimleştirme değil
+(Art. 4(5), Gerekçe 26). Takma adlaştırılmış veri <strong>hâlâ kişisel veridir</strong>. Adlar
+maskeli olsa bile olayın kendisi — tarih, yer, hastalık, dosya içeriği — kişiyi tanınabilir
+kılabilir.</p>
+
+<h3>Uyum sağlamaz, uyum taraması yapar</h3>
+<p>Modüllerin ürettiği değerlendirmeler otomatik işaretlerdir; hukuki görüş değildir, hukuki
+danışmanlık yerine geçmez ve herhangi bir mevzuata uygunluğu garanti etmez.</p>
+
+<h3>Mesleki yükümlülüklerinizi ortadan kaldırmaz</h3>
+<p>Avukat, hekim, mali müşavir gibi sır saklama yükümlülüğü altındaki kullanıcılar bakımından
+Örtü kullanmak, müvekkil ya da hasta verisini üçüncü taraf bir yapay zeka hizmetine aktarmanın
+hukuka uygun olduğu anlamına gelmez. Bu değerlendirme kullanıcıya aittir.</p>
+
+<h3>Kapsam dışında kalanlar</h3>
+<p>Siteye dosya olarak yüklenen belgeler, sürükle bırak ile aktarılan metin, iframe içindeki
+editörler ve desteklenmeyen siteler denetlenmez. Jetonları gerçek değerlere çevirdiğinizde
+elinizdeki metin yeniden kişisel veridir.</p>
+
+<p>Örtü "olduğu gibi", garanti verilmeksizin sunulan ücretsiz ve açık kaynak bir araçtır. Hangi
+verinin paylaşılacağına son kararı kullanıcı verir.</p>
+</div>
+
+<h2>11. Değişiklikler</h2>
+<p>Değişiklikler sürüm numarasıyla birlikte depodaki <code>CHANGELOG</code> dosyalarında
+duyurulur.</p>
+</section>
+
+<!-- ─────────────────────────────  ENGLISH  ──────────────────────────── -->
+<section id="sec-en" hidden>
+<p class="meta"><strong>Privacy Policy</strong> · Last updated: 9 December 2026 · Version 0.5.0</p>
+
+<div class="lead"><p>Örtü collects no data, sends nothing anywhere, and has no server. Everything
+happens inside your browser. This policy is written to meet the GDPR (EU 2016/679) and the Chrome
+Web Store User Data Policy.</p></div>
+
+<h2>1. Controller</h2>
+<p>Örtü is offered free and open source by its developer.
+Contact: <code>ugurcembiricik@outlook.com</code></p>
+<p>Because Örtü does <strong>not process</strong> its users' personal data, there is no controller
+within the meaning of Art. 4(7) GDPR in respect of that data. The extension is a tool that runs on
+the user's own device, on the user's own instruction.</p>
+
+<h2>2. Data collected</h2>
+<p><strong>None.</strong> Örtü makes no network requests: its code contains no <code>fetch</code>,
+<code>XMLHttpRequest</code>, <code>WebSocket</code> or <code>sendBeacon</code> call, and this is
+checked by an automated test on every release. It sends no analytics, telemetry or crash reports,
+loads no third-party libraries or remote resources, requires no account, and contains no ads.</p>
+
+<h2>3. Stored on your device</h2>
+<table>
+<tr><th>What</th><th>Where</th><th>How long</th></tr>
+<tr><td>Your settings</td><td><code>chrome.storage.local</code></td><td>Until you delete them</td></tr>
+<tr><td>Count of masked items (a number only)</td><td><code>chrome.storage.local</code></td><td>Until you delete it</td></tr>
+<tr><td>Token map (<code>[KISI_1]</code> → real value)</td><td><code>chrome.storage.session</code></td><td>Cleared when the browser closes</td></tr>
+<tr><td>Audit log (only if you turn it on)</td><td><code>chrome.storage.local</code></td><td>Until you delete it, max 2000 rows</td></tr>
+</table>
+<p><strong>The token map is never written to disk</strong> and can be cleared from the popup.
+<strong>The audit log holds no content:</strong> only the time, the site, the kind of action, the
+<em>types and counts</em> of data found, and article numbers. Your text and the detected values are
+never recorded; an automated test enforces this.</p>
+
+<h2>4. Read but not stored</h2>
+<p>To do its job, Örtü has to read what you type on the supported sites at that moment. That read
+happens in memory only, for the duration of the operation; the result is never written anywhere.</p>
+
+<h2>5. Permissions</h2>
+<table>
+<tr><th>Permission</th><th>Why</th></tr>
+<tr><td><code>storage</code></td><td>Settings and the session token map</td></tr>
+<tr><td><code>contextMenus</code></td><td>Right-click commands</td></tr>
+<tr><td><code>scripting</code></td><td>Registering the content script on sites you add</td></tr>
+<tr><td>Access to 12 AI sites</td><td>Checking text before it is sent</td></tr>
+</table>
+<p>Örtü does <strong>not</strong> request <code>&lt;all_urls&gt;</code> at install time. If you want
+to add a site that is not on the list, permission is requested through the optional pattern
+<strong>at that moment, on your click, and for that site only</strong>.</p>
+
+<h2>6. Sharing with third parties</h2>
+<p>None; there is no data to share. The AI services you use are governed by their own privacy
+policies. Örtü exists to reduce the personal data that reaches them, but it cannot control how they
+process data.</p>
+
+<h2>7. Your rights under the GDPR</h2>
+<p>Since Örtü does not process your personal data, there is no processing activity engaging
+Art. 15–22. Everything on your device is already under your control: export the audit log as JSON or
+CSV, clear the token map and the log from the popup, or remove the extension to erase everything. If
+you live in the EU, you retain the right to lodge a complaint with your national data protection
+authority.</p>
+
+<h2>8. Children</h2>
+<p>Örtü is not directed at children and collects no data at all, including age.</p>
+
+<h2>9. Compliance scanning</h2>
+<p>The GDPR and EU AI Act scanning modules are <strong>off by default</strong> and, when switched on,
+run entirely on your device.</p>
+
+<div class="limits">
+<h2>10. What Örtü does not promise</h2>
+<p>The most dangerous failure of a privacy tool is to make you believe it protects more than it
+does.</p>
+
+<h3>It does not guarantee that every piece of personal data is caught</h3>
+<p>The detection engine is rule- and dictionary-based; it uses no AI. A name that is not in the
+dictionary, a number written in an unusual format, or an account that names nobody yet makes a person
+identifiable from context <strong>may not be caught</strong>. The list in the panel is not final —
+read the text over yourself before sending.</p>
+
+<h3>Masking is not anonymisation</h3>
+<p>Tokenisation (<code>[KISI_1]</code>) is pseudonymisation under the GDPR, not anonymisation
+(Art. 4(5), Recital 26). Pseudonymised data <strong>remains personal data</strong>. Even with names
+masked, the facts themselves — a date, a place, a diagnosis, the substance of a file — can still make
+a person identifiable.</p>
+
+<h3>It does not make you compliant; it scans</h3>
+<p>The assessments produced by the modules are automated flags. They are not legal opinions, they are
+no substitute for legal advice, and they guarantee compliance with nothing.</p>
+
+<h3>It does not remove your professional duties</h3>
+<p>For users bound by professional secrecy — lawyers, doctors, accountants — using Örtü does not mean
+that sending client or patient data to a third-party AI service is lawful. That assessment remains
+yours.</p>
+
+<h3>Out of scope</h3>
+<p>Documents uploaded to a site as files, text moved by drag and drop, editors inside iframes, and
+unsupported sites are not checked. Once you turn tokens back into real values, what you hold is
+personal data again.</p>
+
+<p>Örtü is free and open-source software provided "as is", without warranty. The final decision about
+what to share rests with the user.</p>
+</div>
+
+<h2>11. Changes</h2>
+<p>Changes are announced with a version number in the <code>CHANGELOG</code> files in the
+repository.</p>
+</section>
+
+<!-- ─────────────────────────────  ESPAÑOL  ──────────────────────────── -->
+<section id="sec-es" hidden>
+<p class="meta"><strong>Política de Privacidad</strong> · Última actualización: 9 de diciembre de 2026 · Versión 0.5.0</p>
+
+<div class="lead"><p>Örtü no recopila ningún dato, no envía nada a ninguna parte y no tiene servidor.
+Todo ocurre dentro de tu navegador. Esta política se ha redactado conforme al RGPD (UE 2016/679) y a
+la Política de Datos de Usuario de Chrome Web Store.</p></div>
+
+<h2>1. Responsable del tratamiento</h2>
+<p>Örtü lo ofrece su desarrollador de forma gratuita y en código abierto.
+Contacto: <code>ugurcembiricik@outlook.com</code></p>
+<p>Dado que Örtü <strong>no trata</strong> datos personales de sus usuarios, no existe un responsable
+en el sentido del art. 4(7) RGPD respecto de esos datos. La extensión es una herramienta que funciona
+en el propio dispositivo del usuario y por indicación suya.</p>
+
+<h2>2. Datos recopilados</h2>
+<p><strong>Ninguno.</strong> Örtü no realiza ninguna petición de red: su código no contiene llamadas
+<code>fetch</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code> ni <code>sendBeacon</code>, y
+esto se comprueba con una prueba automática en cada versión. No envía analítica, telemetría ni
+informes de fallos; no carga bibliotecas de terceros ni recursos remotos; no requiere cuenta; no
+contiene publicidad.</p>
+
+<h2>3. Almacenado en tu dispositivo</h2>
+<table>
+<tr><th>Qué</th><th>Dónde</th><th>Cuánto tiempo</th></tr>
+<tr><td>Tus ajustes</td><td><code>chrome.storage.local</code></td><td>Hasta que los borres</td></tr>
+<tr><td>Recuento de datos enmascarados (solo un número)</td><td><code>chrome.storage.local</code></td><td>Hasta que lo borres</td></tr>
+<tr><td>Mapa de tokens (<code>[KISI_1]</code> → valor real)</td><td><code>chrome.storage.session</code></td><td>Se borra al cerrar el navegador</td></tr>
+<tr><td>Registro de auditoría (solo si lo activas)</td><td><code>chrome.storage.local</code></td><td>Hasta que lo borres, máx. 2000 filas</td></tr>
+</table>
+<p><strong>El mapa de tokens nunca se escribe en disco</strong> y puede borrarse desde el popup.
+<strong>El registro de auditoría no contiene contenido:</strong> solo la hora, el sitio, el tipo de
+acción, los <em>tipos y recuentos</em> de datos detectados y los números de artículo. Ni tu texto ni
+los valores detectados se registran nunca; una prueba automática lo garantiza.</p>
+
+<h2>4. Datos leídos pero no almacenados</h2>
+<p>Para funcionar, Örtü debe leer en ese momento lo que escribes en los sitios admitidos. Esa lectura
+ocurre solo en memoria y solo durante la operación; el resultado no se escribe en ningún sitio.</p>
+
+<h2>5. Permisos</h2>
+<table>
+<tr><th>Permiso</th><th>Por qué</th></tr>
+<tr><td><code>storage</code></td><td>Ajustes y mapa de tokens de sesión</td></tr>
+<tr><td><code>contextMenus</code></td><td>Comandos del menú contextual</td></tr>
+<tr><td><code>scripting</code></td><td>Registrar el script en los sitios que añadas</td></tr>
+<tr><td>Acceso a 12 sitios de IA</td><td>Revisar el texto antes de enviarlo</td></tr>
+</table>
+<p>Örtü <strong>no</strong> solicita <code>&lt;all_urls&gt;</code> al instalarse. Si quieres añadir un
+sitio que no está en la lista, el permiso se pide mediante el patrón opcional <strong>en ese momento,
+con tu clic y solo para ese sitio</strong>.</p>
+
+<h2>6. Cesión a terceros</h2>
+<p>Ninguna; no hay datos que ceder. Los servicios de IA que utilices se rigen por sus propias
+políticas. Örtü existe para reducir los datos personales que llegan a ellos, pero no puede controlar
+cómo los tratan.</p>
+
+<h2>7. Tus derechos conforme al RGPD</h2>
+<p>Como Örtü no trata tus datos personales, no hay actividad de tratamiento que active los arts.
+15–22. Todo lo que hay en tu dispositivo ya está bajo tu control: exporta el registro en JSON o CSV,
+borra el mapa de tokens y el registro desde el popup, o desinstala la extensión para eliminarlo todo.
+Si resides en la UE, conservas el derecho a presentar una reclamación ante la autoridad de control de
+tu país.</p>
+
+<h2>8. Menores</h2>
+<p>Örtü no está dirigida a menores y no recopila ningún dato, incluida la edad.</p>
+
+<h2>9. Análisis de cumplimiento</h2>
+<p>Los módulos de análisis del RGPD y del Reglamento de IA están <strong>desactivados por
+defecto</strong> y, al activarlos, funcionan íntegramente en tu dispositivo.</p>
+
+<div class="limits">
+<h2>10. Lo que Örtü no promete</h2>
+<p>El fallo más peligroso de una herramienta de privacidad es hacerte creer que protege más de lo que
+protege.</p>
+
+<h3>No garantiza detectar todos los datos personales</h3>
+<p>El motor de detección se basa en reglas y diccionarios; no usa IA. Un nombre que no esté en el
+diccionario, un número escrito de forma poco habitual, o un relato que no nombra a nadie pero hace
+identificable a una persona por el contexto <strong>puede no detectarse</strong>. La lista del panel
+no es definitiva: revisa el texto tú mismo antes de enviarlo.</p>
+
+<h3>Enmascarar no es anonimizar</h3>
+<p>La tokenización (<code>[KISI_1]</code>) es seudonimización conforme al RGPD, no anonimización
+(art. 4(5), considerando 26). Los datos seudonimizados <strong>siguen siendo datos personales</strong>.
+Aunque los nombres estén enmascarados, los propios hechos — una fecha, un lugar, un diagnóstico, el
+contenido de un expediente — pueden seguir haciendo identificable a una persona.</p>
+
+<h3>No te hace cumplidor; analiza</h3>
+<p>Las valoraciones de los módulos son señales automáticas. No son opiniones jurídicas, no sustituyen
+al asesoramiento legal y no garantizan el cumplimiento de ninguna norma.</p>
+
+<h3>No elimina tus obligaciones profesionales</h3>
+<p>Para quienes están sujetos a secreto profesional — abogados, médicos, asesores — usar Örtü no
+significa que enviar datos de clientes o pacientes a un servicio de IA de terceros sea lícito. Esa
+valoración sigue siendo tuya.</p>
+
+<h3>Fuera de alcance</h3>
+<p>Los documentos subidos como archivos, el texto arrastrado y soltado, los editores dentro de iframes
+y los sitios no admitidos no se revisan. En cuanto conviertes los tokens de nuevo en valores reales,
+lo que tienes vuelve a ser datos personales.</p>
+
+<p>Örtü es software libre y de código abierto que se ofrece "tal cual", sin garantía. La decisión
+final sobre qué compartir corresponde al usuario.</p>
+</div>
+
+<h2>11. Cambios</h2>
+<p>Los cambios se anuncian con un número de versión en los archivos <code>CHANGELOG</code> del
+repositorio.</p>
+</section>
+
+<footer>
+  <p>Örtü · <span id="foot-note">açık kaynak Chrome eklentisi</span></p>
+</footer>
+
+</div>
+
+<script>
+  // Dil seçimi. Dış kaynak yok, çerez yok, istek yok — politikanın kendisi
+  // "hiçbir ağ isteği yok" diyor, bu sayfanın da öyle olması gerekiyor.
+  (function () {
+    var NOT = { tr: 'açık kaynak Chrome eklentisi', en: 'open-source Chrome extension', es: 'extensión de Chrome de código abierto' };
+    var diller = ['tr', 'en', 'es'];
+    var dugmeler = document.querySelectorAll('.langs button');
+
+    function goster(l) {
+      diller.forEach(function (d) { document.getElementById('sec-' + d).hidden = (d !== l); });
+      dugmeler.forEach(function (b) { b.setAttribute('aria-current', String(b.dataset.lang === l)); });
+      document.documentElement.lang = l;
+      document.getElementById('foot-note').textContent = NOT[l];
+      if (history.replaceState) history.replaceState(null, '', '#' + l);
+    }
+
+    dugmeler.forEach(function (b) {
+      b.addEventListener('click', function () { goster(b.dataset.lang); });
+    });
+
+    var bas = (location.hash || '').replace('#', '');
+    if (diller.indexOf(bas) === -1) {
+      var tarayici = (navigator.language || 'tr').slice(0, 2).toLowerCase();
+      bas = diller.indexOf(tarayici) === -1 ? 'tr' : tarayici;
+    }
+    goster(bas);
+  })();
+</script>
+</body>
+</html>

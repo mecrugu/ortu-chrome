@@ -17,6 +17,12 @@
 
     let settings = { ...ORTU_DEFAULTS };
     let siteOn = true;
+    // Arayüz dili ve o dildeki varlık etiketleri. Etiketler bir nesne olarak
+    // maskeleme motoruna geçtiği için, dil değişince motoru hiç değiştirmeden
+    // yalnızca bu nesne yenileniyor.
+    let lang = 'tr';
+    let labels = ORTU_LABELS;
+    const T = (k) => ortuT(k, lang);
     const host = ortuHostOf(location.href);
 
     // Kendi tetiklediğimiz gönderimi tekrar yakalamamak için tek seferlik bayrak.
@@ -38,6 +44,9 @@
         settings = ortuMigrate(raw);
         siteOn = ortuSiteEnabled(settings, host);
         enabledCache = null;   // profil değişmiş olabilir
+        lang = ortuPickLang(settings, navigator.language);
+        labels = ortuLabels(lang);
+        ORTU_UI.setLang(lang);
     }
 
     // ── Alan yardımcıları ────────────────────────────────────────────────────
@@ -61,37 +70,140 @@
     }
 
     // Metni alana yazmanın güvenilir yolu.
+    //
     // execCommand('insertText') deprecated ama React/ProseMirror/Lexical'ın
-    // duyduğu input olaylarını doğru üreten tek yol; native setter yedeği var.
-    function writeValue(el, text) {
-        el.focus();
-        try {
-            if ('value' in el && typeof el.value === 'string') {
-                // email/url gibi tiplerde setSelectionRange istisna atar.
-                try { el.setSelectionRange(0, el.value.length); } catch (_) { el.select && el.select(); }
-            } else {
-                const range = document.createRange();
-                range.selectNodeContents(el);
+    // duyduğu input olaylarını doğru üreten tek yol. Yine de TEK BAŞINA
+    // yetmiyor: gönder düğmesine tıklanınca odak düğmeye geçiyor ve bazı
+    // editörler (Lexical) odağı geri aldıktan sonra kendi iç seçimini bir
+    // kare sonra kuruyor. O aradaki yazma denemesi DOM'u bile değiştirmeden
+    // düşüyor — eklenti "maskelendi" diyor, site gerçek metni gönderiyor.
+    // Gerçek ProseMirror ve Lexical ile koşan test bunu yakaladı.
+    //
+    // Bu yüzden yazma artık bir deneme değil, bir döngü: yaz → oku → tuttu
+    // mu? Tutmadıysa sonraki yöntem. Hiçbiri tutmazsa false döner ve
+    // çağıran gönderimi DURDURUR. Sessizce başarısız olmaktansa hiç
+    // göndermemek yeğdir.
+    // İki kare bekler. requestAnimationFrame her ortamda yok (jsdom, arka
+    // planda duran sekme); yoksa makro göreve düşüyoruz, yoksa bekleme hiç
+    // çözülmez ve yazma sonsuza kadar asılı kalır.
+    const tick = () => new Promise((r) => {
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => requestAnimationFrame(r));
+        } else {
+            setTimeout(r, 0);
+        }
+    });
+    const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+    function selectAllIn(el) {
+        if ('value' in el && typeof el.value === 'string') {
+            // email/url gibi tiplerde setSelectionRange istisna atar.
+            try { el.setSelectionRange(0, el.value.length); } catch (_) { el.select && el.select(); }
+        } else {
+            document.execCommand('selectAll', false, null);
+        }
+    }
+
+    function selectRangeIn(el) {
+        if ('value' in el && typeof el.value === 'string') return selectAllIn(el);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+    }
+
+    async function writeValue(el, text) {
+        const hedef = norm(text);
+        const oldu = () => norm(readValue(el)) === hedef;
+
+        // Odağı geri almak yetmiyor. Lexical gibi editörler odak kaybında
+        // kendi iç seçimlerini siliyor; dışarıdan kurulan DOM seçimini
+        // tanımadıkları için yazmayı kabul ediyor (execCommand true dönüyor)
+        // ama bir kare sonra modelden yeniden çizip geri alıyorlar. Önce
+        // editörün İÇİNE gerçek bir imleç koyuyoruz ki editör seçimi
+        // kendi modeline bağlasın.
+        const odakla = async () => {
+            el.focus();
+            try {
+                // İmleci kök elemanın değil, EN İÇTEKİ metin düğümünün
+                // sonuna koyuyoruz. Lexical DOM seçimini kendi modeline
+                // eşlerken kök seviyesindeki bir konumu çözemiyor.
+                const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                let son = null, n;
+                while ((n = w.nextNode())) son = n;
+                const r = document.createRange();
+                if (son) { r.setStart(son, son.length); r.setEnd(son, son.length); }
+                else { r.selectNodeContents(el); r.collapse(false); }
                 const sel = window.getSelection();
                 sel.removeAllRanges();
-                sel.addRange(range);
-            }
-            if (document.execCommand('insertText', false, text)) return true;
-        } catch (_) { /* aşağıdaki yedeğe düş */ }
+                sel.addRange(r);
+                document.dispatchEvent(new Event('selectionchange'));
+            } catch (_) { /* düz alanlarda gerekmiyor */ }
+            await tick();
+        };
 
-        try {
-            if ('value' in el) {
+        // Zengin editörlerde ÇALIŞAN tek yöntem bu.
+        //
+        // execCommand('insertText') boşluk içeren metinde Lexical'da sessizce
+        // düşüyor: komut true dönüyor, DOM hiç değişmiyor. Boşluksuz metin
+        // geçiyor, "iki kelime" geçmiyor — gerçek Lexical ile koşan test bunu
+        // böyle daraltarak buldu. insertHTML ise hem Lexical'da hem
+        // ProseMirror'da tutuyor. Metin bizim ürettiğimiz maskeli metin ama
+        // kullanıcı girdisinden türüyor, bu yüzden kaçışlama şart.
+        const kacisla = (t) => String(t)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+            .replace(/\r?\n/g, '<br>');
+        const insertHTML  = () => { selectAllIn(el);   document.execCommand('insertHTML', false, kacisla(text)); };
+        const insertAll   = () => { selectAllIn(el);   document.execCommand('insertText', false, text); };
+        const insertRange = () => { selectRangeIn(el); document.execCommand('insertText', false, text); };
+        const setDirect   = () => {
+            if ('value' in el && typeof el.value === 'string') {
                 const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement;
-                const setter = Object.getOwnPropertyDescriptor(proto.prototype, 'value').set;
-                setter.call(el, text);
+                Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, text);
             } else {
                 el.textContent = text;
             }
             el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-            return true;
-        } catch (_) {
-            return false;
+        };
+
+        // Editörün kaç kare sonra toparlanacağı kestirilemiyor, o yüzden
+        // artan gecikmeyle yeniden deniyoruz. Her denemeden sonra okuyup
+        // doğruladığımız için fazladan deneme zararsız.
+        // Düz input/textarea'da insertHTML'in işi yok.
+        const zenginEditor = !('value' in el && typeof el.value === 'string');
+
+        // execCommand olmayan ortamda (jsdom, bazı gömülü görünümler) üç tur
+        // boşuna dönüp yarım saniye harcamanın anlamı yok.
+        const komutVar = typeof document.execCommand === 'function';
+        const turlar = komutVar ? [0, 80, 250] : [0];
+        const yontemler = !komutVar ? []
+            : zenginEditor ? [insertHTML, insertAll, insertRange]
+            : [insertAll, insertRange];
+
+        for (const gecikme of turlar) {
+            if (gecikme) await new Promise((r) => setTimeout(r, gecikme));
+            for (const yaz of yontemler) {
+                try { await odakla(); yaz(); } catch (_) { /* sonraki */ }
+                await tick();
+                if (oldu()) return true;
+            }
         }
+
+        // Son çare. Düz textarea/input'ta tek çalışan yol; zengin
+        // editörlerde editör geri alır. DOM'u bozabildiği için en sonda.
+        try { await odakla(); setDirect(); } catch (_) { /* yok */ }
+        await tick();
+        return oldu();
+    }
+
+    // Yazma tutmadı: gönderim durur, metin kullanıcıda kalır, maskeli hâli
+    // panoya alınabilir. Kullanıcı ne olduğunu bilmeli.
+    function writeFailed(masked) {
+        ORTU_UI.toast(T('toast.writeFailed'), T('toast.copyMasked'), () => {
+            navigator.clipboard && navigator.clipboard.writeText(masked);
+        });
     }
 
     // Gönder düğmesine tıklandığında hangi alanın denetleneceğini bulur.
@@ -117,6 +229,7 @@
         const selectors = [
             'button[data-testid*="send" i]',
             'button[aria-label*="gönder" i]',
+            'button[aria-label*="enviar" i]',
             'button[aria-label*="send" i]',
             'button[type="submit"]',
             '[role="button"][aria-label*="send" i]',
@@ -141,6 +254,57 @@
         return settings.enabled && siteOn;
     }
 
+    // ── Uyum değerlendirmesi ─────────────────────────────────────────────────
+    //
+    // Maskelemeden tamamen ayrı çalışır ve metne dokunmaz. Modüller kapalıysa
+    // hiç çağrılmaz, böylece varsayılan davranış birebir eskisi gibi kalır.
+
+    function complianceFor(text, findings) {
+        if (!settings.gdprMode && !settings.aiActMode) return null;
+        try {
+            return ortuComplianceScan(text, findings, { host, settings });
+        } catch (_) {
+            return null;   // uyum katmanı hata verirse gönderim engellenmemeli
+        }
+    }
+
+    // Kişisel veri YOKKEN de paneli açması gereken durumlar. "Adayları sırala"
+    // isteğinde maskelenecek hiçbir şey yok ama Annex III.4 kapsamına giriyor;
+    // yalnızca bulgu sayısına bakılsaydı bu uyarı hiç görünmezdi.
+    // Uyum özeti bildirimde görünüyor; motorun Türkçe özeti yerine burada
+    // kodlardan kuruluyor ki seçili dilde çıksın.
+    function compSummary(rep) {
+        if (!rep) return null;
+        const bits = [], g = rep.gdpr, a = rep.aiAct;
+        if (g && g.applicable) {
+            if (g.specialCategories.length) bits.push(T('comp.sum.art9'));
+            else if (g.criminal.length) bits.push(T('comp.sum.art10'));
+            else bits.push(T('comp.sum.personal'));
+            if (g.transfer && g.transfer.chapterV) bits.push(T('comp.sum.transfer'));
+        }
+        if (a && a.applicable) {
+            if (a.prohibited.length) bits.push(T('comp.sum.prohibited'));
+            else if (a.highRisk.length) bits.push(T('comp.sum.highRisk'));
+            else if (a.transparency.length) bits.push(T('comp.sum.transparency'));
+        }
+        return bits.length ? bits.join(' · ') : null;
+    }
+
+    function complianceStops(rep) {
+        if (!rep || !rep.aiAct) return false;
+        return rep.aiAct.prohibited.length > 0 || rep.aiAct.highRisk.length > 0;
+    }
+
+    // Kurumsal denetim kaydı. İÇERİK TAŞIMAZ — ortuComplianceRecord yalnızca
+    // tür, sayı ve madde numarası üretir; testle de doğrulanıyor.
+    function logCompliance(rep, meta) {
+        if (!settings.auditLog || !rep) return;
+        try {
+            const rec = ortuComplianceRecord(rep, meta);
+            if (rec) chrome.runtime.sendMessage({ type: 'ortu:audit', rec }, () => void chrome.runtime.lastError);
+        } catch (_) { /* kayıt başarısız olursa akış bozulmaz */ }
+    }
+
     // Token haritasını service worker'a gönder: chrome.storage.session içinde,
     // yalnızca bellekte tutulur, diske yazılmaz.
     function storeMap(map) {
@@ -163,29 +327,50 @@
         } catch (err) {
             return false;
         }
-        if (!ortuShouldIntercept(text, findings, settings)) return false;
+        const rep = complianceFor(text, findings);
+        if (!ortuShouldIntercept(text, findings, settings) && !complianceStops(rep)) return false;
 
         event.preventDefault();
         event.stopImmediatePropagation();
 
-        if (settings.sendMode === 'otomatik') {
-            const masked = ortuMask(text, findings, { style: settings.style, labels: ORTU_LABELS });
+        // Otomatik modu delen iki durum:
+        //   1) Art. 5 yasak uygulaması — sessizce geçiştirilemez.
+        //   2) Maskelenecek hiçbir şey yokken yalnızca uyum bulgusu yüzünden
+        //      durduk. Otomatik maskeleme burada anlamsız olurdu; kullanıcı
+        //      "0 veri maskelendi" bildirimi görüp uyarıyı hiç görmezdi.
+        const forcePanel = !!rep && (
+            (rep.aiAct && rep.aiAct.prohibited.length > 0) ||
+            (complianceStops(rep) && findings.length === 0)
+        );
+
+        if (settings.sendMode === 'otomatik' && !forcePanel) {
+            const masked = ortuMask(text, findings, { style: settings.style, labels });
             storeMap(masked.map);
-            writeValue(el, masked.text);
+            (async () => {
+            if (!await writeValue(el, masked.text)) return writeFailed(masked.text);
             bump(findings.length);
-            ORTU_UI.toast(findings.length + ' veri maskelendi, gönderiliyor');
+            logCompliance(rep, { action: 'send', masked: findings.length, kept: 0 });
+            // Otomatik modda panel açılmıyor ama uyum bulgusu varsa bildirimde
+            // anılıyor; yoksa kullanıcı yükümlülükten hiç haberdar olmaz.
+            const note = compSummary(rep);
+            ORTU_UI.toast(findings.length + T('toast.maskedSending') + (note ? ' · ' + note : ''));
             setTimeout(() => resume(el), 30);
+            })();
             return true;
         }
 
         ORTU_UI.showPanel({
-            text, findings, settings, labels: ORTU_LABELS, reason: 'send',
+            text, findings, settings, labels, lang, reason: 'send',
+            compliance: rep,
             onSettings: (patch) => saveSettings(patch),
-            onConfirm: (kept, s) => {
-                const masked = ortuMask(text, findings, { style: s.style, kept, labels: ORTU_LABELS });
+            onConfirm: async (kept, s) => {
+                const masked = ortuMask(text, findings, { style: s.style, kept, labels });
                 storeMap(masked.map);
-                writeValue(el, masked.text);
+                // Yazma tutmazsa gönderim BAŞLAMAZ: kullanıcı onayladığı için
+                // maskelenmiş sanıp gerçek metni göndermemeli.
+                if (!await writeValue(el, masked.text)) return writeFailed(masked.text);
                 bump(findings.length - kept.size);
+                logCompliance(rep, { action: 'send', masked: findings.length - kept.size, kept: kept.size });
                 setTimeout(() => resume(el), 30);
             },
             onRaw: () => resume(el),
@@ -210,7 +395,7 @@
             if (readValue(el).trim().length) {
                 const btn = findSendButton(el);
                 if (btn) { bypass = true; btn.click(); setTimeout(() => { bypass = false; }, 250); }
-                else ORTU_UI.toast('Maskeli metin hazır. Göndermek için Enter\'a bas');
+                else ORTU_UI.toast(T('toast.readyPressEnter'));
             }
         }, 220);
     }
@@ -244,7 +429,7 @@
                       (btn.getAttribute('aria-label') || '') + ' ' +
                       (btn.getAttribute('type') || '')).toLowerCase();
         // Tanımadığı düğmeye karışmaz. Enter yolu birincil, bu yol yedek.
-        if (!/send|gönder|submit/.test(hint)) return;
+        if (!/send|gönder|enviar|submit/.test(hint)) return;
         const el = editableFor(btn);
         if (!el || !readValue(el).trim()) return;
         submitGuard(e, el, resumeByClick(btn));
@@ -261,40 +446,56 @@
 
         let findings = [];
         try { findings = analyze(text); } catch (_) { return; }
-        if (!ortuShouldIntercept(text, findings, settings)) return;
+        const rep = complianceFor(text, findings);
+        if (!ortuShouldIntercept(text, findings, settings) && !complianceStops(rep)) return;
 
         e.preventDefault();
         e.stopImmediatePropagation();
 
-        if (settings.pasteMode === 'sessiz') {
-            const masked = ortuMask(text, findings, { style: settings.style, labels: ORTU_LABELS });
+        const forcePanel = !!rep && (
+            (rep.aiAct && rep.aiAct.prohibited.length > 0) ||
+            (complianceStops(rep) && findings.length === 0)
+        );
+
+        if (settings.pasteMode === 'sessiz' && !forcePanel) {
+            const masked = ortuMask(text, findings, { style: settings.style, labels });
             storeMap(masked.map);
             const before = readValue(el);
             insertAtCursor(el, masked.text);
             bump(findings.length);
-            ORTU_UI.toast(findings.length + ' veri maskelendi', 'geri al', () => writeValue(el, before + text));
+            logCompliance(rep, { action: 'paste', masked: findings.length, kept: 0 });
+            ORTU_UI.toast(findings.length + T('toast.masked'), T('toast.undo'), async () => {
+                if (!await writeValue(el, before + text)) writeFailed(before + text);
+            });
             return;
         }
 
         ORTU_UI.showPanel({
-            text, findings, settings, labels: ORTU_LABELS, reason: 'paste',
+            text, findings, settings, labels, lang, reason: 'paste',
+            compliance: rep,
             onSettings: (patch) => saveSettings(patch),
-            onConfirm: (kept, s) => {
-                const masked = ortuMask(text, findings, { style: s.style, kept, labels: ORTU_LABELS });
+            onConfirm: async (kept, s) => {
+                const masked = ortuMask(text, findings, { style: s.style, kept, labels });
                 storeMap(masked.map);
-                insertAtCursor(el, masked.text);
+                if (!await insertAtCursor(el, masked.text)) return writeFailed(masked.text);
                 bump(findings.length - kept.size);
+                logCompliance(rep, { action: 'paste', masked: findings.length - kept.size, kept: kept.size });
             },
             onRaw: () => insertAtCursor(el, text),
         });
     }, true);
 
-    function insertAtCursor(el, text) {
+    async function insertAtCursor(el, text) {
+        const oncesi = readValue(el);
         el.focus();
+        await tick();
         try {
-            if (document.execCommand('insertText', false, text)) return;
-        } catch (_) { /* yedek */ }
-        writeValue(el, readValue(el) + text);
+            document.execCommand('insertText', false, text);
+        } catch (_) { /* yedeğe düş */ }
+        await tick();
+        if (norm(readValue(el)) !== norm(oncesi)) return true;
+        // Hiçbir şey değişmedi: tüm içeriği yeniden yazmayı dene.
+        return writeValue(el, oncesi + text);
     }
 
     // ── 3. Yazarken rozet ────────────────────────────────────────────────────
@@ -313,7 +514,7 @@
             let findings = [];
             try { findings = analyze(text); } catch (_) { return; }
             if (!ortuShouldIntercept(text, findings, settings)) return ORTU_UI.hideBadge();
-            const s = ortuSummarize(findings, ORTU_LABELS);
+            const s = ortuSummarize(findings, labels);
             // Metne DOKUNULMAZ; yalnızca ne bulunduğu gösterilir.
             ORTU_UI.showBadge(el, s.total + ' · ' + ortuGroupText(s.groups, 2), () => maskField(el));
         }, 600);
@@ -326,18 +527,23 @@
 
     function maskField(el) {
         const target = el || document.activeElement;
-        if (!isEditable(target)) return ORTU_UI.toast('Önce bir metin alanına tıkla');
+        if (!isEditable(target)) return ORTU_UI.toast(T('toast.clickFieldFirst'));
         const text = readValue(target);
         const findings = analyze(text);
-        if (!findings.length) return ORTU_UI.toast('Bu alanda kişisel veri bulunmadı');
+        const rep = complianceFor(text, findings);
+        if (!findings.length && !complianceStops(rep)) {
+            return ORTU_UI.toast(T('toast.nothingFound'));
+        }
         ORTU_UI.showPanel({
-            text, findings, settings, labels: ORTU_LABELS, reason: 'field',
+            text, findings, settings, labels, lang, reason: 'field',
+            compliance: rep,
             onSettings: (patch) => saveSettings(patch),
-            onConfirm: (kept, s) => {
-                const masked = ortuMask(text, findings, { style: s.style, kept, labels: ORTU_LABELS });
+            onConfirm: async (kept, s) => {
+                const masked = ortuMask(text, findings, { style: s.style, kept, labels });
                 storeMap(masked.map);
-                writeValue(target, masked.text);
+                if (!await writeValue(target, masked.text)) return writeFailed(masked.text);
                 bump(findings.length - kept.size);
+                logCompliance(rep, { action: 'field', masked: findings.length - kept.size, kept: kept.size });
             },
             onRaw: () => { },
         });
@@ -345,23 +551,23 @@
 
     function decodeSelection() {
         const sel = String(window.getSelection());
-        if (!sel.trim()) return ORTU_UI.toast('Önce çözülecek metni seç');
-        if (!ortuHasTokens(sel)) return ORTU_UI.toast('Seçili metinde token yok');
+        if (!sel.trim()) return ORTU_UI.toast(T('toast.selectTextFirst'));
+        if (!ortuHasTokens(sel)) return ORTU_UI.toast(T('toast.noTokens'));
         chrome.runtime.sendMessage({ type: 'ortu:get-map', host }, (res) => {
             if (chrome.runtime.lastError) return;
             const map = new Map(res && res.entries || []);
             const decoded = ortuDecode(sel, map);
-            if (decoded === sel) return ORTU_UI.toast('Bu token\'ların karşılığı bu oturumda yok');
+            if (decoded === sel) return ORTU_UI.toast(T('toast.noMapping'));
             showDecoded(decoded);
         });
     }
 
     function showDecoded(text) {
         ORTU_UI.showPanel({
-            text, findings: [], settings, labels: ORTU_LABELS, reason: 'decode',
+            text, findings: [], settings, labels, lang, reason: 'decode',
             onConfirm: () => {
                 if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => { });
-                ORTU_UI.toast('Panoya kopyalandı. Pano başka uygulamalara açıktır');
+                ORTU_UI.toast(T('toast.copied'));
             },
             onRaw: () => { },
         });

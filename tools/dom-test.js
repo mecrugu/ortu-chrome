@@ -26,7 +26,8 @@ try {
 const ROOT = __dirname.replace(/tools$/, '');
 const FILES = [
     'engine/dictionaries.js', 'engine/patterns.js', 'engine/detect.js',
-    'engine/tokenize.js', 'src/policy.js', 'src/ui.js', 'src/content.js',
+    'engine/tokenize.js', 'engine/compliance.js', 'src/i18n.js',
+    'src/policy.js', 'src/ui.js', 'src/content.js',
 ];
 const SOURCE = FILES.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
 
@@ -51,7 +52,10 @@ function build(opts = {}) {
 
     const w = dom.window;
     const state = {
-        local: { settings: opts.settings },
+        // Dil her zaman Türkçe'ye sabitleniyor: testler Türkçe arayüz
+        // metinlerini arıyor ve çalıştığı makinenin tarayıcı diline
+        // bağlı olmamaları gerekiyor.
+        local: { settings: { lang: 'tr', ...(opts.settings || {}) } },
         session: {},
         messages: [],
         shadowInit: null,
@@ -205,7 +209,7 @@ test('maskele ve gönder: metin maskelenir ve gönderim yeniden tetiklenir', asy
     let yenidenGonderildi = false;
     w.addEventListener('keydown', () => { yenidenGonderildi = true; }, true);
     buttonByText(state, 'Maskele ve gönder').click();
-    await wait(60);
+    await wait(300);  // yazma artık asenkron: doğrula-ve-yeniden-dene turu
     for (const s of SIRLAR) assert.ok(!ta.value.includes(s), 'alanda kaldı: ' + s);
     assert.match(ta.value, /\[TC_KIMLIK_1\]/);
     assert.ok(yenidenGonderildi, 'gönderim yeniden tetiklenmeli');
@@ -381,23 +385,24 @@ test('kirli yapıştırma durur, temiz yapıştırma geçer', () => {
     assert.ok(!paste(ta, TEMIZ).defaultPrevented);
 });
 
-test('yapıştırma paneli onaylanınca maskeli metin alana girer', () => {
+test('yapıştırma paneli onaylanınca maskeli metin alana girer', async () => {
     const { w, state } = build();
     const ta = w.document.getElementById('ta');
     ta.focus();
     paste(ta, KIRLI);
     buttonByText(state, 'Maskele ve yapıştır').click();
+    await wait(300);  // alana yazma artık asenkron: doğrula-ve-yeniden-dene
     assert.match(ta.value, /\[IBAN_1\]/);
     for (const s of SIRLAR) assert.ok(!ta.value.includes(s));
 });
 
 test('sessiz mod sormadan maskeler ve geri al sunar', async () => {
     const { w, state } = build({ settings: { pasteMode: 'sessiz' } });
-    await wait(0);
     const ta = w.document.getElementById('ta');
     ta.focus();
     paste(ta, KIRLI);
     assert.ok(!panel(state), 'sessiz modda panel açılmamalı');
+    await wait(300);  // alana yazma artık asenkron: doğrula-ve-yeniden-dene
     assert.match(ta.value, /\[TC_KIMLIK_1\]/);
     assert.ok(q(state, '.toast'));
     assert.ok(buttonByText(state, 'geri al'));
@@ -405,7 +410,6 @@ test('sessiz mod sormadan maskeler ve geri al sunar', async () => {
 
 test('yapıştırma kapalıyken karışılmaz', async () => {
     const { w, state } = build({ settings: { pasteMode: 'kapali', sendMode: 'kapali' } });
-    await wait(0);
     const ta = w.document.getElementById('ta');
     assert.ok(!paste(ta, KIRLI).defaultPrevented);
     assert.ok(!panel(state));

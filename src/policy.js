@@ -24,6 +24,9 @@ const ORTU_WEAK_ATTRS = ['YAS', 'MESLEK', 'TUTAR'];
 const ORTU_HARD_IDS = [
     'TC_KIMLIK', 'VERGI_NO', 'PASAPORT', 'TELEFON', 'EPOSTA',
     'IBAN', 'KREDI_KARTI', 'PLAKA', 'IP_ADRESI', 'MAC_ADRESI',
+    // Biçiminden tanınan yabancı kimlikler: DNI/NIE ve NIN sağlamalı,
+    // SSN ise yapısı yeterince dar olduğu için burada.
+    'DNI_NIE', 'NIN', 'SSN',
 ];
 
 const ORTU_PROFILES = {
@@ -100,8 +103,24 @@ const ORTU_DEFAULTS = {
     // tutulur (bugün 6 — "a@b.co"). Daha yükseğe çekmek doğrudan sızıntı demek.
     minLength: 6,
     typingHints: true,
+    // İlk açılış tanıtımı gösterildi mi. Yalnızca sıfırdan kurulumda açılır;
+    // sürüm yükseltmesinde mevcut kullanıcıya gösterilmez.
+    onboarded: false,
     disabledEntities: [],
     perSite: {},
+
+    // ── Uyum modülleri ──────────────────────────────────────────────────────
+    // Hepsi VARSAYILAN OLARAK KAPALI. Sebebi tasarım: Örtü'nün ana işi
+    // maskeleme ve her kullanıcıya hukuki uyarı göstermek gürültü yaratır.
+    // Uyum katmanı isteyerek açılan bir eklenti olarak duruyor.
+    // Arayüz dili. null: henüz seçilmedi, tarayıcı dilinden tahmin edilir.
+    // Bir kez seçildiğinde tarayıcı dili ne olursa olsun seçim geçerli.
+    lang: null,
+
+    gdprMode: false,       // GDPR sınıflandırması ve aktarım değerlendirmesi
+    aiActMode: false,      // AB Yapay Zeka Yasası taraması
+    professional: false,   // Mesleki kullanım — AI Act'te dağıtıcı sayılmayı belirler
+    auditLog: false,       // İçerik barındırmayan kurumsal denetim kaydı
 };
 
 function ortuMigrate(settings) {
@@ -127,6 +146,16 @@ function ortuMigrate(settings) {
     else s.disabledEntities = [...s.disabledEntities];
     if (!s.perSite || typeof s.perSite !== 'object') s.perSite = {};
     else s.perSite = { ...s.perSite };
+
+    // Uyum anahtarları kesin boolean'a çekiliyor: eski kurulumda tanımsız
+    // gelir ve kapalı başlar. Tanımsız bir değerin "açık" sayılması, kullanıcı
+    // istemeden hukuki uyarı akışına girmesi demek olurdu.
+    for (const k of ['gdprMode', 'aiActMode', 'professional', 'auditLog', 'onboarded']) {
+        s[k] = s[k] === true;
+    }
+    // Tanınmayan bir dil kodu null'a düşer: eklenti sessizce anahtar
+    // adlarını göstermektense tarayıcı diline geri döner.
+    if (s.lang !== 'tr' && s.lang !== 'en' && s.lang !== 'es') s.lang = null;
     // Kopyalamak şart: ORTU_DEFAULTS sığ yayıldığı için, kopyalanmazsa ayarı
     // olmayan her kullanıcı AYNI perSite nesnesini paylaşır ve bir sitede
     // yapılan kapatma her yere sızar.
@@ -135,22 +164,31 @@ function ortuMigrate(settings) {
 
 // Tek satırda "şu an ne kadar korunuyorum" özeti. İki kapı da kapalıysa bunu
 // açıkça söylemek gerekiyor; kullanıcı korunduğunu sanmamalı.
+// `text` Türkçe kanonik metin olarak KALIYOR: mevcut testler ve dil katmanı
+// yüklenmemiş ortamlar onu kullanıyor. `key` dil katmanındaki karşılığıdır;
+// arayüz onu tercih eder.
 function ortuProtectionSummary(settings) {
     const s = ortuMigrate(settings);
-    if (!s.enabled) return { level: 'kapali', text: 'Örtü kapalı' };
+    if (!s.enabled) return { level: 'kapali', key: 'status.off', text: 'Örtü kapalı' };
     const paste = s.pasteMode !== 'kapali';
     const send = s.sendMode !== 'kapali';
-    if (!paste && !send) return { level: 'kapali', text: 'İki koruma da kapalı. Hiçbir şey denetlenmiyor' };
+    if (!paste && !send) {
+        return { level: 'kapali', key: 'status.bothOff',
+                 text: 'İki koruma da kapalı. Hiçbir şey denetlenmiyor' };
+    }
     if (paste && send) {
+        const auto = s.sendMode === 'otomatik';
         return {
             level: 'tam',
-            text: s.sendMode === 'otomatik'
+            key: auto ? 'status.fullAuto' : 'status.full',
+            text: auto
                 ? 'Yapıştırma ve gönderim korunuyor (gönderim otomatik)'
                 : 'Yapıştırma ve gönderim korunuyor',
         };
     }
-    if (send) return { level: 'kismi', text: 'Yalnızca gönderim korunuyor' };
-    return { level: 'kismi', text: 'Yalnızca yapıştırma korunuyor. Elle yazdığın veri denetlenmiyor' };
+    if (send) return { level: 'kismi', key: 'status.sendOnly', text: 'Yalnızca gönderim korunuyor' };
+    return { level: 'kismi', key: 'status.pasteOnly',
+             text: 'Yalnızca yapıştırma korunuyor. Elle yazdığın veri denetlenmiyor' };
 }
 
 // Profil + kullanıcının kapattığı türlerden nihai açık tür kümesi.

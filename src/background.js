@@ -11,7 +11,7 @@
 // sonra da çözebilmeyi sağlardı ama kişisel veriyi diske indirirdi. Oturum
 // belleği bu iş için yeterli.
 
-importScripts('/src/policy.js');
+importScripts('/src/i18n.js', '/src/policy.js');
 
 const MAP_LIMIT = 4000;      // site başına en fazla token
 const SCRIPT_ID = 'ortu-extra';
@@ -21,6 +21,8 @@ const CORE_FILES = [
     'engine/patterns.js',
     'engine/detect.js',
     'engine/tokenize.js',
+    'engine/compliance.js',
+    'src/i18n.js',
     'src/policy.js',
     'src/ui.js',
     'src/content.js',
@@ -28,29 +30,67 @@ const CORE_FILES = [
 
 // ─── Kurulum ─────────────────────────────────────────────────────────────────
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
     const { settings } = await chrome.storage.local.get('settings');
     // Sürüm yükseltmesinde eski ayarları taşı ve diske geri yaz; yoksa her
     // okumada tekrar çevirmek gerekir ve bir yerde unutulur.
     const migrated = ortuMigrate(settings);
+
+    // Tanıtım yalnızca SIFIRDAN kurulumda açılır. Ölçüt iki şey birden:
+    // kurulum sebebi 'install' VE depoda hiç ayar yok. Yalnızca sebebe
+    // bakmak yetmez — eklentiyi kaldırıp yeniden kuran ya da geliştirme
+    // sırasında yeniden yükleyen kullanıcı her seferinde karşılama
+    // sayfasıyla karşılaşırdı.
+    const ilkKurulum = !settings && details && details.reason === 'install';
+    if (!ilkKurulum) migrated.onboarded = true;
+
     await chrome.storage.local.set({ settings: migrated });
+    buildMenus(migrated);
+    registerExtraSites();
 
-    chrome.contextMenus.create({
-        id: 'ortu-mask',
-        title: 'Örtü: bu alanı maskele',
-        contexts: ['editable'],
-    }, () => void chrome.runtime.lastError);
+    if (ilkKurulum) {
+        chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome.html') });
+    }
+});
 
-    chrome.contextMenus.create({
-        id: 'ortu-decode',
-        title: 'Örtü: seçili metindeki token\'ları çöz',
-        contexts: ['selection'],
-    }, () => void chrome.runtime.lastError);
-
+chrome.runtime.onStartup.addListener(async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    buildMenus(ortuMigrate(settings));
     registerExtraSites();
 });
 
-chrome.runtime.onStartup.addListener(registerExtraSites);
+// Menü başlıkları Chrome'da kalıcıdır: dil değişince yeniden kurulmaları
+// gerekir, yoksa sağ tık menüsü eski dilde kalır. remove-then-create yerine
+// removeAll kullanılıyor çünkü hangi menünün var olduğunu bilmek gerekmiyor.
+function buildMenus(settings) {
+    const lang = ortuPickLang(settings, chrome.i18n && chrome.i18n.getUILanguage
+        ? chrome.i18n.getUILanguage() : 'tr');
+    chrome.contextMenus.removeAll(() => {
+        void chrome.runtime.lastError;
+        chrome.contextMenus.create({
+            id: 'ortu-mask',
+            title: ortuT('menu.maskField', lang),
+            contexts: ['editable'],
+        }, () => void chrome.runtime.lastError);
+        chrome.contextMenus.create({
+            id: 'ortu-decode',
+            title: ortuT('menu.decode', lang),
+            contexts: ['selection'],
+        }, () => void chrome.runtime.lastError);
+    });
+}
+
+// Dil ayarı değişince menüleri tazele.
+let lastMenuLang = null;
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.settings) return;
+    const s = ortuMigrate(changes.settings.newValue);
+    const l = ortuPickLang(s, chrome.i18n && chrome.i18n.getUILanguage
+        ? chrome.i18n.getUILanguage() : 'tr');
+    if (l === lastMenuLang) return;
+    lastMenuLang = l;
+    buildMenus(s);
+});
 
 // ─── Menü ve kısayollar ──────────────────────────────────────────────────────
 
@@ -99,7 +139,44 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         registerExtraSites().then(() => respond({ ok: true }));
         return true;
     }
+
+    if (msg.type === 'ortu:audit') {
+        appendAudit(msg.rec).then((n) => respond({ ok: true, n }));
+        return true;
+    }
+
+    if (msg.type === 'ortu:audit-read') {
+        chrome.storage.local.get('auditLog').then((r) => respond({ log: r.auditLog || [] }));
+        return true;
+    }
+
+    if (msg.type === 'ortu:audit-clear') {
+        chrome.storage.local.set({ auditLog: [] }).then(() => respond({ ok: true }));
+        return true;
+    }
 });
+
+// ─── Denetim kaydı ───────────────────────────────────────────────────────────
+//
+// Kurumsal uyum ekipleri için: hangi tür verinin hangi sağlayıcıya gittiğinin
+// kaydı. İÇERİK TUTULMAZ — gelen satır content.js'te ortuComplianceRecord ile
+// üretilir ve yalnızca tür, sayı ve madde numarası taşır. Bu, kaydın kendisinin
+// bir sızıntı kaynağına dönüşmesini engelleyen tasarım kararı; test-compliance.js
+// içindeki "DENETİM KAYDI hiçbir gerçek değer içermiyor" testi bunu doğruluyor.
+//
+// Üst sınır var: kayıt sınırsız büyürse storage.local kotası dolar ve eklentinin
+// kendi ayarları yazılamaz hâle gelir.
+
+const AUDIT_MAX = 2000;
+
+async function appendAudit(rec) {
+    if (!rec || typeof rec !== 'object') return 0;
+    const { auditLog = [] } = await chrome.storage.local.get('auditLog');
+    auditLog.push(rec);
+    const trimmed = auditLog.length > AUDIT_MAX ? auditLog.slice(-AUDIT_MAX) : auditLog;
+    await chrome.storage.local.set({ auditLog: trimmed });
+    return trimmed.length;
+}
 
 // ─── Token haritası (oturum belleği) ─────────────────────────────────────────
 

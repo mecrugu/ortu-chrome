@@ -9,9 +9,14 @@
 
 const $ = (id) => document.getElementById(id);
 
-const ORNEK = 'Müvekkilim Ada Yılmaz (TC 10000000146), Örnek Mahallesi Çınar Sokak No: 5 ' +
-    'Düzce adresinde ikamet ediyor. IBAN TR330006100519786457841326, tel 0532 123 45 67, ' +
-    'e-posta ada.yilmaz@ornek.com. 2024/1234 E. sayılı dosya için 45.000 TL talep ediyoruz.';
+// Arayüz dili. paint() her çağrıldığında ayarlardan tazeleniyor, böylece
+// kullanıcı dili değiştirir değiştirmez popup kendini yeniden çiziyor.
+let lang = 'tr';
+const T = (k) => ortuT(k, lang);
+
+// Örnek metin dile göre değişiyor: İspanyolca arayüzde Türkçe bir TC
+// numarası göstermek, örneğin bütün amacını boşa çıkarıyor.
+const ornek = () => T('popup.sample');
 
 let settings = { ...ORTU_DEFAULTS };
 let host = '';
@@ -21,7 +26,10 @@ init();
 async function init() {
     const res = await chrome.storage.local.get(['settings', 'maskedTotal']);
     settings = ortuMigrate(res.settings);
-    $('total').textContent = (res.maskedTotal || 0) + ' veri maskelendi';
+    // Dil, T() kullanan İLK satırdan önce belirleniyor. Eskiden paint()
+    // içinde belirleniyordu ve bu satır hep varsayılan dilde çiziliyordu.
+    lang = ortuPickLang(settings, navigator.language);
+    $('total').textContent = (res.maskedTotal || 0) + T('popup.totalMasked');
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     host = ortuHostOf(tab && tab.url);
@@ -41,21 +49,34 @@ async function init() {
         save({ perSite: { ...settings.perSite, [host]: $('siteOn').checked } });
     };
 
+    for (const key of ['gdprMode', 'aiActMode', 'professional', 'auditLog']) {
+        $(key).onchange = () => save({ [key]: $(key).checked });
+    }
+    $('exportJson').onclick = () => exportAudit('json');
+    $('exportCsv').onclick = () => exportAudit('csv');
+    $('clearAudit').onclick = () => {
+        chrome.runtime.sendMessage({ type: 'ortu:audit-clear' }, () => {
+            $('clearAudit').textContent = T('popup.deleted');
+            setTimeout(() => { $('clearAudit').textContent = T('popup.clearAudit'); refreshAudit(); }, 1200);
+        });
+    };
+    refreshAudit();
+
     $('try').addEventListener('input', runTry);
-    $('fill').onclick = () => { $('try').value = ORNEK; runTry(); };
+    $('fill').onclick = () => { $('try').value = ornek(); runTry(); };
     $('clearTry').onclick = () => { $('try').value = ''; runTry(); };
     $('addSite').onclick = addCurrentSite;
     // Sayaç arka planda artıyor; popup açıkken de güncel kalsın.
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'local' && changes.maskedTotal) {
-            $('total').textContent = (changes.maskedTotal.newValue || 0) + ' veri maskelendi';
+            $('total').textContent = (changes.maskedTotal.newValue || 0) + T('popup.totalMasked');
         }
     });
 
     $('clearMaps').onclick = () => {
         chrome.runtime.sendMessage({ type: 'ortu:clear-maps' }, () => {
-            $('clearMaps').textContent = 'Silindi';
-            setTimeout(() => { $('clearMaps').textContent = 'Token haritasını sil'; }, 1500);
+            $('clearMaps').textContent = T('popup.deleted');
+            setTimeout(() => { $('clearMaps').textContent = T('popup.clearMaps'); }, 1500);
         });
     };
 }
@@ -79,7 +100,7 @@ async function addCurrentSite() {
     const origin = 'https://*.' + host + '/*';
     const granted = await chrome.permissions.request({ origins: [origin] }).catch(() => false);
     if (!granted) {
-        $('addSite').textContent = 'İzin verilmedi';
+        $('addSite').textContent = T('popup.permissionDenied');
         setTimeout(refreshAddRow, 1800);
         return;
     }
@@ -88,53 +109,89 @@ async function addCurrentSite() {
         await chrome.storage.local.set({ extraSites: [...extraSites, host] });
     }
     chrome.runtime.sendMessage({ type: 'ortu:register-sites' }, () => {
-        $('addSite').textContent = 'Eklendi. Sayfayı yenile';
+        $('addSite').textContent = T('popup.added');
     });
 }
 
 async function refreshAddRow() {
     const covered = await isCovered(host);
     $('addRow').hidden = covered;
-    $('addSite').textContent = 'Bu siteyi ekle (izin ister)';
+    $('addSite').textContent = T('popup.addSite');
 }
 
 function buildSegments() {
-    segment('sendMode', ORTU_SEND_MODES, 'sendHint');
-    segment('pasteMode', ORTU_PASTE_MODES, 'pasteHint');
-    segment('profile', ORTU_PROFILES, 'profileHint');
-    segment('style', ORTU_STYLES, 'styleHint');
+    segment('lang', ORTU_LANGS, null, 'lang');
+    segment('sendMode', ORTU_SEND_MODES, 'sendHint', 'send');
+    segment('pasteMode', ORTU_PASTE_MODES, 'pasteHint', 'paste');
+    segment('profile', ORTU_PROFILES, 'profileHint', 'profile');
+    segment('style', ORTU_STYLES, 'styleHint', 'style');
 }
 
-function segment(field, defs, hintId) {
+// `ns` dil katmanındaki anahtar önekidir. Etiket ve açıklama önce oradan
+// aranıyor; bulunamazsa policy.js'teki Türkçe metin kullanılıyor. Böylece
+// yeni bir mod eklendiğinde çeviri gelene kadar arayüz boş kalmıyor.
+function segment(field, defs, hintId, ns) {
     const box = $(field);
     box.innerHTML = '';
-    for (const [key, def] of Object.entries(defs)) {
+    for (const key of Object.keys(defs)) {
         const b = document.createElement('button');
-        b.textContent = def.label;
         b.dataset.key = key;
         b.onclick = () => save({ [field]: key });
         box.appendChild(b);
     }
     box._hint = hintId;
     box._defs = defs;
+    box._ns = ns;
+}
+
+// Dil değişince bütün segment etiketleri ve açıklamaları yenilenir.
+function paintSegments() {
+    for (const field of ['lang', 'sendMode', 'pasteMode', 'profile', 'style']) {
+        const box = $(field);
+        const ns = box._ns;
+        const current = field === 'lang' ? lang : settings[field];
+        for (const b of box.children) {
+            const k = b.dataset.key;
+            const def = box._defs[k];
+            // Dil düğmeleri kendi dillerinde yazar: bir İspanyol kullanıcı
+            // arayüz Türkçeyken bile "Español" düğmesini tanır.
+            b.textContent = field === 'lang' ? def
+                : (ortuT(ns + '.' + k + '.label', lang) !== ns + '.' + k + '.label'
+                    ? T(ns + '.' + k + '.label') : (def.label || k));
+            b.setAttribute('aria-pressed', String(k === current));
+        }
+        if (box._hint) {
+            const key = ns + '.' + current + '.hint';
+            const txt = ortuT(key, lang);
+            $(box._hint).textContent = txt === key ? ((box._defs[current] || {}).hint || '') : txt;
+        }
+    }
 }
 
 function paint() {
+    lang = ortuPickLang(settings, navigator.language);
+    // CSS'in büyük harf dönüşümü dile duyarlı: Türkçe bir lang değeriyle
+    // "compliance" → "COMPLİANCE" oluyor. Belge dili seçili dile çekiliyor.
+    document.documentElement.lang = lang;
+    for (const node of document.querySelectorAll('[data-i18n]')) {
+        node.textContent = T(node.dataset.i18n);
+    }
+    $('try').placeholder = T('popup.tryPlaceholder');
+    paintSegments();
+
     $('enabled').checked = settings.enabled;
     $('typingHints').checked = settings.typingHints;
+    for (const key of ['gdprMode', 'aiActMode', 'professional', 'auditLog']) {
+        $(key).checked = settings[key] === true;
+    }
+    // "Mesleki kullanım" yalnızca AI Act taraması açıkken anlam taşıyor.
+    $('professional').disabled = !settings.aiActMode;
+    $('profHint').style.opacity = settings.aiActMode ? '' : '.5';
+    $('auditTools').hidden = !settings.auditLog;
     $('siteOn').checked = host ? ortuSiteEnabled({ ...settings, enabled: true }, host) : false;
 
-    for (const field of ['sendMode', 'pasteMode', 'profile', 'style']) {
-        const box = $(field);
-        for (const b of box.children) {
-            b.setAttribute('aria-pressed', String(b.dataset.key === settings[field]));
-        }
-        const def = box._defs[settings[field]];
-        $(box._hint).textContent = def ? def.hint : '';
-    }
-
     const st = ortuProtectionSummary(settings);
-    $('status').textContent = st.text;
+    $('status').textContent = st.key ? T(st.key) : st.text;
     $('status').className = st.level === 'kapali' ? 'kapali' : '';
     $('dot').className = 'dot' + (st.level === 'kapali' ? ' off' : '');
 
@@ -159,11 +216,12 @@ function runTry() {
     const findings = ortuDetect(text, { enabled, threshold: settings.threshold });
 
     if (!findings.length) {
-        found.appendChild(chip('Bu ayarlarla hiçbir şey yakalanmadı'));
+        found.appendChild(chip(T('popup.nothingCaught')));
     } else {
-        const s = ortuSummarize(findings, ORTU_LABELS);
+        // Etiketler seçili dilden gelmeli; ORTU_LABELS Türkçe sabit.
+        const s = ortuSummarize(findings, ortuLabels(lang));
         for (const g of s.groups) found.appendChild(chip((g.count > 1 ? g.count + ' ' : '') + g.label));
-        out.textContent = ortuMask(text, findings, { style: settings.style, labels: ORTU_LABELS }).text;
+        out.textContent = ortuMask(text, findings, { style: settings.style, labels: ortuLabels(lang) }).text;
     }
 
     // Daha geniş kapsam ne eklerdi?
@@ -172,8 +230,8 @@ function runTry() {
         const have = new Set(findings.map(f => f.start + ':' + f.entity));
         const extra = all.filter(f => !have.has(f.start + ':' + f.entity));
         if (extra.length) {
-            const labels = [...new Set(extra.map(f => ORTU_LABELS[f.entity] || f.entity))];
-            wider.textContent = 'Tümü kapsamı şunları da maskelerdi: ' + labels.join(', ');
+            const labels = [...new Set(extra.map(f => ortuLabels(lang)[f.entity] || f.entity))];
+            wider.textContent = T('popup.widerWould') + labels.join(', ');
         }
     }
 }
@@ -183,4 +241,82 @@ function chip(text) {
     c.className = 'chip';
     c.textContent = text;
     return c;
+}
+
+// ─── Denetim kaydı ───────────────────────────────────────────────────────────
+//
+// Kayıt içerik barındırmaz; dışa aktarım da aynı satırları olduğu gibi verir.
+// İndirme için chrome.downloads izni istenmedi — data: URL ile bir <a> tıklaması
+// yeterli ve eklentiye yeni bir izin eklemek, gizlilik iddiasını zayıflatırdı.
+
+function refreshAudit() {
+    chrome.runtime.sendMessage({ type: 'ortu:audit-read' }, (res) => {
+        if (chrome.runtime.lastError) return;
+        const n = (res && res.log || []).length;
+        $('auditCount').textContent = n ? n + T('popup.records') : T('popup.noRecords');
+    });
+}
+
+function download(name, mime, body) {
+    const a = document.createElement('a');
+    a.href = 'data:' + mime + ';charset=utf-8,' + encodeURIComponent(body);
+    a.download = name;
+    a.click();
+}
+
+function stamp() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+const CSV_COLS = [
+    'zaman', 'site', 'saglayici', 'islem', 'maskelenen', 'acik_birakilan',
+    'veri_turleri', 'gdpr_risk', 'ozel_nitelikli', 'ceza_verisi',
+    'aktarim_ulke', 'aktarim_yeterlilik', 'gdpr_maddeler',
+    'aiact_risk', 'aiact_rol', 'yasak', 'yuksek_risk', 'seffaflik', 'aiact_maddeler',
+];
+
+function csvCell(v) {
+    const s = v == null ? '' : String(v);
+    return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function toCsv(log) {
+    const rows = [CSV_COLS.join(',')];
+    for (const r of log) {
+        const g = r.gdpr || {}, a = r.aiAct || {};
+        rows.push([
+            new Date(r.ts).toISOString(),
+            r.host, r.provider, r.action, r.masked, r.kept,
+            (r.entities || []).map((e) => e.entity + ':' + e.count).join(' '),
+            g.risk, (g.specialCategories || []).join(' '), (g.criminal || []).join(' '),
+            g.transfer ? g.transfer.country : '', g.transfer ? g.transfer.adequacy : '',
+            (g.articles || []).join(' '),
+            a.risk, a.role, (a.prohibited || []).join(' '),
+            (a.highRisk || []).join(' '), (a.transparency || []).join(' '),
+            (a.articles || []).join(' '),
+        ].map(csvCell).join(','));
+    }
+    return rows.join('\n');
+}
+
+function exportAudit(fmt) {
+    chrome.runtime.sendMessage({ type: 'ortu:audit-read' }, (res) => {
+        if (chrome.runtime.lastError) return;
+        const log = (res && res.log) || [];
+        if (!log.length) {
+            $('auditCount').textContent = T('popup.noRecords');
+            return;
+        }
+        if (fmt === 'csv') {
+            download('ortu-denetim-' + stamp() + '.csv', 'text/csv', toCsv(log));
+        } else {
+            download('ortu-denetim-' + stamp() + '.json', 'application/json',
+                JSON.stringify({
+                    uretim: new Date().toISOString(),
+                    surum: chrome.runtime.getManifest().version,
+                    not: ortuT('popup.auditNote', lang),
+                    kayitlar: log,
+                }, null, 2));
+        }
+    });
 }

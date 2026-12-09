@@ -70,7 +70,16 @@ const ORTU_CITY_RE = new RegExp(
     '(?<![\\p{L}])' + ortuAlternation(ORTU_CITIES) + '(?![\\p{L}])', 'giu');
 const ORTU_HEALTH_RE = new RegExp(
     '(?<![\\p{L}])' + ortuAlternation(ORTU_HEALTH_TERMS) + '[\\p{L}]{0,6}(?![\\p{L}])', 'giu');
-const ORTU_ORG_RE = new RegExp(ortuAlternation(ORTU_ORG_TAILS), 'gi');
+// Sol sınır zorunlu: onsuz ek sözcüğün içinde eşleşiyor ("principal" →
+// "inc", "holdings" → "holding"). Sağ taraf açık, çünkü Türkçe ekleri
+// alıyor ("holdingin"); en uzun eşleşme önce denendiği için "incorporated"
+// "inc"ten önce geliyor ve sözcük ortadan kesilmiyor.
+const ORTU_ORG_RE = new RegExp(
+    '(?<![\\p{L}])' + ortuAlternation(ORTU_ORG_TAILS), 'giu');
+// Adres kuyruğunda küçük harfli olmasına rağmen adrese ait sayılan sözcükler.
+const ORTU_ADDRESS_UNITS =
+    /^(?:no|kat|daire|blok|kapı|kapi|piso|puerta|escalera|planta|bajo|apt|suite|floor|unit)$/i;
+
 const ORTU_ADDRESS_RE = new RegExp(
     '(?<![\\p{L}])' + ortuAlternation(ORTU_ADDRESS_CUES) + '(?![\\p{L}])', 'giu');
 
@@ -82,10 +91,24 @@ function ortuDetectOrgs(text) {
         const tailStart = m.index;
         const end = m.index + m[0].length;
         // Soldaki büyük harfli sözcükleri kuruma kat.
-        let start = tailStart;
         const left = text.slice(Math.max(0, tailStart - 60), tailStart);
         const lm = left.match(/((?:[\p{Lu}][\p{L}.]*\s+){1,4})$/u);
-        if (lm) start = tailStart - lm[1].length;
+        if (!lm) continue;
+        // Cümle başındaki belirtici de büyük harfli olduğu için ("The
+        // corporation tax rate") sola kattığımız sözcükler kurum adı
+        // sanılabiliyor. Sağdan sola yürüyüp belirticide duruyoruz; hiçbir
+        // sözcük kalmazsa bu bir kurum adı değil, sıradan bir sözcük:
+        // "holdings of the judgment". Ek tek başına kimseyi tanımlamıyor,
+        // maskelemek de bilgi vermiyor.
+        const chunks = lm[1].match(/[\p{Lu}][\p{L}.]*\s+/gu) || [];
+        let span = 0;
+        for (let k = chunks.length - 1; k >= 0; k--) {
+            const word = ortuLower(chunks[k].trim().replace(/\.+$/, ''));
+            if (ORTU_WEAK_BLOCKERS.has(word)) break;
+            span += chunks[k].length;
+        }
+        if (span === 0) continue;
+        let start = tailStart - span;
         // Boşlukları kırparken indisleri de kaydır: value ile
         // text.slice(start, end) her zaman birebir aynı olmalı, yoksa
         // maskeleme metni yanlış yerden keser. Bir test bu değişmezi denetliyor.
@@ -114,23 +137,58 @@ function ortuDetectAddresses(text) {
     }
 
     return spans.map(sp => {
-        // Sola: cümle/ibare başına kadar.
-        let start = sp.start;
+        // Sola doğru: sokak adı ipucunun solunda kalıyor ("Örnek Mahallesi",
+        // "14 Beaumont Street"). Noktalama bir taban veriyor ama tek başına
+        // yetmiyor: İngilizce ve İspanyolcada ipucundan önce virgül
+        // olmayabiliyor ve o zaman cümlenin tamamı adrese katılıyordu —
+        // "Our client Jennifer Caldwell (NI number AB123456C) lives at 14
+        // Beaumont Street" tek bir ADRES oluyordu, kişi ve kimlik numarası
+        // onun içinde kayboluyordu.
+        //
+        // Bu yüzden sözcük sözcük geriye yürüyüp adres parçası olmayan ilk
+        // sözcükte duruyoruz. Adres parçası: büyük harfle başlayan sözcük
+        // ya da rakam (bina/kapı numarası). "lives at", "vive en", "ikamet"
+        // küçük harfli olduğu için dışarıda kalıyor.
         const leftCut = Math.max(
             text.lastIndexOf('.', sp.start - 1),
             text.lastIndexOf(',', sp.start - 1),
             text.lastIndexOf('\n', sp.start - 1),
             text.lastIndexOf(':', sp.start - 1),
         );
-        start = leftCut === -1 ? 0 : leftCut + 1;
-        // Sağa: adrese ait kuyruk (No: 5 Kat 2 Düzce) bitene kadar.
+        const floor = leftCut === -1 ? 0 : leftCut + 1;
+        let start = sp.start;
+        for (let w = 0; w < 4 && start > floor; w++) {
+            const before = text.slice(floor, start);
+            const wm = before.match(/([\p{L}\d][\p{L}\d.'’-]*)[\s]*$/u);
+            if (!wm || !/^[\p{Lu}\d]/u.test(wm[1])) break;
+            start = floor + wm.index;
+        }
+        // Sağa doğru: adrese ait kuyruk ("No: 5 Kat 2 Düzce", "182,
+        // Barcelona"). Eskiden tek bir düzenli ifade 70 karaktere kadar
+        // yutuyordu; araya giren kimlik numarası, IBAN, hatta sonraki
+        // kurum adı adrese katılıyordu. Metin bozuluyor ve o veriler ayrı
+        // tespit olarak görünmüyordu — rastgele üretilen metinlerle koşan
+        // değişmez testi bunu yakaladı.
+        //
+        // Artık parça parça ilerleyip adrese ait olmayan ilk parçada
+        // duruyoruz. Adrese ait sayılan: bina/kapı numarası (en çok beş
+        // hane), büyük harfle başlayan sözcük, ya da bilinen birim adı.
         let end = sp.end;
-        const tail = text.slice(sp.end, sp.end + 70);
-        const tm = tail.match(/^(?:[\s,]*(?:no|kat|daire|d|blok|kapı)?[:.]?\s*\d+[\p{L}]?|[\s,]*[\p{L}]+)*/iu);
-        if (tm && tm[0]) {
-            // Cümleyi yutma: nokta veya "adresinde/ikamet" gibi kalıpta dur.
-            const stop = tm[0].search(/[.;]|adres|ikamet|bulunan/i);
-            end = sp.end + (stop === -1 ? tm[0].length : stop);
+        const sinir = Math.min(text.length, sp.end + 70);
+        let imlec = sp.end;
+        for (let adim = 0; adim < 6 && imlec < sinir; adim++) {
+            const m2 = /^([\s,]*(?:[:.]\s*)?)([\p{L}\d][\p{L}\d/°ºª-]*)/u.exec(text.slice(imlec, sinir));
+            if (!m2) break;
+            // Satır sonu, noktalı virgül, ya da cümle bitiren nokta
+            // ("… Barcelona. Teléfono") kuyruğu bitirir. İki nokta ve
+            // boşluksuz nokta kalır: "No: 5", "Nr.5" adresin parçası.
+            if (/[\n\r;]/.test(m2[1]) || /\.\s/.test(m2[1])) break;
+            const kelime = m2[2];
+            const sayi  = /^\d{1,5}[\p{L}]?$/u.test(kelime);
+            const buyuk = /^[\p{Lu}]/u.test(kelime);
+            if (!sayi && !buyuk && !ORTU_ADDRESS_UNITS.test(kelime)) break;
+            imlec += m2[0].length;
+            end = imlec;
         }
         // indexOf ile geri aramak yanlıştı: aynı metin daha erken geçiyorsa
         // indisler kayıyor ve maskeleme yanlış yeri kesiyordu. Sınırları
@@ -153,6 +211,17 @@ function ortuDetectNames(text) {
             const known = ORTU_FIRST_NAMES.has(w);
             const cued = ORTU_NAME_CUES.includes(prev);
             if (!known && !cued) continue;
+            // Sıradan sözcüklerle çakışan adlar ("Mark", "Will", "Rosa")
+            // bir ipucu sözcüğü olmadan ancak ardından soyadı gibi büyük
+            // harfli bir sözcük gelirse ad sayılır. Bu kural olmadan
+            // İngilizce metinde her cümle başı yanlış alarm üretiyordu.
+            //
+            // Önünde belirtici varsa ("la Cruz Roja", "the Grace period")
+            // sözcük neredeyse kesin cins ad; soyadı sanılan şey de öbeğin
+            // devamıdır. İpucu sözcüğü bu engeli kaldırır, çünkü "mi
+            // cliente Rosa" açıkça bir kişiyi gösteriyor.
+            if (ORTU_WEAK_NAMES.has(w) && !cued &&
+                (i + 1 >= run.words.length || ORTU_WEAK_BLOCKERS.has(prev))) continue;
             if (ORTU_CITIES.has(w)) continue;
             if (ORTU_NAME_CUES.includes(w)) continue;
 
@@ -219,15 +288,30 @@ const ORTU_OCCUPATIONS = [
     'polis', 'hakim', 'savcı', 'eczacı', 'mimar', 'şoför', 'öğrenci', 'emekli',
 ];
 
+// Ek toleransı dile göre ayrı. Türkçe eklemeli olduğu için dört harfe kadar
+// esneklik gerekiyor ("mühendisimizin"). İspanyolca ve İngilizcede o kadar
+// esneklik meslek adını alana çeviriyor: "engineer" + "ing" = "engineering",
+// yani kişi değil iş kolu. İki harf çoğulu ("engineers", "abogados")
+// karşılıyor, türetmeyi karşılamıyor.
 const ORTU_OCC_RE = new RegExp(
     '(?<![\\p{L}])' + ortuAlternation(ORTU_OCCUPATIONS) + '[\\p{L}]{0,4}(?![\\p{L}])', 'giu');
 
+const ORTU_OCC_RE_ES_EN = new RegExp(
+    '(?<![\\p{L}])' + ortuAlternation(
+        typeof ORTU_OCCUPATIONS_ES_EN !== 'undefined' ? ORTU_OCCUPATIONS_ES_EN : []
+    ) + '[\\p{L}]{0,2}(?![\\p{L}])', 'giu');
+
 function ortuDetectOccupations(text) {
     const out = [];
-    ORTU_OCC_RE.lastIndex = 0;
-    let m;
-    while ((m = ORTU_OCC_RE.exec(text)) !== null) {
-        out.push({ entity: 'MESLEK', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.6 });
+    const seen = new Set();
+    for (const re of [ORTU_OCC_RE, ORTU_OCC_RE_ES_EN]) {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+            if (seen.has(m.index)) continue;
+            seen.add(m.index);
+            out.push({ entity: 'MESLEK', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.6 });
+        }
     }
     return out;
 }
@@ -260,7 +344,7 @@ function ortuDetectPatterns(text) {
 
 // Çakışan bulgulardan tek kazanan seçer: soldan sağa, aynı yerde başlıyorsa
 // UZUN olan (adres > içindeki yer adı), eşitse yüksek skorlu.
-function ortuResolve(findings) {
+function ortuResolve(findings, text) {
     const sorted = [...findings].sort((a, b) =>
         a.start - b.start ||
         (b.end - b.start) - (a.end - a.start) ||
@@ -268,7 +352,22 @@ function ortuResolve(findings) {
     const out = [];
     let lastEnd = -1;
     for (const f of sorted) {
-        if (f.start >= lastEnd) { out.push(f); lastEnd = f.end; }
+        if (f.start >= lastEnd) { out.push({ ...f }); lastEnd = f.end; continue; }
+        // Örtüşen tespiti ATMAK sızıntıdır: "Örnek A.Ş. Örnek A.Ş." gibi
+        // bitişik iki kurumda ikinci tespit birincisiyle örtüşüyor ama
+        // sağa taşıyor; atılınca taşan kısım maskelenmeden metinde
+        // kalıyordu. Rastgele üretilen metinlerle koşan değişmez testi
+        // bunu yakaladı.
+        //
+        // Onun yerine önceki tespiti uzatıp birleşik aralığı tek jetonla
+        // kapatıyoruz. Etiket kaba kalabilir, ama hiçbir değer dışarıda
+        // kalmıyor — bir gizlilik aracında doğru taraf bu.
+        if (f.end > lastEnd && out.length) {
+            const onceki = out[out.length - 1];
+            onceki.end = f.end;
+            if (typeof text === 'string') onceki.value = text.slice(onceki.start, onceki.end);
+            lastEnd = f.end;
+        }
     }
     return out;
 }
@@ -296,7 +395,7 @@ function ortuDetect(text, options) {
         ...ortuDetectOccupations(text),
     ].filter(f => enabled.has(f.entity) && f.score >= threshold);
 
-    return ortuResolve(all).map((f, i) => ({ ...f, index: i }));
+    return ortuResolve(all, text).map((f, i) => ({ ...f, index: i }));
 }
 
 if (typeof module !== 'undefined' && module.exports) {
