@@ -386,3 +386,70 @@ test('Zararsız istekler en geniş profilde de temiz', () => {
     }
     assert.deepEqual(problems, [], 'yanlış pozitifler:\n' + problems.join('\n'));
 });
+
+// ─── İpucu sözcüğüyle gelen kimlikler ve küçük harfli adlar ─────────────────
+//
+// Gerçek kullanımdan geldi. Kullanıcı Gemini ve ChatGPT'de şunu denedi ve
+// hiçbir şey maskelenmedi:
+//   "tengo una clienta vicenta ramirez con dni 45676545L y telefono 678654567"
+// Üç ayrı sebep vardı: ad sözlüğünde "vicenta" yoktu, motor yalnızca büyük
+// harfli dizileri tarıyordu, ve DNI ile telefon biçim sağlamasına takılıyordu
+// (DNI'nin kontrol harfi gerçekten yanlıştı, telefon ayırıcısızdı).
+
+test('ipucu sözcüğü varsa sağlaması tutmayan kimlik de yakalanıyor', () => {
+    // 45676545L geçersiz bir DNI (doğru harf V). Ama kullanıcı "dni" demiş:
+    // niyet açık, maskelemek gerekiyor.
+    assert.ok(hit(all('con dni 45676545L'), 'DNI_NIE', '45676545L'));
+    assert.ok(hit(all('tel: 678654567'), 'TELEFON', '678654567'));
+    assert.ok(hit(all('mi tel es 678654567'), 'TELEFON'));
+    assert.ok(hit(all('TC kimlik numarası 10000000146'), 'TC_KIMLIK'));
+    assert.ok(hit(all('pasaporte U1234567'), 'PASAPORT'));
+});
+
+test('ipucu sözcüğü rakamsız metni kimlik sanmıyor', () => {
+    for (const s of ['telefono y direccion del cliente',
+                     'tel para consultas generales',
+                     'kimlik bilgileri gizli tutulur',
+                     'el precio es 45000 euros',
+                     'la version 2 del documento']) {
+        const f = all(s);
+        assert.equal(f.some(x => ['DNI_NIE', 'TELEFON', 'TC_KIMLIK', 'PASAPORT'].includes(x.entity)),
+            false, 'yanlış pozitif: ' + s + ' → ' + f.map(x => x.entity).join(','));
+    }
+});
+
+test('ipucu sözcüğünden sonra küçük harfli ad yakalanıyor', () => {
+    const f = all('tengo una clienta vicenta ramirez que vino ayer');
+    const kisi = f.find(x => x.entity === 'KISI');
+    assert.ok(kisi, 'küçük harfli ad yakalanmadı');
+    assert.equal(kisi.value, 'vicenta ramirez', 'soyad alınmadı: ' + kisi.value);
+});
+
+test('ipucu sözcüğünden sonra sıradan sözcük ad sanılmıyor', () => {
+    for (const s of ['mi cliente quiere saber el precio',
+                     'el cliente no ha respondido',
+                     'müvekkil bugün gelmedi',
+                     'the client asked for a copy',
+                     'mi cliente es una empresa grande']) {
+        assert.equal(hit(all(s), 'KISI'), false, 'yanlış pozitif: ' + s);
+    }
+});
+
+test('ipucu olmadan küçük harfli ad yakalanmıyor', () => {
+    // Her küçük harfli sözcüğü ada bakmak yanlış alarm patlatır; bu yüzden
+    // küçük harfli yol yalnızca ipucu sözcüğünden sonra açılıyor.
+    assert.equal(hit(all('ayer vino vicenta y se fue'), 'KISI'), false);
+});
+
+test('kullanıcının bildirdiği metin baştan sona maskeleniyor', () => {
+    const t = 'tengo una clienta vicenta ramirez con dni 45676545L y telefono 678654567';
+    const f = detect(t, ORTU_DEFAULTS);
+    const turler = kinds(f);
+    for (const e of ['KISI', 'DNI_NIE', 'TELEFON']) {
+        assert.ok(turler.has(e), e + ' yakalanmadı');
+    }
+    const maskeli = ortuMask(t, f, { style: 'token' }).text;
+    for (const deger of ['vicenta', 'ramirez', '45676545L', '678654567']) {
+        assert.ok(!maskeli.includes(deger), 'metinde kaldı: ' + deger);
+    }
+});

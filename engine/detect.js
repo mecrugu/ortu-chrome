@@ -316,6 +316,100 @@ function ortuDetectOccupations(text) {
     return out;
 }
 
+// ─── İpucu sözcüğünden sonra gelen küçük harfli adlar ────────────────────────
+//
+// ortuDetectNames yalnızca büyük harfli dizileri tarıyor. Gerçek kullanımda
+// insanlar küçük harfle yazıyor: "tengo una clienta vicenta ramirez". O metinde
+// hiçbir şey yakalanmıyordu.
+//
+// Küçük harfli her sözcüğü ada bakmak yanlış alarm patlatır ("mi cliente quiere
+// saber"), bu yüzden iki şart birden aranıyor: sözcük ad sözlüğünde olacak VE
+// önünde bir ipucu sözcüğü bulunacak. Çakışan adlar (ORTU_WEAK_NAMES) bu yoldan
+// hiç geçmiyor, çünkü küçük harfte "rosa", "mar", "paz" sıradan sözcükler.
+
+function ortuDetectLowerNames(text) {
+    const out = [];
+    const re = /(?<![\p{L}])(\p{Ll}[\p{L}]+)(?![\p{L}])/gu;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+        const w = ortuLower(m[1]);
+        if (!ORTU_FIRST_NAMES.has(w) || ORTU_WEAK_NAMES.has(w)) continue;
+        if (ORTU_CITIES.has(w) || ORTU_NAME_CUES.includes(w)) continue;
+        if (!ORTU_NAME_CUES.includes(ortuPrevWord(text, m.index))) continue;
+
+        // Soyadı: ardından gelen en çok iki sözcük. İpucu, şehir ya da
+        // bilinen bir bağlaç gelirse orada durulur.
+        let end = m.index + m[1].length;
+        for (let k = 0; k < 2; k++) {
+            const sonra = /^[ ]([\p{L}]{2,})(?![\p{L}])/u.exec(text.slice(end));
+            if (!sonra) break;
+            const s2 = ortuLower(sonra[1]);
+            if (ORTU_NAME_CUES.includes(s2) || ORTU_CITIES.has(s2) || ORTU_STOP.has(s2)) break;
+            end += sonra[0].length;
+        }
+        out.push({ entity: 'KISI', value: text.slice(m.index, end), start: m.index, end, score: 0.7 });
+    }
+    return out;
+}
+
+// ─── İpucu sözcüğüyle gelen kimlikler ────────────────────────────────────────
+//
+// Kullanıcı "dni 45676545L" ya da "telefono 678654567" yazdığında verinin ne
+// olduğunu kendisi söylüyor. Biçim sağlaması tutmasa bile (yanlış yazılmış bir
+// DNI, ayırıcısız bir telefon) bu veriyi maskelemek gerekiyor: niyet açık.
+//
+// Yanlış alarma karşı iki şart var. İpucu sözcüğü açıkça geçecek, ve ardından
+// gelen parça en az beş rakam taşıyacak. "telefono y direccion" rakam
+// taşımadığı için elenir; "dni" sözcüğü geçmeyen sekiz haneli bir sayı da
+// bu yoldan geçmez, çünkü ipucu yok.
+
+const ORTU_CUE_ENTITY = {
+    dni: 'DNI_NIE', nie: 'DNI_NIE', nif: 'DNI_NIE',
+    tc: 'TC_KIMLIK', tckn: 'TC_KIMLIK', kimlik: 'TC_KIMLIK',
+    pasaport: 'PASAPORT', pasaporte: 'PASAPORT', passport: 'PASAPORT',
+    telefon: 'TELEFON', telefonu: 'TELEFON', telefono: 'TELEFON', tel: 'TELEFON',
+    movil: 'TELEFON', celular: 'TELEFON', phone: 'TELEFON', mobile: 'TELEFON',
+    cep: 'TELEFON', gsm: 'TELEFON', whatsapp: 'TELEFON',
+    iban: 'IBAN', ssn: 'SSN', nin: 'NIN', vkn: 'VERGI_NO',
+};
+
+// Değerin HER parçası en az bir rakam taşımalı. Bu şart olmadan ifade
+// "y telefono", "numarası", "es" gibi araya giren sözcükleri de yutuyordu.
+// Araya en çok iki sözcük girebilir ("telefono de la empresa 912345678").
+const ORTU_PARCA = '[\\p{L}\\d.\\-]*\\d[\\p{L}\\d.\\-]*';
+
+const ORTU_CUE_RE = new RegExp(
+    '(?<![\\p{L}])(' + Object.keys(ORTU_CUE_ENTITY).join('|') + ')[\\p{L}]{0,3}(?![\\p{L}])' +
+    '\\s*[:=]?(?:\\s+[\\p{L}]{1,12}){0,2}\\s+' +
+    '(' + ORTU_PARCA + '(?:[ ]' + ORTU_PARCA + '){0,3})', 'giu');
+
+function ortuDetectCued(text) {
+    const out = [];
+    ORTU_CUE_RE.lastIndex = 0;
+    let m;
+    while ((m = ORTU_CUE_RE.exec(text)) !== null) {
+        const entity = ORTU_CUE_ENTITY[ortuLower(m[1])];
+        if (!entity) continue;
+        let deger = m[2];
+        // Sondaki noktalama kırpılır; indisler buna göre hesaplanır.
+        deger = deger.replace(/[.,;:]+$/, '');
+        const rakam = (deger.match(/\d/g) || []).length;
+        if (rakam < 5) continue;                 // kimlik değil, düz metin
+        if (deger.length > 34) continue;         // cümleyi yutma
+        const start = m.index + m[0].length - m[2].length;
+        out.push({
+            entity,
+            value: text.slice(start, start + deger.length),
+            start,
+            end: start + deger.length,
+            // Biçim sağlamasından düşük, ama eşiğin üstünde: ipucu güçlü bir
+            // işaret, yine de sağlaması tutan bir tespit kadar kesin değil.
+            score: 0.7,
+        });
+    }
+    return out;
+}
+
 // ─── Biçim katmanı ───────────────────────────────────────────────────────────
 
 function ortuDetectPatterns(text) {
@@ -393,6 +487,8 @@ function ortuDetect(text, options) {
         ...ortuDetectPlaces(text),
         ...ortuDetectHealth(text),
         ...ortuDetectOccupations(text),
+        ...ortuDetectCued(text),
+        ...ortuDetectLowerNames(text),
     ].filter(f => enabled.has(f.entity) && f.score >= threshold);
 
     return ortuResolve(all, text).map((f, i) => ({ ...f, index: i }));
@@ -403,7 +499,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         ortuDetect, ortuResolve, ortuLower, ortuCapRuns,
         ortuDetectPatterns, ortuDetectNames, ortuDetectPlaces,
-        ortuDetectAddresses, ortuDetectOrgs, ortuDetectHealth,
+        ortuDetectAddresses, ortuDetectOrgs, ortuDetectHealth, ortuDetectCued, ortuDetectLowerNames,
         ORTU_OCCUPATIONS,
     };
 }

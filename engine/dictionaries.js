@@ -209,7 +209,7 @@ const ORTU_CITIES_ES_EN = [
 for (const c of ORTU_CITIES_ES_EN) ORTU_CITIES.add(c);
 
 ORTU_NAME_CUES.push(
-     'sr', 'sr.', 'sra', 'sra.', 'srta', 'don', 'doña', 'd.', 'dña.', 'cliente', 'demandante',
+     'sr', 'sr.', 'sra', 'sra.', 'srta', 'don', 'doña', 'd.', 'dña.', 'cliente', 'clienta', 'demandante',
      'demandado', 'denunciante', 'testigo', 'paciente', 'titular', 'firmante', 'representado',
      'interesado', 'mr', 'mr.', 'mrs', 'mrs.', 'ms', 'ms.', 'miss', 'dr', 'dr.', 'prof', 'prof.',
      'sir', 'madam', 'client', 'plaintiff', 'defendant', 'claimant', 'respondent', 'witness',
@@ -248,10 +248,38 @@ const ORTU_OCCUPATIONS_ES_EN = [
      'pharmacist', 'architect', 'student', 'retired', 'freelancer',
 ];
 
+// Gerçek kullanımda eksik çıkanlar: İspanyolca'da sık ama ilk listede
+// olmayan adlar.
+const ORTU_NAMES_ES_EK = [
+    'agustina', 'amalia', 'angeles', 'asuncion', 'aurelio', 'aurora', 'benita', 'bernarda',
+    'bernardo', 'casilda', 'casimiro', 'catalina', 'cayetana', 'celestino', 'cipriano',
+    'consuelo', 'dionisia', 'domingo', 'dorotea', 'eladio', 'eleuterio', 'eloisa', 'emiliano',
+    'engracia', 'escolastica', 'eugenia', 'eulalia', 'eusebio', 'faustino', 'felicidad',
+    'felisa', 'fidel', 'filomena', 'florencio', 'florentina', 'francisca', 'fructuosa',
+    'genaro', 'gerardo', 'gertrudis', 'gregoria', 'herminia', 'hilario', 'honorio', 'hortensia',
+    'ildefonsa', 'isidoro', 'jacinta', 'jacinto', 'jeronimo', 'josefina', 'leandro', 'leocadio',
+    'leoncio', 'leonor', 'lucrecia', 'ludivina', 'magdalena', 'marcelino', 'margarita',
+    'martina', 'matilde', 'melchor', 'micaela', 'modesta', 'natividad', 'nicanor', 'nieves',
+    'obdulia', 'olalla', 'pascual', 'pascuala', 'petra', 'pilar', 'primitivo', 'prudencio',
+    'purificacion', 'ramona', 'remedios', 'remigio', 'rosalia', 'rufina', 'rufino', 'sagrario',
+    'salome', 'saturnina', 'saturnino', 'sebastian', 'segunda', 'serafina', 'severina',
+    'severino', 'teodora', 'teodoro', 'timoteo', 'tomasa', 'tomasina', 'trinidad', 'urbana',
+    'valentin', 'valentina', 'venancio', 'vicenta', 'vicente', 'victoriano', 'visitacion',
+];
+for (const n of ORTU_NAMES_ES_EK) ORTU_FIRST_NAMES.add(n);
+
+// Soyadı yürüyüşünü durduran bağlaç ve edatlar.
+const ORTU_STOP = new Set([
+    've', 'ile', 'veya', 'ya', 'ama', 'için', 'gibi', 'olan', 'adlı', 'isimli',
+    'y', 'o', 'que', 'con', 'de', 'del', 'la', 'el', 'los', 'las', 'en', 'por',
+    'para', 'su', 'sus', 'es', 'and', 'or', 'with', 'of', 'the', 'who', 'at',
+    'from', 'to', 'is', 'was', 'her', 'his', 'their',
+]);
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         ORTU_FIRST_NAMES, ORTU_NAME_CUES, ORTU_CITIES, ORTU_ORG_TAILS,
         ORTU_ADDRESS_CUES, ORTU_HEALTH_TERMS, ORTU_LABELS, ORTU_ALL_ENTITIES,
-        ORTU_WEAK_NAMES, ORTU_WEAK_BLOCKERS, ORTU_OCCUPATIONS_ES_EN,
+        ORTU_WEAK_NAMES, ORTU_WEAK_BLOCKERS, ORTU_STOP, ORTU_OCCUPATIONS_ES_EN,
     };
 }
