@@ -4,12 +4,30 @@ Yapay zeka sitelerine **yazdığın ve yapıştırdığın kişisel verileri, ta
 çıkmadan** maskeler. Bütün analiz sayfanın içinde, yerelde çalışır: **ağ isteği
 yok**, hiçbir şey sunucuya gitmez.
 
+![Örtü gönderim kontrolü](docs/panel-tr.png)
+
+Gönder'e bastığında gönderim durur, ne yakalandığını ve yapay zekaya tam olarak
+hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
+
+- **Üç dil** — arayüz ve tespit Türkçe, İngilizce, İspanyolca. Çalışma anında
+  değişir, tarayıcı diline bağlı değil.
+- **24 veri türü** — TC kimlik, IBAN, kredi kartı, telefon, e-posta, pasaport,
+  plaka, İspanyol DNI/NIE, Birleşik Krallık NIN, ABD SSN (hepsi sağlamalı);
+  ayrıca kişi, kurum, adres, yer, sağlık verisi, dosya numarası.
+- **Geri çevrilebilir** — cevaptaki `[KISI_1]` gibi jetonları tek tıkla gerçek
+  değerlere çevirirsin. Jeton haritası yalnızca bellekte, tarayıcı kapanınca
+  silinir.
+- **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 28 kural.
+  Varsayılan olarak kapalı.
+- **205 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+  ayrıca gerçek ProseMirror ve Lexical editörleriyle uçtan uca koşum.
+
 > **Durum:** v0.5.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
-> öğe" olarak kurulur. Türkçe, İngilizce ve İspanyolca arayüz ve tespit;
-> 205 otomatik test; gerçek ProseMirror ve Lexical editörleriyle uçtan uca
-> koşum. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme.
+> öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
+> tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
-> Gizlilik politikası: `docs/index.html` (GitHub Pages ile yayımlanır).
+> Gizlilik politikası: [docs/index.html](docs/index.html) · Türkçe, İngilizce,
+> İspanyolca.
 
 Bu depo [perde-chrome](https://github.com/ersancetin/perde-chrome) mimarisi örnek
 alınarak sıfırdan kuruldu. Kod, motor ve sözlükler bu depoya ait; ortak olan
