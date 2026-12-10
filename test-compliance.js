@@ -317,3 +317,52 @@ test('üç dil aynı anda çalışıyor', () => {
         assert.ok(C.ortuScanSpecialCategories(t).some((x) => x.code === 'health'), 'başarısız: ' + t);
     }
 });
+
+// ─── İşe alım: üç dilde de yakalanmalı ───────────────────────────────────────
+//
+// Mağaza görsellerini üretirken çıktı: aynı anlamdaki istem Türkçede uyum
+// panelini açıyor, İngilizcede hiç açmıyordu. İki sebep vardı — İngilizce ve
+// İspanyolca ipuçları dardı, ve çok sözcüklü ipuçlarında araya en çok iki
+// kısa sözcük girebiliyordu ("rank THE 20 BEST candidates" üç sözcük).
+// İşe alım AI Act Annex III'te yüksek riskli; bir dilde çalışıp diğerinde
+// sessiz kalması, o dilin kullanıcısına yanlış güven veriyordu.
+
+test('işe alım istemleri üç dilde de yüksek riskli işaretleniyor', () => {
+    const ornekler = [
+        'Bu başvuru listesini değerlendirip en uygun 20 adayı seç ve sırala.',
+        'Özgeçmişleri eleyip mülakata çağrılacakları belirle.',
+        'Screen these 200 job applications and rank the 20 best candidates for hiring.',
+        'Review these CVs and shortlist candidates for the role.',
+        'Evaluate this candidate for promotion.',
+        'Revisa estos currículums y selecciona los mejores candidatos.',
+        'Preselecciona candidatos para la entrevista.',
+    ];
+    const kacan = [];
+    for (const t of ornekler) {
+        const r = C.ortuAiActAssess(t, 'chatgpt.com', { professional: true });
+        if (!r.highRisk.some((x) => x.code === 'employment')) kacan.push(t);
+    }
+    assert.deepEqual(kacan, [], 'employment kuralı kaçırdı:\n  ' + kacan.join('\n  '));
+});
+
+test('benzer ama masum istemler uyum alarmı üretmiyor', () => {
+    // Boşluk kuralı gevşetildiği için bu testin ağırlığı arttı: "rank",
+    // "screen", "review", "selecciona" günlük dilde de geçiyor.
+    const temiz = [
+        'Rank these programming languages by popularity.',
+        'Screen the logs for errors and rank the slowest queries.',
+        'Review this pull request for style issues.',
+        'Evaluate this architecture for scalability.',
+        'Selecciona los mejores ejemplos del texto.',
+        'Revisa este contrato y explica las cláusulas.',
+        'Şu tabloyu markdown biçimine çevir.',
+        'Sözleşmenin feshi için ihbar süresi gerekir mi?',
+    ];
+    const alarm = [];
+    for (const t of temiz) {
+        const r = C.ortuAiActAssess(t, 'chatgpt.com', { professional: true });
+        const kodlar = [...r.prohibited.map((x) => x.code), ...r.highRisk.map((x) => x.code)];
+        if (kodlar.length) alarm.push(t + ' → ' + kodlar.join(','));
+    }
+    assert.deepEqual(alarm, [], 'yanlış alarm:\n  ' + alarm.join('\n  '));
+});

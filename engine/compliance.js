@@ -290,6 +290,13 @@ const ORTU_AIACT_HIGH_RISK = [
             'aday puanla', 'çalışan izleme',
             'screen resumes', 'rank candidates', 'hiring decision', 'applicant scoring',
             'performance review', 'promotion decision', 'termination decision',
+        'job application', 'review cv', 'review resume', 'screen cv', 'shortlist candidate',
+        'select candidate', 'evaluate candidate', 'assess candidate', 'rank applicant',
+        'score applicant', 'recruitment decision', 'candidate for promotion',
+        'suitable candidate', 'best candidate', 'monitor employee',
+        'revisa curriculum', 'revisa cv', 'selecciona candidato', 'evalua candidato',
+        'preselecciona candidato', 'mejor candidato', 'decision de seleccion',
+        'solicitud de empleo', 'supervisar empleado',
             'filtra currículum', 'cribado de cv', 'clasifica candidato',
             'decisión de contratación', 'evaluación del desempeño', 'decisión de despido',
             'puntuar candidatos', 'monitorización de empleados',
@@ -473,7 +480,11 @@ function ortuCueRegex(cue) {
     // currículums", "clasifica A LOS candidatos", "özgeçmişleri HEMEN ele".
     // Sınır bilerek dar: uzun kelimelere ve ikiden fazla araya izin vermek
     // alakasız iki kelimeyi eşleştirip yanlış alarm üretirdi.
-    const gap = '(?:\\s+[a-z]{1,6}){0,2}\\s+';
+    // Araya giren sözcükler. İngilizce sayı ve sıfat yığıyor:
+    // "rank the 20 best candidates" üç sözcük. İkiyle sınırlıyken bu
+    // ifade hiç yakalanmıyordu — gerçek bir Annex III istemi gözden
+    // kaçıyordu. Üçe çıkarıldı; yanlış pozitif taraması ayrıca koşuyor.
+    const gap = '(?:\\s+[a-z0-9]{1,8}){0,3}\\s+';
     const body = words
         .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ORTU_SUFFIX)
         .join(gap);
