@@ -1,0 +1,347 @@
+# Örtü — Chrome eklentisi
+
+[English](README.md) · **Türkçe**
+
+Yapay zeka sitelerine **yazdığın ve yapıştırdığın kişisel verileri, tarayıcıdan
+çıkmadan** maskeler. Bütün analiz sayfanın içinde, yerelde çalışır: **ağ isteği
+yok**, hiçbir şey sunucuya gitmez.
+
+![Örtü gönderim kontrolü](docs/panel-tr.png)
+
+Gönder'e bastığında gönderim durur, ne yakalandığını ve yapay zekaya tam olarak
+hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
+
+- **Üç dil** — arayüz ve tespit Türkçe, İngilizce, İspanyolca. Çalışma anında
+  değişir, tarayıcı diline bağlı değil.
+- **24 veri türü** — TC kimlik, IBAN, kredi kartı, telefon, e-posta, pasaport,
+  plaka, İspanyol DNI/NIE, Birleşik Krallık NIN, ABD SSN (hepsi sağlamalı);
+  ayrıca kişi, kurum, adres, yer, sağlık verisi, dosya numarası.
+- **Geri çevrilebilir** — cevaptaki `[KISI_1]` gibi jetonları tek tıkla gerçek
+  değerlere çevirirsin. Jeton haritası yalnızca bellekte, tarayıcı kapanınca
+  silinir.
+- **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 28 kural.
+  Varsayılan olarak kapalı.
+- **207 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+  ayrıca gerçek ProseMirror ve Lexical editörleriyle uçtan uca koşum.
+
+> **Durum:** v0.5.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
+> tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
+>
+> Gizlilik politikası: <https://mecrugu.github.io/ortu-chrome/> (TR / EN / ES)
+
+Bu depo [perde-chrome](https://github.com/ersancetin/perde-chrome) mimarisi örnek
+alınarak sıfırdan kuruldu. Kod, motor ve sözlükler bu depoya ait; ortak olan
+yaklaşım: iki koruma noktası, saf karar katmanı ve kapalı shadow DOM.
+
+## İki koruma noktası
+
+Verinin dışarı çıkabileceği iki an var. İkisi ayrı ayrı ayarlanır, popup'taki
+şerit hangisinin açık olduğunu tek bakışta söyler.
+
+### 1. Gönderim koruması (en önemlisi)
+
+`Enter`'a bastığında veya gönder düğmesine tıkladığında gönderim durur ve ne
+maskeleneceğini gösteren tek bir pencere açılır:
+
+```
+ ⬤ Örtü  gönderim kontrolü                                ✕
+
+  5   3 Kişi, TC Kimlik, IBAN +2
+      Tümü maskelenecek        tümünü maskele · tümünü açık bırak
+
+ ☑  Ada Yılmaz
+    Kişi        ▬▬▬▬▬ %90                                 KISI
+ ☑  10000000146
+    TC Kimlik   ▬▬▬▬▬ %95                            TC_KIMLIK
+ ☑  Çınar Sokak No: 5 Düzce
+    Adres       ▬▬▬▬▭ %85                                ADRES
+
+ ▾ Gidecek metin
+   Müvekkilim [KISI_1] (TC [TC_KIMLIK_1]), [ADRES_1] adresinde
+   oturuyor. IBAN [IBAN_1], tel [TELEFON_1]
+
+ Ayarlar                    Maskesiz gönder    Maskele ve gönder
+```
+
+Yukarıdaki veriler kurgusaldır.
+
+**Gidecek metin** bloğu son kontroldür: yapay zekâya tam olarak ne ulaşacağını
+gösterir. Bir satırın işaretini kaldırdığın anda blok yeniden hesaplanır, o veri
+üstü çizili görünür ve kırmızı **açık gidecek** uyarısı alır. Yani göndermeden
+önce hem "ne bulundu" hem "ne gidiyor" listesini görürsün.
+
+**Neden gönderim anı?** Elle yazdığın veri yalnızca buradan geçer ve veri tam o
+an gerçekten dışarı çıkar. Alternatifi, yazarken metni anında yeniden yazmaktı;
+o yol imleci kaydırıyor ve ProseMirror/Lexical gibi editörlerin durumunu bozuyor.
+Gönderim anında durdurmak hem daha güvenli (denetlenmeden hiçbir şey çıkamaz)
+hem daha az müdahaleci (yazarken hiç karışılmaz).
+
+| Mod | Davranış |
+| --- | --- |
+| **Önce sor** *(varsayılan)* | Gönderim durur, panelde onaylarsın. En güvenli. |
+| **Otomatik** | Sormadan maskeler ve gönderir, köşede kısa bildirim çıkar. |
+| **Kapalı** | Gönderime karışılmaz. |
+
+Paneldeki **Ayarlar** düğmesi maskeleme stilini **panelin içinde** açar;
+değişiklik "gidecek metin" önizlemesine anında yansır. Sayfadan ayrılmak
+gerekmiyor.
+
+### 2. Yapıştırma koruması
+
+`paste` olayı yakalanır, panodaki metin **sayfaya girmeden** analiz edilir.
+Kişisel veri varsa yapıştırma durur ve aynı panel açılır.
+Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
+çıkar) · **Kapalı**.
+
+### Ayrıca
+
+- **Yazarken rozet.** Elle yazdığın metni arka planda tarar (600 ms gecikmeyle)
+  ve alanın yanında `⬤ 3 · Kişi, TC Kimlik` gibi bir rozet gösterir. Metne
+  dokunmaz. Tıklayınca panel açılır.
+- **Sağ tık menüsü.** Bir alana sağ tıklayıp *Örtü: bu alanı maskele*, ya da
+  seçili metne sağ tıklayıp *Örtü: token'ları çöz*. Aynı işler `Alt`+`Shift`+`M`
+  ve `Alt`+`Shift`+`D` kısayollarıyla da yapılır.
+- **Cevabı geri çözme.** Varsayılan stil geri çevrilebilir token üretir
+  (`[KISI_1]`). Yapay zekânın cevabını seçip `Alt`+`Shift`+`D` dersen gerçek
+  değerlere döner. Veri dışarı çıkmaz ama cevap okunur kalır.
+- **"Dene" alanı.** Popup'ta metni yaz (ya da *Örnek metin doldur*). Mevcut
+  ayarlarla neyin yakalandığını, maskeli halini ve daha geniş bir kapsamın ne
+  ekleyeceğini gösterir. "Neden maskelemedi?" sorusunun cevabı burada.
+- **İlk açılış.** Kurulumda dört adımlık bir tanıtım: dil, kapsam, canlı deneme
+  ve nerede ne olduğu. Yalnızca sıfırdan kurulumda açılır.
+
+## Kurulum
+
+```
+git clone https://github.com/mecrugu/ortu-chrome.git
+cd ortu-chrome
+npm test          # dört takımda 175 test, bağımlılık yok
+```
+
+Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
+yükle** → bu klasörü seç. Build adımı yok; `engine/` ve `icons/` depoda hazır.
+
+İkonları yeniden üretmek için `npm run icons` (bağımlılık gerekmez, PNG elle
+kodlanır).
+
+Chrome Web Store paketi için `npm run package`: yalnızca eklentinin çalışması
+için gereken dosyaları alan `ortu-<sürüm>.zip` üretir — 22 dosya, ~87 KB.
+Testler, araçlar, changelog'lar ve `docs/` dışarıda kalır.
+
+## Ayarlar
+
+| Ayar | Seçenekler | Varsayılan |
+| --- | --- | --- |
+| **Dil** | Türkçe · English · Español | tarayıcı dili |
+| **Gönderirken** | Önce sor · Otomatik · Kapalı | Önce sor |
+| **Yapıştırınca** | Önce sor · Sessiz · Kapalı | Önce sor |
+| **Kapsam** | Dar · Dengeli · Tümü | Dengeli |
+| **Maskeleme stili** | `[KISI_1]` · `<Kişi>` · `****` | `[KISI_1]` |
+| **Yazarken de uyar** | açık / kapalı | açık |
+| **GDPR taraması** | açık / kapalı | kapalı |
+| **AI Act taraması** | açık / kapalı | kapalı |
+| **Denetim kaydı** | açık / kapalı | kapalı |
+| **Site** | site site açılıp kapatılabilir | hepsi açık |
+
+### Kapsam profilleri
+
+Kapsam **artan** sırada: `dar ⊂ dengeli ⊂ tumu`. Bir test bu içerme ilişkisini
+denetliyor. Profil adı kapsamı dürüst anlatmalı; bir gizlilik aracında isim,
+korumayı olduğundan geniş göstermemeli — bu yüzden en dar profilin adı "Dar",
+"Güvenli" değil.
+
+- **Dar** — yalnızca biçiminden tanınan kesin kimliklendiriciler: TC, vergi no,
+  pasaport, telefon, e-posta, IBAN, kart, plaka, IP, MAC, DNI/NIE, NIN, SSN.
+  **İsim, adres ve kurum maskelenmez.**
+- **Dengeli** *(varsayılan)* — dar profildeki her şey, ayrıca kişi adı, kurum,
+  yer, adres, sağlık verisi ve dosya numarası.
+- **Tümü** — hepsi. Bağlantı, tarih, tutar, meslek, yaş dahil. En kapsamlı ama en
+  çok yanlış alarm veren seçenek.
+
+Dengeli profilin dışarıda bıraktığı iki grup: `URL`/`TARIH` (genel metinde
+sürekli tetiklenir, tek başına kimseyi işaret etmez) ve zayıf niteleyiciler
+`YAS`/`MESLEK`/`TUTAR`.
+
+## Uyum taraması (isteğe bağlı)
+
+İki modül, **ikisi de varsayılan olarak kapalı**, açıldığında da tamamen cihaz
+içinde çalışıyor:
+
+- **GDPR** — yakalanan veriyi doğrudan ya da dolaylı tanımlayıcı olarak
+  sınıflandırır (Art. 4(1)), özel nitelikli verileri (Art. 9(1)) ve ceza
+  mahkûmiyeti verisini (Art. 10) işaretler, ve gönderdiğin sağlayıcı için
+  aktarım dayanağını söyler (Bölüm V, AB–ABD Veri Gizliliği Çerçevesi yeterlilik
+  kararı, Art. 46 güvenceleri).
+- **AB Yapay Zeka Yasası** — 6 yasaklı uygulama (Art. 5), 10 yüksek riskli alan
+  (Ek III), 3 şeffaflık yükümlülüğü (Art. 50) ve dağıtıcı yükümlülükleri
+  (Art. 26). Toplam 28 kural, üç dilde 412 ipucuyla eşleşiyor. Yasaklı bir
+  uygulamada panel yeşil "devam et" düğmesi sunmaz.
+
+Bu modüllerin ürettiği değerlendirmeler otomatik işaretlerdir. **Hukuki görüş
+değildir**, hukuki danışmanlık yerine geçmez ve herhangi bir mevzuata uygunluğu
+garanti etmez.
+
+Kurumsal kullanım için bir de **denetim kaydı** var, o da varsayılan olarak
+kapalı. Yalnızca zaman, site, sağlayıcı, işlem türü, tespit edilen veri
+*türleri ve sayıları* ve madde numaraları kaydedilir. Metnin kendisi ve tespit
+edilen değerler hiçbir zaman yazılmaz; bunu bir test denetliyor.
+
+## Hangi sitelerde çalışır
+
+`chatgpt.com`, `chat.openai.com`, `claude.ai`, `gemini.google.com`,
+`aistudio.google.com`, `copilot.microsoft.com`, `perplexity.ai`, `grok.com`,
+`chat.mistral.ai`, `chat.deepseek.com`, `huggingface.co/chat`.
+
+Bilerek `<all_urls>` istenmiyor ve bir test bunu denetliyor. Sebep sadece mağaza
+incelemesi değil: kullanıcının kendi bankasında yazdığı veriyi maskelemek
+anlamsız, çünkü veri zaten ait olduğu yere gidiyor. Eklentinin tezi şu: veriyi
+**üçüncü taraf bir yapay zekâya** taşırken koru.
+
+Başka site eklemek istersen izin çalışma anında istenir ve content script o
+origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
+
+## Gizlilik
+
+- Bütün analiz content script içinde, yerelde çalışır. **Ağ isteği yok** — bir
+  test kaynak dosyalarda `fetch`/`XMLHttpRequest`/`WebSocket`/`EventSource`/
+  `sendBeacon` olmadığını denetliyor.
+- Token → gerçek değer haritası `chrome.storage.session` içinde tutulur:
+  **yalnızca bellekte**, diske yazılmaz, tarayıcı kapanınca silinir, popup'tan
+  temizlenebilir.
+- Kalıcı depoda (`chrome.storage.local`) yalnızca `settings`, `maskedTotal`,
+  `extraSites` ve isteğe bağlı `auditLog` var. Bir test başka anahtar
+  yazılmadığını denetliyor. Sayaç yalnızca *kaç veri maskelendi* toplamını
+  tutar, içerik saklanmaz.
+- Şifre alanlarına (`input[type=password]`) hiç dokunulmaz.
+- Panel **kapalı** shadow root içinde (`mode: 'closed'`). Content script'ler
+  yalıtık dünyada çalıştığı için sayfa `attachShadow`'u ele geçiremiyor; kapalı
+  root, sayfanın panelde görünen kişisel veriyi okumasını gerçekten engelliyor.
+- Hiçbir kaynak dosya konsola yazmıyor; konsol kişisel verinin en kolay sızdığı
+  yer ve bunu da bir test denetliyor.
+- **Tek istisna:** çözülmüş metni panoya kopyalama. Bunu sen istiyorsun ve
+  gereklidir, ama pano başka uygulamalara açıktır; ortak bilgisayarda dikkat.
+
+Politikanın tamamı, üç dilde: <https://mecrugu.github.io/ortu-chrome/>
+
+## Bilinen sınırlar
+
+- **Tespit eksik kalabilir.** Motor kural ve sözlük tabanlı, yapay zeka
+  kullanmıyor. Sözlükler bilerek küçük ve denetlenebilir tutuldu; listede
+  olmayan bir ad, ipucu sözcüğü de yoksa yakalanmaz. **Kaçan bir
+  kimliklendirici yine sızar** — panel listesini kendin de gözden geçir.
+  Panelde bu uyarı kullanıcıya da gösteriliyor.
+- **Maskelemek anonimleştirmek değildir.** Jetonlama GDPR anlamında takma
+  adlaştırmadır (Art. 4(5), Gerekçe 26), yani çıkan metin hâlâ kişisel veri
+  olabilir. İsimler maskeli olsa bile olayın anlatısı kişiyi tanınabilir
+  kılabilir. Bu araç hiçbir mevzuata uyumu garanti etmez.
+- **Mesleki yükümlülüklerini ortadan kaldırmaz.** Sır saklama yükümlülüğü
+  altındaki biri için Örtü kullanmak, müvekkil verisini üçüncü taraf bir yapay
+  zeka hizmetine aktarmanın hukuka uygun olduğu anlamına gelmez. Bu
+  değerlendirme kullanıcıya aittir.
+- **Olay yakalama `window` üzerinde ve capture fazında; content script
+  `document_start` ile yükleniyor.** ChatGPT gibi editörler Enter'ı `window` +
+  capture fazında yakalayıp `stopImmediatePropagation` çağırıyor; dinleyici
+  `document` üzerinde olduğunda sıra hiç gelmiyor ve mesaj maskelenmeden gidiyor.
+  Aynı hedef ve fazda sıralama kayıt sırasına göre olduğu için sayfanın kendi
+  betiğinden önce kaydolmak gerekiyor.
+- **Gönderim koruması Enter ve tanıdığı gönder düğmelerini kapsar.** Düğme
+  eşleştirmesi `data-testid`, `aria-label` ve `type=submit` kalıplarına bakar;
+  tanımadığı düğmeye karışmaz. Bir site arayüzünü değiştirirse o yol atlanabilir,
+  bu yüzden Enter yolu birincil.
+- **Gönderim yeniden tetiklenemezse mesaj gitmez, kaybolmaz.** Maskeli metin
+  alanda hazır bekler ve "göndermek için Enter'a bas" bildirimi çıkar. Analiz
+  `preventDefault`'tan önce çalışır: metin temizse veya motor hata verirse
+  gönderim hiç kesilmez. Kullanıcının mesajını rehin almıyoruz.
+- **Zengin metin kaybolur.** Yapıştırma `text/plain` olarak yeniden yazıldığı
+  için biçimlendirme düşer.
+- **Metin yazma doğrulanıyor, sessizce başarısız olmuyor.** Zengin editörlerde
+  `insertHTML`, sonra `insertText`, sonra düz alanlarda native setter deneniyor;
+  her denemeden sonra alan geri okunup doğrulanıyor. Hiçbiri tutmazsa gönderim
+  **başlatılmıyor** ve kullanıcı uyarılıyor. Bu, v0.4.1'de Lexical'da bulunan
+  sessiz sızıntının ardından eklendi: `execCommand('insertText')` boşluk içeren
+  metinde Lexical'da düşüyor, komut `true` dönüyor ama DOM değişmiyordu.
+- **Sürükle bırak yakalanmıyor.** Yalnızca `paste` denetlenir, `drop` denetlenmez.
+- **Yalnızca üst çerçeve.** `all_frames: false`, iframe içindeki editörler kapsam
+  dışı.
+- **Dosya yükleme kapsam dışı.** Siteye dosya olarak eklenen belge denetlenmez.
+- **Gerçek editör testi var, gerçek site testi yok.** `tools/editor-test.js`
+  gerçek ProseMirror ve Lexical kurup eklentiyi içlerinde çalıştırıyor ve
+  editörün DOM'unu değil **iç modelini** ölçüyor. Ama bunlar sitelerin kendisi
+  değil: ChatGPT veya Claude arayüzünü değiştirdiğinde gönder düğmesi
+  eşleştirmesi yine kayabilir. Enter yolu birincil olduğu için bu durumda da
+  koruma sürer.
+
+## Mimari
+
+```
+manifest.json            MV3, sabit yapay zeka sitesi allowlist'i
+engine/dictionaries.js   Ad, şehir, kurum, adres ve sağlık sözlükleri + etiketler
+engine/patterns.js       Biçimden tanınan veriler + sağlama doğrulayıcıları
+engine/detect.js         İki katmanı birleştirir, çakışmaları çözer
+engine/tokenize.js       Token üretimi ve geri çözme
+engine/compliance.js     GDPR ve AB Yapay Zeka Yasası kuralları (saf, DOM'suz)
+src/i18n.js              Kullanıcının gördüğü her metin, üç dilde
+src/policy.js            Saf karar mantığı: profiller, modlar, ayar göçü, maskeleme
+src/ui.js                Panel, rozet, bildirim — kapalı shadow DOM içinde yalıtılmış
+src/content.js           Gönderim koruması, yapıştırma koruması, yazarken rozet
+src/background.js        Service worker: token haritası, menü, kısayol, denetim kaydı
+src/popup.html/.js       Ayarlar ve "Dene" alanı
+src/welcome.html/.js     İlk açılış tanıtımı
+tools/make-icons.js      Bağımlılıksız PNG ikon üretici
+tools/package.js         Chrome Web Store zip üretici
+```
+
+Katmanlar arasındaki sınır bilinçli: `policy.js`, `engine/` ve `i18n.js` DOM'a ve
+`chrome.*` API'lerine hiç dokunmaz. Bu yüzden node içinde doğrudan yüklenip test
+edilebiliyor ve eklentinin en çok test edilen yeri orası.
+
+### Motor neden bu depoda?
+
+`engine/` bu depoya ait ve commit'li: `git clone` yeter, build adımı yok. Motoru
+büyütmek isteyen `dictionaries.js` içindeki setlere ekleme yapar; `detect.js`
+mantığı aynı kalır.
+
+## Test
+
+```
+npm test              # dört takımda 175 test, bağımlılık yok
+npm i -D jsdom
+npm run test:dom      # 32 DOM testi
+```
+
+**Birim testleri** (`test.js`) — sağlama doğrulayıcıları (TC, IBAN, Luhn, VKN),
+tespit davranışı, indis değişmezi, çakışma çözme, token round-trip, profil
+içerme ilişkisi, ayar göçü, maskeleme stilleri, manifest ↔ dosya bütünlüğü ve
+gizlilik denetimleri (ağ isteği yok, konsol yok, kalıcı depoda kişisel veri yok,
+panel kapalı shadow root'ta).
+
+**Uyum testleri** (`test-compliance.js`) — 28 GDPR ve AI Act kuralı, üç dilde
+ipucu eşleşmesi, ve denetim kaydının hiçbir gerçek değer içermediği değişmezi.
+
+**Dil testleri** (`test-lang.js`) — İspanyolca ve İngilizce tespit: adlar,
+yerler, kurumlar, adresler, DNI/NIE, NIN, SSN, ve üç dilde zararsız istemler
+üzerinde yanlış-pozitif taraması.
+
+**Değişmez testleri** (`test-invariants.js`) — tek tek örnekler için değil,
+**her metin** için doğru olması gereken kurallar: maskelenen hiçbir değer
+metinde kalmamalı, maskele → çöz özgün metni birebir geri vermeli, her tespitin
+değeri kendi indisleriyle uyuşmalı, ikinci maskeleme hiçbir şeyi değiştirmemeli.
+Elle yazılmış korpusun yanında parçaları rastgele birleştiren bir üreteç var:
+her koşuda 2500 metin, sabit tohumla. v0.4.2'deki iki sızıntıyı bu buldu.
+
+**DOM testleri** (`tools/dom-test.js`, jsdom gerektirir) — gönderim korumasının
+bütün yolları, gidecek metin önizlemesinin canlılığı, yapıştırma koruması,
+contenteditable, şifre alanı, panel içi stil değişikliği, Esc, yazarken rozet,
+token çözme ve ayrı bir **sızıntı denetimi**: 5 gerçek değer tek tek aranıp
+giden metinde, önizlemede, sayfanın okuyabildiği DOM'da, kalıcı depoda ve
+konsolda bulunmadığı doğrulanıyor.
+
+**Tarayıcı koşum takımları** (Playwright gerektirir) — `tools/editor-test.js`
+eklentiyi gerçek ProseMirror ve Lexical editörlerinin içinde çalıştırır;
+`tools/welcome-test.js` ilk açılış akışını gezer ve yeniden kurulumda tekrar
+açılmadığını denetler.
+
+## Lisans
+
+MIT, bkz. [LICENSE](LICENSE).
