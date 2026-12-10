@@ -3,7 +3,7 @@
     "message": "Örtü — mask the data you send to AI"
   },
   "extDesc": {
-    "message": "Masks the personal data you type and paste into AI sites before it leaves your browser. Runs entirely locally, with no network requests."
+    "message": "Masks the personal data you type and paste into AI sites before it leaves your browser. Fully local, no network requests."
   },
   "cmdMaskField": {
     "message": "Mask the focused field"

@@ -633,3 +633,20 @@ test('onboarded ayarı varsayılanda kapalı ve boolean\'a çekiliyor', () => {
     assert.equal(ortuMigrate({ onboarded: 'evet' }).onboarded, false, 'boolean\'a çekilmeli');
     assert.equal(ortuMigrate({ onboarded: true }).onboarded, true);
 });
+
+test('mağaza metin sınırları aşılmıyor', () => {
+    // Chrome Web Store yüklemeyi reddediyor: açıklama en çok 132, ad en çok
+    // 45 karakter. Manifest __MSG_extDesc__ kullandığı için sınır her dil
+    // dosyasında ayrı ayrı geçerli ve biri unutulursa yükleme son anda
+    // düşüyor. İlk denemede üç dilin üçü de aşıyordu.
+    const SINIR = { extName: 45, extDesc: 132 };
+    const asan = [];
+    for (const dil of fs.readdirSync(path.join(__dirname, '_locales'))) {
+        const m = JSON.parse(read(`_locales/${dil}/messages.json`));
+        for (const [anahtar, enfazla] of Object.entries(SINIR)) {
+            const n = (m[anahtar] && m[anahtar].message || '').length;
+            if (n > enfazla) asan.push(`${dil}/${anahtar}: ${n} > ${enfazla}`);
+        }
+    }
+    assert.deepEqual(asan, [], 'mağaza sınırı aşıldı:\n  ' + asan.join('\n  '));
+});

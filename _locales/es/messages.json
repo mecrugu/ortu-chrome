@@ -3,7 +3,7 @@
     "message": "Örtü — enmascara los datos que envías a la IA"
   },
   "extDesc": {
-    "message": "Enmascara los datos personales que escribes y pegas en sitios de IA antes de que salgan del navegador. Funciona íntegramente en local, sin peticiones de red."
+    "message": "Enmascara los datos personales que escribes en sitios de IA antes de que salgan del navegador. Totalmente local, sin red."
   },
   "cmdMaskField": {
     "message": "Enmascarar el campo activo"

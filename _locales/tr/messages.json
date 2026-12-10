@@ -3,7 +3,7 @@
     "message": "Örtü — yapay zekaya giden veriyi maskele"
   },
   "extDesc": {
-    "message": "Yapay zeka sitelerine yazdığınız ve yapıştırdığınız kişisel verileri tarayıcıdan çıkmadan maskeler. Tamamen yerel çalışır, ağ isteği yok."
+    "message": "Yapay zeka sitelerine yazdığınız ve yapıştırdığınız kişisel verileri tarayıcıdan çıkmadan maskeler. Tamamen yerel, ağ isteği yok."
   },
   "cmdMaskField": {
     "message": "Odaktaki alanı maskele"
