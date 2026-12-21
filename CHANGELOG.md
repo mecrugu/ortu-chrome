@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.6.0.md`,
+`CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 0.6.0 — sessiz kapalılık
+
+Koruma bir sitede kapalıyken sayfada hiçbir iz yoktu; kullanıcı
+korunduğunu sanabiliyordu. Artık kapalılık yazarken sönük bir rozetle
+bildiriliyor ve tek tıkla açılıyor. Ayrıntı: `CHANGELOG-0.6.0.md`.
+
 ## 0.2.0 — hata avı
 
 DOM katmanı için jsdom tabanlı bir test takımı yazıldı (`npm run test:dom`) ve

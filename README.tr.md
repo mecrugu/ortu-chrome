@@ -24,7 +24,7 @@ hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
 - **207 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror ve Lexical editörleriyle uçtan uca koşum.
 
-> **Durum:** v0.5.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v0.6.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -108,6 +108,10 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
 - **"Dene" alanı.** Popup'ta metni yaz (ya da *Örnek metin doldur*). Mevcut
   ayarlarla neyin yakalandığını, maskeli halini ve daha geniş bir kapsamın ne
   ekleyeceğini gösterir. "Neden maskelemedi?" sorusunun cevabı burada.
+- **Koruma kapalıyken.** Bulunduğun sitede Örtü kapalıysa, yazmaya başlayınca
+  sayfa başına bir kez sönük bir rozet bunu söyler — `Örtü bu sitede kapalı ·
+  aç` — ve tıklayınca koruma geri açılır. Sessizlik "bir şey bulunamadı"
+  demeli, "kimse bakmadı" değil.
 - **İlk açılış.** Kurulumda dört adımlık bir tanıtım: dil, kapsam, canlı deneme
   ve nerede ne olduğu. Yalnızca sıfırdan kurulumda açılır.
 

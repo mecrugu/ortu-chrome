@@ -129,6 +129,9 @@ tr: {
     'panel.note': 'Bu liste Örtü\'nün yakalayabildikleridir, metindeki her kişisel veri değil. Göndermeden önce metni kendin de gözden geç.',
     'toast.writeFailed': 'Maskeli metin alana yazılamadı — gönderim durduruldu.',
     'toast.copyMasked': 'Maskeli hâlini kopyala',
+    'badge.siteOff': 'Örtü bu sitede kapalı · aç',
+    'badge.allOff': 'Örtü kapalı · aç',
+    'toast.turnedOn': 'Koruma açıldı.',
     // "Dene" alanının örnek metni. Çeviri DEĞİL: her dil kendi
     // kimlik, adres ve telefon biçimlerini göstermeli, yoksa örnek o
     // dilin kullanıcısına neyin yakalandığını anlatmıyor.
@@ -323,6 +326,9 @@ en: {
     'panel.note': 'This list is what Örtü was able to find, not every piece of personal data in the text. Read it over yourself before sending.',
     'toast.writeFailed': 'The masked text could not be written into the field — sending was stopped.',
     'toast.copyMasked': 'Copy the masked text',
+    'badge.siteOff': 'Örtü is off on this site · turn on',
+    'badge.allOff': 'Örtü is off · turn on',
+    'toast.turnedOn': 'Protection is on.',
     'popup.sample': 'Our client Jennifer Caldwell (NI number AB123456C) lives at ' +
         '14 Beaumont Street, Manchester. Phone +44 7700 900123, email ' +
         'jennifer.caldwell@example.com, IBAN GB33BUKB20201555555555. We are claiming ' +
@@ -514,6 +520,9 @@ es: {
     'panel.note': 'Esta lista es lo que Örtü ha podido encontrar, no todos los datos personales del texto. Revísalo tú mismo antes de enviar.',
     'toast.writeFailed': 'No se pudo escribir el texto enmascarado en el campo — se detuvo el envío.',
     'toast.copyMasked': 'Copiar el texto enmascarado',
+    'badge.siteOff': 'Örtü está desactivado en este sitio · activar',
+    'badge.allOff': 'Örtü está desactivado · activar',
+    'toast.turnedOn': 'La protección está activada.',
     'popup.sample': 'Mi cliente María García (DNI 12345678Z) vive en Calle Mallorca 182, ' +
         'Barcelona. Teléfono +34 612 345 678, correo maria.garcia@ejemplo.es, ' +
         'IBAN ES9121000418450200051332. Reclamamos 45.000 EUR en el expediente ' +

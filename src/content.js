@@ -502,11 +502,35 @@
 
     let typingTimer = null;
 
+    // Koruma o sitede kapalıyken sayfada hiçbir iz yoktu: kullanıcı
+    // korunduğunu sanarak kişisel veri yazabiliyordu. Bu eklentide yanlış
+    // güven üreten tek durum buydu. Artık sayfa başına BİR KEZ haber
+    // veriliyor — metne dokunulmadan, hiç tarama yapılmadan. Tekrarı yok:
+    // korumayı bilerek kapatmış olana dırdır etmemek gerekiyor.
+    let kapaliUyariVerildi = false;
+
+    function kapaliUyari(el) {
+        if (kapaliUyariVerildi || ORTU_UI.isPanelOpen()) return;
+        const text = readValue(el);
+        if (!text || text.length < settings.minLength) return;
+        kapaliUyariVerildi = true;
+        const genelKapali = !settings.enabled;
+        ORTU_UI.showBadge(el, T(genelKapali ? 'badge.allOff' : 'badge.siteOff'), () => {
+            const yeni = genelKapali
+                ? { ...settings, enabled: true }
+                : { ...settings, perSite: { ...(settings.perSite || {}), [host]: true } };
+            chrome.storage.local.set({ settings: ortuMigrate(yeni) }, () => {
+                ORTU_UI.toast(T('toast.turnedOn'));
+            });
+        }, 'kapali');
+    }
+
     window.addEventListener('input', (e) => {
         const el = e.target;
         if (!isEditable(el)) return;
         lastTyped = el;
-        if (!active() || !settings.typingHints) return;
+        if (!active()) return kapaliUyari(el);
+        if (!settings.typingHints) return;
         clearTimeout(typingTimer);
         typingTimer = setTimeout(() => {
             if (ORTU_UI.isPanelOpen()) return;

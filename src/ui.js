@@ -205,6 +205,13 @@ const ORTU_UI = (() => {
       box-shadow: 0 4px 14px rgba(0,0,0,.35);
     }
     .badge .dot { width: 6px; height: 6px }
+    /* Koruma kapalıyken: aynı yer, belirgin biçimde sönük. Bir şey
+       bulunduğu izlenimi vermemeli, yalnızca kapalılığı bildirmeli. */
+    .badge.off {
+      background: #171a1f; color: #9aa4b2; border-color: #262c36;
+      box-shadow: 0 3px 10px rgba(0,0,0,.28);
+    }
+    .badge.off .dot { background: #6b7280; }
 
     .toast {
       position: fixed; right: 18px; bottom: 18px; z-index: 2147483647;
@@ -603,12 +610,12 @@ const ORTU_UI = (() => {
 
     // ── Rozet ────────────────────────────────────────────────────────────────
 
-    function showBadge(target, text, onClick) {
+    function showBadge(target, text, onClick, tur) {
         hideBadge();
         if (!target || !target.getBoundingClientRect) return;
         const r = ensure();
         const rect = target.getBoundingClientRect();
-        const b = el('div', 'badge');
+        const b = el('div', tur === 'kapali' ? 'badge off' : 'badge');
         b.append(el('span', 'dot'), el('span', null, text));
         b.style.position = 'fixed';
         b.style.left = Math.max(8, rect.left) + 'px';

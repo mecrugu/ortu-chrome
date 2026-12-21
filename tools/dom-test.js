@@ -466,6 +466,95 @@ test('yazarken uyarı kapalıysa rozet çıkmaz', async () => {
     assert.ok(!q(state, '.badge'));
 });
 
+// ─── Koruma kapalıyken görünürlük ────────────────────────────────────────────
+//
+// Örtü'nün sessizce kapalı kalması, bu eklentide yanlış güven üreten tek
+// durumdu: kullanıcı korunduğunu sanarak kişisel veri yazıyordu. Aşağısı o
+// davranışın geri gelmemesini sağlıyor.
+
+const KAPALI_SITE = { perSite: { 'chatgpt.com': false } };
+
+test('site için kapalıyken sönük rozet çıkar ve metne dokunulmaz', async () => {
+    const { w, state } = build({ settings: KAPALI_SITE });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    await wait(50);
+    const badge = q(state, '.badge');
+    assert.ok(badge, 'kapalıyken de haber verilmeli');
+    assert.ok(badge.classList.contains('off'), 'sönük biçimde olmalı');
+    assert.match(badge.textContent, /bu sitede kapalı/);
+    assert.equal(ta.value, KIRLI, 'metne dokunulmamalı');
+});
+
+test('kapalıyken rozet bulgu sayısı göstermez', async () => {
+    // Sayı göstermek "taradım ve şunları buldum" anlamına gelir; kapalıyken
+    // hiç tarama yapılmıyor ve öyle bir izlenim verilmemeli.
+    const { w, state } = build({ settings: KAPALI_SITE });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    await wait(50);
+    assert.ok(!/\d/.test(q(state, '.badge').textContent), 'rakam içermemeli');
+});
+
+test('sönük rozete tıklayınca koruma o site için açılır', async () => {
+    const { w, state } = build({ settings: KAPALI_SITE });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    await wait(50);
+    q(state, '.badge').click();
+    await wait(10);
+    assert.equal(state.local.settings.perSite['chatgpt.com'], true, 'site açılmalı');
+    assert.ok(q(state, '.toast'), 'açıldığı bildirilmeli');
+});
+
+test('genel kapalıyken rozet farklı konuşur ve korumayı geri açar', async () => {
+    const { w, state } = build({ settings: { enabled: false } });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    await wait(50);
+    const badge = q(state, '.badge');
+    assert.match(badge.textContent, /Örtü kapalı/);
+    assert.ok(!/bu sitede/.test(badge.textContent), 'site değil, genel kapalılık');
+    badge.click();
+    await wait(10);
+    assert.equal(state.local.settings.enabled, true);
+});
+
+test('kapalı uyarısı sayfa başına bir kez verilir', async () => {
+    // Korumayı bilerek kapatmış olana her duraklamada dırdır edilmemeli.
+    const { w, state } = build({ settings: KAPALI_SITE });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    await wait(50);
+    assert.ok(q(state, '.badge'), 'ilk seferde çıkmalı');
+    w.dispatchEvent(new w.Event('scroll'));          // rozeti kaldırır
+    assert.ok(!q(state, '.badge'));
+    ta.value = KIRLI + ' ek';
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    await wait(50);
+    assert.ok(!q(state, '.badge'), 'ikinci kez çıkmamalı');
+});
+
+test('kapalıyken kısa metinde uyarı verilmez', async () => {
+    const { w, state } = build({ settings: KAPALI_SITE });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = 'abc';
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    await wait(50);
+    assert.ok(!q(state, '.badge'));
+});
+
 // ─── Komutlar ────────────────────────────────────────────────────────────────
 
 test('alanı maskele komutu paneli açar', () => {

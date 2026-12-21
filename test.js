@@ -603,6 +603,21 @@ test('welcome.html gerekli betikleri doğru sırada yüklüyor', () => {
     assert.deepEqual(sira, beklenen, 'betik sırası motorun yüklenme sırasına uymuyor');
 });
 
+test('her i18n anahtarı üç dilde de var', () => {
+    // Nokta atışı testler yerine genel kural: Türkçe'ye eklenen her anahtar
+    // İngilizce ve İspanyolca'da da bulunmalı. Aksi halde o dildeki kullanıcı
+    // ham anahtar adını görüyor ve bunu kimse fark etmiyor.
+    const { ORTU_STRINGS } = require('./src/i18n.js');
+    const trAnahtarlar = Object.keys(ORTU_STRINGS.tr);
+    assert.ok(trAnahtarlar.length > 150, 'anahtar sayısı beklenenden az');
+    for (const dil of ['en', 'es']) {
+        const eksik = trAnahtarlar.filter(k => !(k in ORTU_STRINGS[dil]));
+        assert.deepEqual(eksik, [], dil + ' dilinde eksik: ' + eksik.join(', '));
+        const fazla = Object.keys(ORTU_STRINGS[dil]).filter(k => !(k in ORTU_STRINGS.tr));
+        assert.deepEqual(fazla, [], dil + ' dilinde karşılıksız: ' + fazla.join(', '));
+    }
+});
+
 test('welcome.html\'deki her i18n anahtarı üç dilde de var', () => {
     const html = read('src/welcome.html');
     const anahtarlar = [...html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)].map(m => m[1]);

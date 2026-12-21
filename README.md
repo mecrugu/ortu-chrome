@@ -24,7 +24,7 @@ text will reach the AI. You can untick any item individually.
 - **207 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror and Lexical editors.
 
-> **Status:** v0.5.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v0.6.0. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -109,6 +109,10 @@ undo) · **Off**.
 - **The "Try it" box.** Type text in the popup (or hit *Fill in sample text*). It
   shows what is caught under your current settings, the masked version, and what
   a wider scope would add. This is where "why didn't it mask that?" gets answered.
+- **When protection is off.** If Örtü is switched off for the site you are on,
+  a muted badge says so once per page — `Örtü is off on this site · turn on` —
+  and clicking it turns protection back on. Silence should mean "nothing was
+  found", never "nobody looked".
 - **First run.** A four-step walkthrough on install: language, scope, a live try,
   and where everything lives. It opens only on a fresh install.
 
