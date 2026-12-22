@@ -1,7 +1,7 @@
 # Örtü — Gizlilik Politikası
 
 **Son güncelleme:** 22 Aralık 2026
-**Sürüm:** 0.7.2
+**Sürüm:** 0.8.0
 
 ## Kısa cevap
 
@@ -27,10 +27,14 @@ bir araçtır.
 
 **Hiçbiri.** Örtü:
 
-- Hiçbir ağ isteği yapmaz. Eklentinin kodunda `fetch`, `XMLHttpRequest`,
-  `WebSocket`, `sendBeacon` veya benzeri hiçbir ağ çağrısı yoktur.
+- Hiçbir ağ isteği yapmaz. Örtü'nün kendi kodunda `fetch`, `XMLHttpRequest`,
+  `WebSocket`, `sendBeacon` veya benzeri hiçbir ağ çağrısı yoktur. Eklentinin
+  sayfalarında dışarı bağlantı ayrıca bir güvenlik kuralıyla (`connect-src
+  'none'`) kapalıdır; bunu tarayıcı uygular.
 - Hiçbir analitik, telemetri, çökme raporu veya kullanım istatistiği göndermez.
-- Hiçbir üçüncü taraf kütüphane, SDK veya uzak kaynak yüklemez.
+- Hiçbir SDK veya uzak kaynak yüklemez. Paketin içinde tek bir üçüncü taraf
+  kütüphane vardır: PDF dosyalarını okumak için Mozilla'nın açık kaynak
+  `pdf.js`'i. Yalnızca belge sayfasında, sizin seçtiğiniz dosya için çalışır.
 - Kullanıcı hesabı, kayıt veya oturum açma gerektirmez.
 - Reklam göstermez ve reklam ağı içermez.
 
@@ -68,6 +72,12 @@ yapıştırdığınız metni **o an** okuması gerekir. Bu okuma:
 - Yalnızca bellekte, yalnızca o işlem süresince gerçekleşir.
 - Sonuç hiçbir yere yazılmaz ve hiçbir yere gönderilmez.
 - Yalnızca manifest'te listelenen sitelerde ve sizin eklediğiniz sitelerde olur.
+
+**Belge sayfası.** Popup'taki "Belge maskele" sayfasına bir Word, PDF ya da metin
+dosyası bırakırsanız Örtü o dosyayı okur ve maskeli bir kopya üretir. Dosyanın
+kendisi, adı ve metni yalnızca o sekmenin belleğinde durur; sekme kapanınca
+silinir. Kalan tek şey token haritasıdır (bkz. 3. bölüm). Örtü bilgisayarınızdaki
+başka hiçbir dosyaya erişemez; yalnızca sizin bıraktığınızı okur.
 
 ## 5. İzinler ve gerekçeleri
 
@@ -153,8 +163,8 @@ müşavir gibi sır saklama yükümlülüğü altındaki kullanıcılar bakımı
 hizmetine aktarmanın hukuka uygun olduğu anlamına gelmez. Bu
 değerlendirme kullanıcıya aittir.
 
-**Kapsam dışında kalanlar.** Siteye dosya olarak yüklenen belgeler,
-sürükle bırak ile aktarılan metin, iframe içindeki editörler ve
+**Kapsam dışında kalanlar.** Bir yapay zeka sitesine doğrudan yüklediğiniz
+dosyalar (önce belge sayfasında maskelemeniz gerekir), sürükle bırak ile aktarılan metin, iframe içindeki editörler ve
 desteklenmeyen siteler denetlenmez. Jeton haritası tarayıcınızda tutulur;
 jetonları gerçek değerlere çevirdiğinizde elinizdeki metin yeniden
 kişisel veridir.

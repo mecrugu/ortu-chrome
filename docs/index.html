@@ -61,7 +61,7 @@
 
 <!-- ─────────────────────────────  TÜRKÇE  ───────────────────────────── -->
 <section id="sec-tr">
-<p class="meta"><strong>Gizlilik Politikası</strong> · Son güncelleme: 22 Aralık 2026 · Sürüm 0.7.2</p>
+<p class="meta"><strong>Gizlilik Politikası</strong> · Son güncelleme: 22 Aralık 2026 · Sürüm 0.8.0</p>
 
 <div class="lead"><p>Örtü hiçbir veri toplamaz, hiçbir yere göndermez ve hiçbir sunucusu yoktur.
 Tüm işlem tarayıcınızın içinde gerçekleşir. Bu politika GDPR (AB 2016/679) ve Chrome Web Store
@@ -75,11 +75,12 @@ bu veriler bakımından bir veri sorumlusu bulunmamaktadır. Eklenti yalnızca k
 cihazında, kullanıcının kendi talimatıyla çalışan bir araçtır.</p>
 
 <h2>2. Toplanan veriler</h2>
-<p><strong>Hiçbiri.</strong> Örtü hiçbir ağ isteği yapmaz; kodunda <code>fetch</code>,
+<p><strong>Hiçbiri.</strong> Örtü hiçbir ağ isteği yapmaz; kendi kodunda <code>fetch</code>,
 <code>XMLHttpRequest</code>, <code>WebSocket</code> veya <code>sendBeacon</code> gibi hiçbir ağ
-çağrısı yoktur ve bu, her sürümde otomatik testle denetlenir. Analitik, telemetri, çökme raporu
-göndermez; üçüncü taraf kütüphane veya uzak kaynak yüklemez; hesap açmanızı istemez; reklam
-içermez.</p>
+çağrısı yoktur ve bu, her sürümde otomatik testle denetlenir. Eklentinin sayfalarında dışarı
+bağlantı ayrıca bir güvenlik kuralıyla kapalıdır ve bunu tarayıcı uygular. Analitik, telemetri,
+çökme raporu göndermez; uzak kaynak yüklemez; hesap açmanızı istemez; reklam içermez. Paketin
+içindeki tek üçüncü taraf kütüphane, PDF okumak için Mozilla'nın açık kaynak <code>pdf.js</code>'idir.</p>
 
 <h2>3. Cihazda saklananlar</h2>
 <table>
@@ -98,6 +99,9 @@ edilen değerler hiçbir zaman kaydedilmez; bu kısıt otomatik testle doğrulan
 <h2>4. Okunan ama saklanmayan veriler</h2>
 <p>Örtü'nün çalışabilmesi için desteklenen sitelerde yazdığınız metni o an okuması gerekir. Bu
 okuma yalnızca bellekte ve yalnızca o işlem süresince gerçekleşir; sonuç hiçbir yere yazılmaz.</p>
+<p><strong>Belge sayfası.</strong> Popup'taki "Belge maskele" sayfasına bıraktığınız dosyanın kendisi,
+adı ve metni yalnızca o sekmenin belleğinde durur ve sekme kapanınca silinir; geriye yalnızca
+oturumluk jeton haritası kalır. Örtü bilgisayarınızdaki başka hiçbir dosyaya erişemez.</p>
 
 <h2>5. İzinler</h2>
 <table>
@@ -156,8 +160,8 @@ danışmanlık yerine geçmez ve herhangi bir mevzuata uygunluğu garanti etmez.
 hukuka uygun olduğu anlamına gelmez. Bu değerlendirme kullanıcıya aittir.</p>
 
 <h3>Kapsam dışında kalanlar</h3>
-<p>Siteye dosya olarak yüklenen belgeler, sürükle bırak ile aktarılan metin, iframe içindeki
-editörler ve desteklenmeyen siteler denetlenmez. Jetonları gerçek değerlere çevirdiğinizde
+<p>Bir yapay zeka sitesine doğrudan yüklediğiniz dosyalar (önce belge sayfasında maskelemeniz
+gerekir), sürükle bırak ile aktarılan metin, iframe içindeki editörler ve desteklenmeyen siteler denetlenmez. Jetonları gerçek değerlere çevirdiğinizde
 elinizdeki metin yeniden kişisel veridir.</p>
 
 <p>Örtü "olduğu gibi", garanti verilmeksizin sunulan ücretsiz ve açık kaynak bir araçtır. Hangi
@@ -171,7 +175,7 @@ duyurulur.</p>
 
 <!-- ─────────────────────────────  ENGLISH  ──────────────────────────── -->
 <section id="sec-en" hidden>
-<p class="meta"><strong>Privacy Policy</strong> · Last updated: 22 December 2026 · Version 0.7.2</p>
+<p class="meta"><strong>Privacy Policy</strong> · Last updated: 22 December 2026 · Version 0.8.0</p>
 
 <div class="lead"><p>Örtü collects no data, sends nothing anywhere, and has no server. Everything
 happens inside your browser. This policy is written to meet the GDPR (EU 2016/679) and the Chrome
@@ -185,10 +189,12 @@ within the meaning of Art. 4(7) GDPR in respect of that data. The extension is a
 the user's own device, on the user's own instruction.</p>
 
 <h2>2. Data collected</h2>
-<p><strong>None.</strong> Örtü makes no network requests: its code contains no <code>fetch</code>,
+<p><strong>None.</strong> Örtü makes no network requests: its own code contains no <code>fetch</code>,
 <code>XMLHttpRequest</code>, <code>WebSocket</code> or <code>sendBeacon</code> call, and this is
-checked by an automated test on every release. It sends no analytics, telemetry or crash reports,
-loads no third-party libraries or remote resources, requires no account, and contains no ads.</p>
+checked by an automated test on every release. Outgoing connections from the extension's pages are
+also blocked by a security policy that the browser enforces. It sends no analytics, telemetry or
+crash reports, loads no remote resources, requires no account, and contains no ads. The package
+contains one third-party library: Mozilla's open-source <code>pdf.js</code>, used to read PDFs.</p>
 
 <h2>3. Stored on your device</h2>
 <table>
@@ -207,6 +213,9 @@ never recorded; an automated test enforces this.</p>
 <h2>4. Read but not stored</h2>
 <p>To do its job, Örtü has to read what you type on the supported sites at that moment. That read
 happens in memory only, for the duration of the operation; the result is never written anywhere.</p>
+<p><strong>Document page.</strong> When you drop a file on the "Mask a document" page, the file, its name and
+its text stay in that tab's memory only and go when the tab closes; only the session token map
+remains. Örtü cannot access any other file on your computer.</p>
 
 <h2>5. Permissions</h2>
 <table>
@@ -266,8 +275,8 @@ that sending client or patient data to a third-party AI service is lawful. That 
 yours.</p>
 
 <h3>Out of scope</h3>
-<p>Documents uploaded to a site as files, text moved by drag and drop, editors inside iframes, and
-unsupported sites are not checked. Once you turn tokens back into real values, what you hold is
+<p>Files you upload directly to an AI site (mask them on the document page first), text moved by
+drag and drop, editors inside iframes, and unsupported sites are not checked. Once you turn tokens back into real values, what you hold is
 personal data again.</p>
 
 <p>Örtü is free and open-source software provided "as is", without warranty. The final decision about
@@ -281,7 +290,7 @@ repository.</p>
 
 <!-- ─────────────────────────────  ESPAÑOL  ──────────────────────────── -->
 <section id="sec-es" hidden>
-<p class="meta"><strong>Política de Privacidad</strong> · Última actualización: 22 de diciembre de 2026 · Versión 0.7.2</p>
+<p class="meta"><strong>Política de Privacidad</strong> · Última actualización: 22 de diciembre de 2026 · Versión 0.8.0</p>
 
 <div class="lead"><p>Örtü no recopila ningún dato, no envía nada a ninguna parte y no tiene servidor.
 Todo ocurre dentro de tu navegador. Esta política se ha redactado conforme al RGPD (UE 2016/679) y a
@@ -295,11 +304,13 @@ en el sentido del art. 4(7) RGPD respecto de esos datos. La extensión es una he
 en el propio dispositivo del usuario y por indicación suya.</p>
 
 <h2>2. Datos recopilados</h2>
-<p><strong>Ninguno.</strong> Örtü no realiza ninguna petición de red: su código no contiene llamadas
+<p><strong>Ninguno.</strong> Örtü no realiza ninguna petición de red: su propio código no contiene llamadas
 <code>fetch</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code> ni <code>sendBeacon</code>, y
-esto se comprueba con una prueba automática en cada versión. No envía analítica, telemetría ni
-informes de fallos; no carga bibliotecas de terceros ni recursos remotos; no requiere cuenta; no
-contiene publicidad.</p>
+esto se comprueba con una prueba automática en cada versión. Además, una política de seguridad que
+aplica el navegador bloquea las conexiones salientes de las páginas de la extensión. No envía
+analítica, telemetría ni informes de fallos; no carga recursos remotos; no requiere cuenta; no
+contiene publicidad. El paquete incluye una sola biblioteca de terceros: <code>pdf.js</code>, de
+Mozilla y de código abierto, para leer archivos PDF.</p>
 
 <h2>3. Almacenado en tu dispositivo</h2>
 <table>
@@ -318,6 +329,10 @@ los valores detectados se registran nunca; una prueba automática lo garantiza.<
 <h2>4. Datos leídos pero no almacenados</h2>
 <p>Para funcionar, Örtü debe leer en ese momento lo que escribes en los sitios admitidos. Esa lectura
 ocurre solo en memoria y solo durante la operación; el resultado no se escribe en ningún sitio.</p>
+<p><strong>Página de documentos.</strong> Cuando sueltas un archivo en la página «Enmascarar un documento»,
+el archivo, su nombre y su texto permanecen solo en la memoria de esa pestaña y desaparecen al
+cerrarla; solo queda el mapa de tokens de la sesión. Örtü no puede acceder a ningún otro archivo
+de tu ordenador.</p>
 
 <h2>5. Permisos</h2>
 <table>
@@ -377,8 +392,8 @@ significa que enviar datos de clientes o pacientes a un servicio de IA de tercer
 valoración sigue siendo tuya.</p>
 
 <h3>Fuera de alcance</h3>
-<p>Los documentos subidos como archivos, el texto arrastrado y soltado, los editores dentro de iframes
-y los sitios no admitidos no se revisan. En cuanto conviertes los tokens de nuevo en valores reales,
+<p>Los archivos que subes directamente a un sitio de IA (enmascáralos antes en la página de
+documentos), el texto arrastrado y soltado, los editores dentro de iframes y los sitios no admitidos no se revisan. En cuanto conviertes los tokens de nuevo en valores reales,
 lo que tienes vuelve a ser datos personales.</p>
 
 <p>Örtü es software libre y de código abierto que se ofrece "tal cual", sin garantía. La decisión

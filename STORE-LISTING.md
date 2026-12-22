@@ -10,8 +10,8 @@ eşleşir.
 ## Tek amaç beyanı (Single purpose description)
 
 > Örtü'nün tek amacı, kullanıcının yapay zeka sohbet sitelerine yazdığı veya
-> yapıştırdığı metindeki kişisel verileri, metin tarayıcıdan çıkmadan önce
-> tespit edip maskelemektir. Tüm tespit ve maskeleme işlemi kullanıcının
+> yapıştırdığı metindeki ve yüklemek istediği belgelerdeki kişisel verileri,
+> tarayıcıdan çıkmadan önce tespit edip maskelemektir. Tüm tespit ve maskeleme işlemi kullanıcının
 > cihazında gerçekleşir; hiçbir veri hiçbir sunucuya gönderilmez.
 
 ---
@@ -65,6 +65,7 @@ eşleşir.
 - [ ] Kimlik doğrulama bilgisi — şifre alanlarına hiç dokunulmuyor
 - [ ] Konum, web geçmişi, kullanıcı etkinliği — işlenmiyor
 - [ ] Web sitesi içeriği — sayfa içeriği okunmuyor, yalnızca yazılan metin
+      ve kullanıcının belge sayfasına bıraktığı dosya
 
 Beyanın yanlış anlaşılmaması için mağaza açıklamasındaki gizlilik paragrafı
 (aşağıda) bu verinin cihazdan çıkmadığını açıkça söylüyor. Son karar,
@@ -101,6 +102,10 @@ Mağaza listesinin açıklama alanına eklenmek üzere:
 > gönderilmez, hiçbir analitik kullanılmaz. Eklenti açık kaynaktır ve kodu
 > denetlenebilir.
 >
+> **Belgeler:** Word, PDF ya da metin dosyanızı eklentinin belge sayfasına
+> bırakın, maskeli kopyayı indirip istediğiniz yapay zekaya yükleyin. Gelen
+> cevabı aynı sayfada gerçek değerlere çevirin.
+>
 > **Sınırları:** Tespit kural ve sözlük tabanlıdır; her kişisel veriyi
 > yakalamayı garanti etmez ve gönderim öncesi panelde çıkan listeyi gözden
 > geçirmeniz beklenir. Maskeleme, GDPR anlamında takma adlaştırmadır,
@@ -110,6 +115,11 @@ Mağaza listesinin açıklama alanına eklenmek üzere:
 ---
 
 ## Kaynak kod ve denetlenebilirlik
+
+Pakette sıkıştırılmış (minified) iki dosya var: `vendor/pdfjs/`. İncelemede
+sorulursa: Mozilla pdf.js 5.4.624'ün npm'deki `pdfjs-dist` paketinden
+değiştirilmeden alınan `legacy/build` dosyaları (Apache-2.0). Yalnızca belge
+sayfasında PDF metnini okumak için kullanılıyor, uzaktan kod yüklemiyor.
 
 Chrome Web Store incelemesinde "neden bu kadar geniş site erişimi" sorusu
 gelirse verilecek cevap:

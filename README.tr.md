@@ -11,8 +11,12 @@ yok**, hiçbir şey sunucuya gitmez.
 Gönder'e bastığında gönderim durur, ne yakalandığını ve yapay zekaya tam olarak
 hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
 
-**[Son sürümü indir](https://github.com/mecrugu/ortu-chrome/releases/latest)** · Belgeler için: **[Örtü Belge](belge/README.md)**,
-Word ve PDF dosyalarını Claude masaüstü görmeden önce bilgisayarında maskeler.
+**[Son sürümü indir](https://github.com/mecrugu/ortu-chrome/releases/latest)**
+
+**Belgeler de:** eklentideki **Belge maskele** sayfasına Word, PDF ya da metin dosyanı
+bırak, maskeli kopyayı indir, istediğin yapay zekaya yükle. Cevabı aynı sayfada
+gerçek isimlere çevir. Claude masaüstü kullanıyorsan [Örtü Belge](belge/README.md)
+aynı işi sohbetten ayrılmadan yapar.
 
 - **Üç dil** — arayüz ve tespit Türkçe, İngilizce, İspanyolca. Çalışma anında
   değişir, tarayıcı diline bağlı değil.
@@ -24,10 +28,10 @@ Word ve PDF dosyalarını Claude masaüstü görmeden önce bilgisayarında mask
   silinir.
 - **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 31 kural.
   Varsayılan olarak kapalı.
-- **256 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+- **261 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v0.7.2. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v0.8.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -133,7 +137,7 @@ Kaynaktan:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # dört takımda 201 test, bağımlılık yok
+npm test          # dört takımda 206 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -143,7 +147,7 @@ yükle** → bu klasörü seç. Build adımı yok; `engine/` ve `icons/` depoda 
 kodlanır).
 
 Chrome Web Store paketi için `npm run package`: yalnızca eklentinin çalışması
-için gereken dosyaları alan `ortu-<sürüm>.zip` üretir — 22 dosya, ~87 KB.
+için gereken dosyaları alan `ortu-<sürüm>.zip` üretir — 33 dosya, ~580 KB (çoğu PDF okuyucu).
 Testler, araçlar, changelog'lar ve `docs/` dışarıda kalır.
 
 ## Ayarlar
@@ -221,9 +225,12 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
 
 ## Gizlilik
 
-- Bütün analiz content script içinde, yerelde çalışır. **Ağ isteği yok** — bir
-  test kaynak dosyalarda `fetch`/`XMLHttpRequest`/`WebSocket`/`EventSource`/
-  `sendBeacon` olmadığını denetliyor.
+- Bütün analiz yerelde çalışır. **Ağ isteği yok** — bir test Örtü'nün kendi
+  dosyalarında `fetch`/`XMLHttpRequest`/`WebSocket`/`EventSource`/`sendBeacon`
+  olmadığını denetliyor. Eklentinin sayfalarında dışarı bağlantı ayrıca
+  `connect-src 'none'` ile kapalı; bunu Chrome uygular.
+- Tek üçüncü taraf kod, PDF okumak için `vendor/pdfjs/` (Mozilla pdf.js 5.4.624,
+  Apache-2.0, değiştirilmeden). Yalnızca belge sayfasında yükleniyor.
 - Token → gerçek değer haritası `chrome.storage.session` içinde tutulur:
   **yalnızca bellekte**, diske yazılmaz, tarayıcı kapanınca silinir, popup'tan
   temizlenebilir.
@@ -282,7 +289,10 @@ Politikanın tamamı, üç dilde: <https://mecrugu.github.io/ortu-chrome/>
 - **Sürükle bırak yakalanmıyor.** Yalnızca `paste` denetlenir, `drop` denetlenmez.
 - **Yalnızca üst çerçeve.** `all_frames: false`, iframe içindeki editörler kapsam
   dışı.
-- **Dosya yükleme kapsam dışı.** Siteye dosya olarak eklenen belge denetlenmez.
+- **Sohbete eklediğin dosya durdurulmaz.** Örtü siteye doğrudan yüklenen belgeye
+  karışmaz. Önce belge sayfasında maskele, sonra maskeli kopyayı yükle.
+- **Belge sayfası biçimi korumaz.** Metni alır, sade bir Word dosyası yazar.
+  Taranmış PDF'i ve belgedeki resimleri okuyamaz.
 - **Gerçek editör testi var, gerçek site testi yok.** `tools/editor-test.js`
   gerçek ProseMirror, Lexical ve Quill kurup eklentiyi içlerinde çalıştırıyor ve
   editörün DOM'unu değil **iç modelini** ölçüyor. Ama bunlar sitelerin kendisi
@@ -306,6 +316,11 @@ src/content.js           Gönderim koruması, yapıştırma koruması, yazarken 
 src/background.js        Service worker: token haritası, menü, kısayol, denetim kaydı
 src/popup.html/.js       Ayarlar ve "Dene" alanı
 src/welcome.html/.js     İlk açılış tanıtımı
+src/belge.html/.js       Belge maskeleme ve cevabı geri çevirme sayfası
+src/belge-ekran.js       Belge onay ekranı (Örtü Belge ile ortak)
+engine/belge-*.js        Belge okuma, belge boyunca maskeleme, Word yazma (ortak)
+vendor/pdfjs/            PDF okuyucu (Mozilla pdf.js)
+belge/                   Örtü Belge: Claude masaüstü bağlayıcısı
 tools/make-icons.js      Bağımlılıksız PNG ikon üretici
 tools/package.js         Chrome Web Store zip üretici
 ```
@@ -323,7 +338,7 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # dört takımda 201 test, bağımlılık yok
+npm test              # dört takımda 206 test, bağımlılık yok
 npm i -D jsdom
 npm run test:dom      # 55 DOM testi
 ```
@@ -356,7 +371,8 @@ giden metinde, önizlemede, sayfanın okuyabildiği DOM'da, kalıcı depoda ve
 konsolda bulunmadığı doğrulanıyor.
 
 **Tarayıcı koşum takımları** (Playwright gerektirir) — `tools/modes-test.js` her
-modu ve her kararı üç editörde klavyeyle sürer; `tools/editor-test.js`
+modu ve her kararı üç editörde klavyeyle sürer; `tools/document-test.js` belge
+sayfasını baştan sona üç dilde kullanır; `tools/editor-test.js`
 eklentiyi gerçek ProseMirror, Lexical ve Quill editörlerinin içinde çalıştırır;
 `tools/welcome-test.js` ilk açılış akışını gezer ve yeniden kurulumda tekrar
 açılmadığını denetler.

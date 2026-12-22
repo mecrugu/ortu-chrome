@@ -121,7 +121,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     }
 
     if (msg.type === 'ortu:get-map') {
-        getMap(msg.host).then(entries => respond({ entries }));
+        // Belge jetonları yalnızca çözme anında ekleniyor; numaralandırma için
+        // istenen haritada işleri yok.
+        getMap(msg.host, msg.belge).then(entries => respond({ entries }));
         return true;
     }
 
@@ -195,10 +197,12 @@ async function storeMap(host, entries) {
     await chrome.storage.session.set({ [key]: trimmed });
 }
 
-async function getMap(host) {
+async function getMap(host, belge) {
     const key = mapKey(host);
-    const store = await chrome.storage.session.get(key);
-    return store[key] || [];
+    const store = await chrome.storage.session.get([key, 'belgeHarita']);
+    const site = store[key] || [];
+    // Belge sayfasında maskelenen bir dosyanın cevabı herhangi bir sitede gelebilir.
+    return belge ? site.concat(store.belgeHarita || []) : site;
 }
 
 // ─── Sayaç ───────────────────────────────────────────────────────────────────

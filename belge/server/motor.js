@@ -10,6 +10,7 @@ const kok = [path.join(__dirname, '..'), path.join(__dirname, '..', '..')]
 if (!kok) throw new Error('engine not found');
 
 for (const f of ['engine/dictionaries.js', 'engine/patterns.js', 'engine/tokenize.js',
-                 'engine/detect.js', 'src/policy.js', 'src/i18n.js']) {
+                 'engine/detect.js', 'src/policy.js', 'src/i18n.js', 'src/belge-ekran.js',
+                 'engine/belge-zip.js', 'engine/belge-oku.js', 'engine/belge-maske.js', 'engine/belge-yaz.js']) {
     Object.assign(globalThis, require(path.join(kok, f)));
 }

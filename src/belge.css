@@ -1,0 +1,113 @@
+/* Belge onay ekranı: eklentinin belge sayfası ile Örtü Belge'nin yerel sayfası
+   ortak kullanıyor. Palet popup ve tanıtım sayfasıyla aynı. */
+:root {
+  --paper: #FAF8F4; --card: #FFFFFF; --well: #F1EDE5;
+  --line: #E3DCCF; --edge: #8A8778;
+  --ink: #15161B; --fg2: #44474F; --mut: #6B685E;
+  --jade: #2F6B55; --jade-bg: #E3F0EA;
+  --ochre: #82540F; --ochre-bg: #F6EBD9;
+  --clay: #A2402E; --clay-bg: #F8E9E5;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --voice: ui-serif, "New York", Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+[hidden] { display: none !important }
+body { background: var(--paper); color: var(--ink); font: 14px/1.55 var(--ui); min-height: 100vh; display: flex; flex-direction: column }
+button, input { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
+header { display: flex; align-items: baseline; gap: 12px; padding: 18px 28px 14px }
+h1 { font-family: var(--voice); font-size: 26px; font-weight: 500; line-height: 1.1 }
+header .ne { color: var(--mut) }
+header .ad { margin-left: auto; font-family: var(--mono); font-size: 12.5px; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50vw }
+
+.btn { padding: 9px 16px; border-radius: 9px; border: 1px solid var(--edge); background: var(--card); min-height: 40px }
+.btn:hover { background: var(--well) }
+.btn.ana { background: var(--jade); border-color: var(--jade); color: #fff; font-weight: 600 }
+.btn.ana:hover { background: #275A47 }
+.btn:disabled { opacity: .5; cursor: default }
+
+/* 1. belge seçme */
+#sec { flex: 1; display: grid; place-items: center; padding: 0 28px 48px }
+.birak { width: min(620px, 100%); text-align: center; background: var(--card); border: 1.5px dashed var(--edge); border-radius: 16px; padding: 56px 32px }
+.birak.uzerinde { border-color: var(--jade); background: var(--jade-bg) }
+.birak h2 { font-family: var(--voice); font-weight: 500; font-size: 24px; margin-bottom: 18px }
+.birak p { color: var(--mut); max-width: 44ch; margin: 20px auto 0 }
+.hata { color: var(--clay); background: var(--clay-bg); border-radius: 9px; padding: 10px 14px; margin-top: 20px; text-align: left }
+
+/* 2. onay */
+#onay { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; padding: 0 28px 24px; align-items: start }
+.kagit { background: var(--card); border: 1px solid var(--line); border-radius: 12px }
+.gorunum { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--card); border-radius: 12px 12px 0 0; z-index: 1 }
+.gorunum button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--well); color: var(--fg2); font-size: 13px }
+.gorunum button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+.gorunum span { margin-left: auto; font-size: 12.5px; color: var(--mut); text-align: right }
+#metin { padding: 26px 32px 40px; font-size: 14.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere }
+.m { border-radius: 5px; padding: 1px 5px; font-family: var(--mono); font-size: .86em; background: var(--jade-bg); color: var(--jade); -webkit-box-decoration-break: clone; box-decoration-break: clone }
+.m.agir { background: var(--ochre-bg); color: var(--ochre) }
+.m.acik { background: var(--clay-bg); color: var(--clay); font-family: inherit; font-size: 1em; text-decoration: underline; text-underline-offset: 3px }
+.gercek .m:not(.acik) { font-family: inherit; font-size: 1em }
+.m.parla { box-shadow: 0 0 0 2px currentColor }
+
+aside { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 168px) }
+aside h2 { font-size: 15px; font-weight: 600 }
+aside .alt { color: var(--mut); font-size: 13px }
+#liste { list-style: none; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; min-height: 80px }
+#liste li + li { border-top: 1px solid var(--line) }
+#liste label { display: flex; gap: 11px; padding: 10px 13px; cursor: pointer; align-items: flex-start }
+#liste label:hover { background: var(--well) }
+#liste input { appearance: none; flex: none; width: 18px; height: 18px; margin-top: 2px; border: 1.5px solid var(--edge); border-radius: 5px; background: var(--card); cursor: pointer; display: grid; place-items: center }
+#liste input:checked { background: var(--jade); border-color: var(--jade) }
+#liste input:checked::after { content: ''; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) }
+#liste b { font-weight: 500; overflow-wrap: anywhere; display: block }
+#liste small { font-size: 12px; color: var(--mut); display: block; overflow-wrap: anywhere }
+#liste .acik b, #liste .acik small { color: var(--clay) }
+.bos { padding: 14px; color: var(--mut) }
+.ekle { display: flex; gap: 8px }
+.ekle input { flex: 1; min-width: 0; padding: 8px 11px; border: 1px solid var(--edge); border-radius: 9px; background: var(--card) }
+.uyari { background: var(--ochre-bg); color: var(--ochre); border-radius: 9px; padding: 9px 12px; font-size: 13px }
+
+footer { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 12px }
+footer p { flex: 1; color: var(--fg2); font-size: 13px }
+footer p.acik { color: var(--clay); font-weight: 600 }
+
+#cubuk { position: absolute; z-index: 5; background: var(--ink); color: var(--paper); border-radius: 10px; padding: 6px; display: flex; gap: 4px; align-items: center; font-size: 13px; box-shadow: 0 6px 20px rgba(21, 22, 27, .25) }
+#cubuk span { padding: 0 8px; color: #B9B6AC }
+#cubuk button { background: #2A2C34; border: 0; border-radius: 7px; padding: 6px 10px }
+#cubuk button:hover { background: #3A3D47 }
+
+/* 3. bitti */
+#bitti { flex: 1; display: grid; place-items: center; padding: 0 28px 80px; text-align: center }
+#bitti h2 { font-family: var(--voice); font-weight: 500; font-size: 28px; margin-bottom: 8px }
+#bitti p { color: var(--mut) }
+
+@media (max-width: 900px) {
+  #onay { grid-template-columns: 1fr }
+  aside { position: static; max-height: none; order: -1 }
+  #liste { max-height: 260px }
+  #metin { padding: 20px }
+  footer { flex-wrap: wrap } footer p { flex-basis: 100% }
+}
+
+/* Eklentinin belge sayfası: sekmeler ve cevabı geri çevirme */
+header nav { display: flex; gap: 6px; margin-left: 10px }
+header nav button { padding: 7px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--well); color: var(--fg2); font-size: 13.5px }
+header nav button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+#maskele { flex: 1; display: flex; flex-direction: column }
+footer p.tamam, #sonucNot.tamam { color: var(--jade); font-weight: 600 }
+#cevir { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 6px 28px 28px }
+#cevir section { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+#cevir label, #cevir h2 { font-size: 15px; font-weight: 600 }
+#cevap, #sonuc { flex: 1; min-height: 320px; padding: 18px 20px; border-radius: 12px; font: inherit; font-size: 14.5px; line-height: 1.7; overflow-wrap: anywhere }
+#cevap { border: 1px solid var(--edge); background: var(--card); resize: none }
+#sonuc { border: 1px solid var(--line); background: var(--card); white-space: pre-wrap; overflow: auto }
+#sonuc .m { font-family: inherit; font-size: 1em }
+#sonucNot { min-height: 1.55em; color: var(--mut); font-size: 13px }
+#sonucNot.acik { color: var(--clay) }
+.dugmeler { display: flex; gap: 10px; justify-content: flex-end }
+@media (max-width: 900px) {
+  header { flex-wrap: wrap }
+  #cevir { grid-template-columns: 1fr }
+  #cevap, #sonuc { min-height: 200px }
+}

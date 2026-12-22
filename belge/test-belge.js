@@ -11,8 +11,8 @@ const path = require('path');
 const http = require('http');
 
 const { belgeOku } = require('./server/oku.js');
-const { Oturum, belgeBul } = require('./server/maske.js');
-const { dosyaYaz, dosyaAdi } = require('./server/yaz.js');
+const { dosyaYaz } = require('./server/yaz.js');
+const Oturum = OrtuBelgeOturum, belgeBul = ortuBelgeBul, dosyaAdi = ortuDosyaAdi;
 const { parcala } = require('./server/bagla.js');
 
 const orn = (f) => fs.readFileSync(path.join(__dirname, 'ornekler', f));
@@ -52,9 +52,8 @@ test('docx: üst bilgi, alt bilgi, tablo, başlık ve madde işareti okunuyor', 
 });
 
 test('docx: silinmiş metin ve alan kodları alınmıyor, metin kutusu ve yorum alınıyor', async () => {
-    const { zipYaz } = require('./server/zip.js');
     const W = (ic) => `<w:document xmlns:w="w" xmlns:mc="mc"><w:body>${ic}</w:body></w:document>`;
-    const buf = zipYaz([
+    const buf = await ortuZipYaz([
         ['word/document.xml', W('<w:p><w:r><w:t>A&amp;B </w:t></w:r><w:del><w:r><w:delText>ESKİ</w:delText></w:r></w:del>' +
             '<w:r><w:instrText>HYPERLINK gizli</w:instrText></w:r><w:r><mc:AlternateContent><mc:Choice><w:txbxContent><w:p><w:r><w:t>kutu</w:t></w:r></w:p></w:txbxContent></mc:Choice>' +
             '<mc:Fallback><w:p><w:r><w:t>YEDEK</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent></w:r><w:r><w:t>son</w:t></w:r></w:p>')],
@@ -172,8 +171,8 @@ test('uzun belge jeton ortasından bölünmüyor', () => {
 test('yazma: Word çıktısı geri okunabiliyor, üzerine yazılmıyor, ad temizleniyor', async () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ortu-'));
     const md = '# Başlık & <deneme>\n\nİlk **kalın** ve *eğik* söz.\n\n- bir\n- iki\n\n1.2. Madde metni\n\n| Ad | No |\n|---|---|\n| Ada | 5 |\n\nson_alt_çizgi 2 * 3';
-    const y1 = dosyaYaz(d, '../../kaçak/ad: "x"', 'docx', md);
-    const y2 = dosyaYaz(d, '../../kaçak/ad: "x"', 'docx', md);
+    const y1 = await dosyaYaz(d, '../../kaçak/ad: "x"', 'docx', md);
+    const y2 = await dosyaYaz(d, '../../kaçak/ad: "x"', 'docx', md);
     assert.equal(path.dirname(y1), d);
     assert.notEqual(y1, y2);
     const { metin } = await belgeOku('a.docx', fs.readFileSync(y1));
@@ -187,8 +186,10 @@ test('yazma: Word çıktısı geri okunabiliyor, üzerine yazılmıyor, ad temiz
 test('sunucu dışarıya bağlanan hiçbir çağrı içermiyor', () => {
     for (const f of fs.readdirSync(path.join(__dirname, 'server'))) {
         const s = fs.readFileSync(path.join(__dirname, 'server', f), 'utf8');
-        if (f.endsWith('.js')) assert.ok(!/\bfetch\s*\(|https?\.(?:request|get)\s*\(|require\('(?:https|net|tls|dgram|dns|http2)'\)|WebSocket|XMLHttpRequest/.test(s), f);
-        else assert.ok(!/(?:src|href)\s*=|@import|url\(|innerHTML|localStorage|https?:\/\//.test(s), f);
+        // Sayfa betiği yalnızca kendi yerel sunucusuna, göreli yollarla konuşur.
+        if (f === 'onay-sayfa.js') assert.ok(!/https?:|\/\/[a-z]|innerHTML|localStorage/.test(s.replace(/^\s*\/\/.*$/gm, '')), f);
+        else if (f.endsWith('.js')) assert.ok(!/\bfetch\s*\(|https?\.(?:request|get)\s*\(|require\('(?:https|net|tls|dgram|dns|http2)'\)|WebSocket|XMLHttpRequest/.test(s), f);
+        else assert.ok(!/(?:src|href)\s*=\s*"(?!belge\.css|belge-ekran\.js|onay-sayfa\.js)|<style|<script>|https?:\/\//.test(s), f);
     }
 });
 
@@ -211,15 +212,14 @@ test('giriş dosyası nasıl yüklenirse yüklensin sunucu başlıyor', async ()
     }
 });
 
-test('paket tek başına yetiyor: PDF, yanında hiçbir kütüphane yokken de okunuyor', () => {
+test('paket tek başına yetiyor: PDF, yanında hiçbir kütüphane yokken de okunuyor', async () => {
     const { execFileSync } = require('child_process');
-    const { zipOku } = require('./server/zip.js');
     execFileSync(process.execPath, [path.join(__dirname, 'paketle.js')]);
     const surum = require('./manifest.json').version;
-    const z = zipOku(fs.readFileSync(path.join(__dirname, '..', `ortu-belge-${surum}.mcpb`)));
+    const z = ortuZipOku(fs.readFileSync(path.join(__dirname, '..', `ortu-belge-${surum}.mcpb`)));
     // Geçici klasör: üst klasörlerde node_modules yok.
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ortu-paket-'));
-    for (const ad of z.adlar) { fs.mkdirSync(path.dirname(path.join(d, ad)), { recursive: true }); fs.writeFileSync(path.join(d, ad), z.oku(ad)); }
+    for (const ad of z.adlar) { fs.mkdirSync(path.dirname(path.join(d, ad)), { recursive: true }); fs.writeFileSync(path.join(d, ad), await z.oku(ad)); }
     // İkinci tur: Electron yardımcı süreci gibi görünen ortam.
     for (const on of ['', "Object.defineProperty(process,'versions',{value:{...process.versions,electron:'45.7.0'}});process.type='utility';"]) {
         const c = execFileSync(process.execPath, ['-e', `${on}require(${JSON.stringify(path.join(d, 'server', 'oku.js'))}).belgeOku('a.pdf',require('fs').readFileSync(${JSON.stringify(path.join(__dirname, 'ornekler', 'arrendamiento.pdf'))})).then(b=>console.log(b.metin),e=>console.log('HATA',e.message))`],

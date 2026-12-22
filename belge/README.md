@@ -2,16 +2,20 @@
 
 [English below](#english)
 
+> ChatGPT, Gemini ya da başka bir yapay zeka mı kullanıyorsun? Örtü'nün Chrome
+> eklentisindeki **Belge maskele** sayfası aynı işi hepsi için yapar. Bu bağlayıcı,
+> Claude masaüstünde sohbetten ayrılmadan çalışmak isteyenler için.
+
 Claude masaüstü uygulaması için yerel bir bağlayıcı. Word, PDF ve metin
 dosyalarını **bilgisayarında** maskeler; Claude yalnızca senin onayladığın
 maskeli metni görür. Tarayıcı eklentisiyle aynı tespit motorunu kullanır.
 
-> **Durum:** 0.1.1, deneme sürümü. Mac'te Claude masaüstüyle denendi. Windows'ta
+> **Durum:** 0.1.2, deneme sürümü. Mac'te Claude masaüstüyle denendi. Windows'ta
 > da kurulabilir ama henüz orada denenmedi.
 
 ## Kurulum
 
-1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-belge-0.1.1.mcpb` dosyasını indir.
+1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-belge-0.1.2.mcpb` dosyasını indir.
 2. Dosyaya çift tıkla, Claude açılınca **Install** de.
 3. Claude'u kapatıp yeniden aç ve yeni bir sohbet başlat.
 
@@ -50,24 +54,29 @@ seçmezsen İndirilenler kullanılır.
 ```
 cd belge && npm i
 npm test          # resmi MCP istemcisiyle uçtan uca testler dahil
-npm run paket     # ../ortu-belge-0.1.1.mcpb
+npm run paket     # ../ortu-belge-0.1.2.mcpb
 ```
 
-Çalışma anındaki tek bağımlılık PDF okumak için `pdfjs-dist` (Apache-2.0).
-docx okuyup yazan kod ve MCP sunucusu bu klasörde.
+Çalışma anında npm bağımlılığı yok. PDF okuyucu `../vendor/pdfjs/` (Mozilla
+pdf.js, Apache-2.0). Belge okuma, maskeleme ve onay ekranı Chrome eklentisiyle
+ortak: `../engine/belge-*.js`, `../src/belge-ekran.js`.
 
 ---
 
 ## English
 
+> Using ChatGPT, Gemini or another AI? The **Mask a document** page in the Örtü
+> Chrome extension does the same for all of them. This connector is for people who
+> want to stay inside the Claude desktop app.
+
 A local connector for the Claude desktop app. It masks Word, PDF and text files
 **on your computer**; Claude only sees the masked text you approve. It uses the
 same detection engine as the browser extension.
 
-> **Status:** 0.1.1, trial version. Tested on a Mac with the Claude desktop app. It
+> **Status:** 0.1.2, trial version. Tested on a Mac with the Claude desktop app. It
 > can be installed on Windows but has not been tested there yet.
 
-**Install:** download `ortu-belge-0.1.1.mcpb` from the
+**Install:** download `ortu-belge-0.1.2.mcpb` from the
 [latest release](https://github.com/mecrugu/ortu-chrome/releases/latest), double-click it and choose **Install** in Claude. Then quit
 and reopen Claude and start a new chat. You can pick the folder where finished
 documents are saved.

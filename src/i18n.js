@@ -146,6 +146,7 @@ tr: {
     'popup.nothingCaught': 'Bu ayarlarla hiçbir şey yakalanmadı',
     'popup.widerWould': 'Tümü kapsamı şunları da maskelerdi: ',
     'popup.totalMasked': ' veri maskelendi', 'popup.clearMaps': 'Token haritasını sil',
+    'popup.belge': 'Belge maskele', 'popup.belgeHint': 'Word ya da PDF’i yapay zekaya yüklemeden önce',
     'popup.auditNote': 'Bu kayıt metin veya kişisel veri değeri içermez; yalnızca tür, sayı ve madde numarası taşır.',
 
     // ── Uyum katmanı ────────────────────────────────────────────────────
@@ -350,6 +351,7 @@ en: {
     'popup.nothingCaught': 'Nothing was caught with these settings',
     'popup.widerWould': 'The Everything scope would also mask: ',
     'popup.totalMasked': ' items masked', 'popup.clearMaps': 'Delete the token map',
+    'popup.belge': 'Mask a document', 'popup.belgeHint': 'Before you upload a Word file or PDF to an AI',
     'popup.auditNote': 'This log holds no text and no personal data values; only types, counts and article numbers.',
 
     // ── Uyum katmanı ────────────────────────────────────────────────────
@@ -554,6 +556,7 @@ es: {
     'popup.nothingCaught': 'No se ha detectado nada con estos ajustes',
     'popup.widerWould': 'El alcance Todo también enmascararía: ',
     'popup.totalMasked': ' datos enmascarados', 'popup.clearMaps': 'Borrar el mapa de tokens',
+    'popup.belge': 'Enmascarar un documento', 'popup.belgeHint': 'Antes de subir un Word o PDF a una IA',
     'popup.auditNote': 'Este registro no contiene texto ni valores de datos personales; solo tipos, recuentos y números de artículo.',
 
     // ── Uyum katmanı ────────────────────────────────────────────────────

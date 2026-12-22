@@ -1,7 +1,12 @@
 # Değişiklik günlüğü
 
-Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
 `CHANGELOG-0.6.0.md`, `CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 0.8.0 — belgeler
+
+Popup'tan açılan belge sayfası: Word, PDF ve metin dosyasını maskeler, cevabı
+gerçek isimlere çevirir. Ayrıntı: `CHANGELOG-0.8.0.md`.
 
 ## 0.7.2 — kaçan adlar ve telefonlar
 

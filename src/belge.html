@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Örtü</title>
+<link rel="icon" href="../icons/icon32.png">
+<link rel="stylesheet" href="belge.css">
+</head>
+<body>
+<header>
+  <h1>Örtü</h1>
+  <nav>
+    <button id="tMaske" aria-pressed="true" data-t="tMaske"></button>
+    <button id="tCevap" aria-pressed="false" data-t="tCevap"></button>
+  </nav>
+  <span class="ad" id="ad"></span>
+</header>
+
+<div id="maskele">
+  <main id="sec">
+    <div class="birak" id="birak">
+      <h2 data-t="birak"></h2>
+      <button class="btn ana" id="secDugme" data-t="sec"></button>
+      <input type="file" id="dosya" accept=".docx,.pdf,.txt,.md,.csv" hidden>
+      <p data-t="secNot"></p>
+      <div class="hata" id="hata" role="alert" hidden></div>
+    </div>
+  </main>
+
+  <main id="onay" hidden>
+    <section class="kagit">
+      <div class="gorunum">
+        <button id="gMaske" aria-pressed="true" data-t="gMaske"></button>
+        <button id="gGercek" aria-pressed="false" data-t="gGercek"></button>
+        <span data-t="ipucu"></span>
+      </div>
+      <div id="metin"></div>
+    </section>
+    <aside>
+      <div><h2 id="sayi"></h2><p class="alt" data-t="listeNot"></p></div>
+      <ul id="liste"></ul>
+      <form class="ekle" id="ekle"><input id="ekleDeger" autocomplete="off" spellcheck="false"><button class="btn" data-t="maskele"></button></form>
+      <div id="uyarilar"></div>
+    </aside>
+  </main>
+  <footer id="alt" hidden>
+    <p id="durum" role="status"></p>
+    <button class="btn" id="baska" data-t="baska"></button>
+    <button class="btn" id="kopya" data-t="kopya"></button>
+    <button class="btn ana" id="indir" data-t="indir"></button>
+  </footer>
+</div>
+
+<main id="cevir" hidden>
+  <section>
+    <label for="cevap" data-t="cevapBas"></label>
+    <textarea id="cevap" spellcheck="false"></textarea>
+  </section>
+  <section>
+    <h2 data-t="sonucBas"></h2>
+    <div id="sonuc"></div>
+    <p id="sonucNot" role="status"></p>
+    <div class="dugmeler">
+      <button class="btn" id="sKopya" data-t="sKopya" disabled></button>
+      <button class="btn ana" id="sIndir" data-t="sIndir" disabled></button>
+    </div>
+  </section>
+</main>
+
+<div id="cubuk" hidden></div>
+
+<script src="../engine/dictionaries.js"></script>
+<script src="../engine/patterns.js"></script>
+<script src="../engine/detect.js"></script>
+<script src="../engine/tokenize.js"></script>
+<script src="i18n.js"></script>
+<script src="policy.js"></script>
+<script src="../engine/belge-zip.js"></script>
+<script src="../engine/belge-oku.js"></script>
+<script src="../engine/belge-maske.js"></script>
+<script src="../engine/belge-yaz.js"></script>
+<script src="belge-ekran.js"></script>
+<script src="belge.js"></script>
+</body>
+</html>

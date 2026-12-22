@@ -11,9 +11,12 @@ requests**, nothing goes to any server.
 When you hit send, the send stops and you see what was found and exactly what
 text will reach the AI. You can untick any item individually.
 
-**[Download the latest release](https://github.com/mecrugu/ortu-chrome/releases/latest)** · For documents:
-**[Örtü Belge](belge/README.md#english)** masks Word and PDF files on your computer
-before the Claude desktop app sees them.
+**[Download the latest release](https://github.com/mecrugu/ortu-chrome/releases/latest)**
+
+**Documents too:** drop a Word, PDF or text file on the extension's **Mask a document**
+page, download the masked copy and upload it to any AI. Turn the answer back into
+the real names on the same page. If you use the Claude desktop app,
+[Örtü Belge](belge/README.md#english) does the same without leaving the chat.
 
 - **Three languages** — interface and detection in Turkish, English and Spanish.
   Switchable at runtime, not tied to the browser locale.
@@ -25,10 +28,10 @@ before the Claude desktop app sees them.
   browser closes.
 - **Optional compliance scanning** — 31 rules for the GDPR and the EU AI Act.
   Off by default.
-- **256 automated tests** — unit, DOM, invariant and fuzz suites, plus
+- **261 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v0.7.2. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v0.8.0. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -135,7 +138,7 @@ From source:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # 201 tests across four suites, no dependencies
+npm test          # 206 tests across four suites, no dependencies
 ```
 
 In Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked**
@@ -146,7 +149,7 @@ To regenerate the icons: `npm run icons` (no dependencies; the PNGs are encoded
 by hand).
 
 To build a Chrome Web Store package: `npm run package` produces
-`ortu-<version>.zip` with only the files the extension needs — 22 files, ~87 KB.
+`ortu-<version>.zip` with only the files the extension needs — 33 files, ~580 KB (mostly the PDF reader).
 Tests, tooling, changelogs and `docs/` stay out.
 
 ## Settings
@@ -225,9 +228,12 @@ permission back.
 
 ## Privacy
 
-- All analysis runs locally inside the content script. **No network requests** —
-  a test checks that the source files contain no `fetch`, `XMLHttpRequest`,
-  `WebSocket`, `EventSource` or `sendBeacon` call.
+- All analysis runs locally. **No network requests** — a test checks that Örtü's
+  own files contain no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or
+  `sendBeacon` call. Outgoing connections from the extension's pages are also
+  blocked with `connect-src 'none'`, which Chrome enforces.
+- The only third-party code is `vendor/pdfjs/`, for reading PDFs (Mozilla pdf.js
+  5.4.624, Apache-2.0, unmodified). It loads on the document page only.
 - The token-to-value map lives in `chrome.storage.session`: **memory only**,
   never written to disk, cleared when the browser closes, and clearable from the
   popup.
@@ -287,8 +293,11 @@ Full policy, in three languages: <https://mecrugu.github.io/ortu-chrome/>
 - **Drag and drop is not caught.** Only `paste` is checked, not `drop`.
 - **Top frame only.** `all_frames: false`, so editors inside iframes are out of
   scope.
-- **File uploads are out of scope.** A document attached to the site as a file is
-  not checked.
+- **Files you attach to a chat are not stopped.** Örtü does not touch a document
+  uploaded directly to a site. Mask it on the document page first, then upload the
+  masked copy.
+- **The document page does not keep formatting.** It takes the text and writes a
+  plain Word file. It cannot read scanned PDFs or images inside documents.
 - **There are real-editor tests, not real-site tests.** `tools/editor-test.js`
   stands up real ProseMirror, Lexical and Quill instances, runs the extension inside
   them, and measures the editor's **internal model** rather than its DOM. But
@@ -312,6 +321,11 @@ src/content.js           Send protection, paste protection, typing badge
 src/background.js        Service worker: token map, menus, shortcuts, audit log
 src/popup.html/.js       Settings and the "Try it" box
 src/welcome.html/.js     First-run walkthrough
+src/belge.html/.js       Page for masking documents and restoring answers
+src/belge-ekran.js       Document approval screen (shared with Örtü Belge)
+engine/belge-*.js        Document reading, document-wide masking, Word output (shared)
+vendor/pdfjs/            PDF reader (Mozilla pdf.js)
+belge/                   Örtü Belge: the Claude desktop connector
 tools/make-icons.js      Dependency-free PNG icon generator
 tools/package.js         Chrome Web Store zip builder
 ```
@@ -330,7 +344,7 @@ there is no build step. To grow the engine you add entries to the sets in
 ## Tests
 
 ```
-npm test              # 201 tests across four suites, no dependencies
+npm test              # 206 tests across four suites, no dependencies
 npm i -D jsdom
 npm run test:dom      # 55 DOM tests
 ```
@@ -365,6 +379,7 @@ storage and the console.
 
 **Browser harnesses** (need Playwright) — `tools/modes-test.js` drives every
 mode and every decision by keyboard inside the three editors;
+`tools/document-test.js` uses the document page end to end in three languages;
 `tools/editor-test.js` runs the
 extension inside real ProseMirror, Lexical and Quill editors; `tools/welcome-test.js`
 walks the first-run flow and checks it does not reopen on reinstall.

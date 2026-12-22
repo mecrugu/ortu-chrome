@@ -667,7 +667,7 @@
         const sel = String(window.getSelection());
         if (!sel.trim()) return ORTU_UI.toast(T('toast.selectTextFirst'));
         if (!ortuHasTokens(sel)) return ORTU_UI.toast(T('toast.noTokens'));
-        mesaj({ type: 'ortu:get-map', host }, (res) => {
+        mesaj({ type: 'ortu:get-map', host, belge: true }, (res) => {
             // Service worker'a ulaşılamazsa sayfadaki kopya yeterli.
             const map = res && Array.isArray(res.entries) ? new Map(res.entries) : harita;
             const decoded = ortuDecode(sel, map);

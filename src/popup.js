@@ -75,6 +75,11 @@ async function init() {
         }
     });
 
+    $('belge').onclick = () => {
+        chrome.tabs.create({ url: chrome.runtime.getURL('src/belge.html') });
+        window.close();
+    };
+
     $('clearMaps').onclick = () => {
         chrome.runtime.sendMessage({ type: 'ortu:clear-maps' }, () => {
             $('clearMaps').textContent = T('popup.deleted');

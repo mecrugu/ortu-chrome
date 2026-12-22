@@ -127,7 +127,7 @@ async function belgeAc({ document: istenen, part } = {}, ac) {
     }
 }
 
-function belgeYaz({ file_name: ad, content, format = 'docx' } = {}) {
+async function belgeYaz({ file_name: ad, content, format = 'docx' } = {}) {
     if (typeof ad !== 'string' || typeof content !== 'string' || !content.trim()) return cevap('file_name and content are required.', true);
     if (!['docx', 'md', 'txt'].includes(format)) return cevap('format must be docx, md or txt.', true);
     const govde = oturum.coz(content), isim = oturum.coz(ad);
@@ -139,7 +139,7 @@ function belgeYaz({ file_name: ad, content, format = 'docx' } = {}) {
                 : 'Check them against the document and correct them.'), true);
     }
     try {
-        dosyaYaz(ciktiKlasoru(), isim.metin, format, govde.metin);
+        await dosyaYaz(ciktiKlasoru(), isim.metin, format, govde.metin);
     } catch {
         return cevap('The file could not be saved. Ask the user to check the output folder in the Örtü Belge settings.', true);
     }

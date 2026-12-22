@@ -12,13 +12,20 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { belgeOku } = require('./oku.js');
-const { Oturum, belgeBul } = require('./maske.js');
 
-const SAYFA = fs.readFileSync(path.join(__dirname, 'onay.html'), 'utf8');
+const belgeBul = ortuBelgeBul, Oturum = OrtuBelgeOturum;
+
+const SRC = [path.join(__dirname, '..', 'src'), path.join(__dirname, '..', '..', 'src')].find((d) => fs.existsSync(path.join(d, 'belge.css')));
+const DOSYALAR = {
+    '': ['text/html', path.join(__dirname, 'onay.html')],
+    'belge.css': ['text/css', path.join(SRC, 'belge.css')],
+    'belge-ekran.js': ['text/javascript', path.join(SRC, 'belge-ekran.js')],
+    'onay-sayfa.js': ['text/javascript', path.join(__dirname, 'onay-sayfa.js')],
+};
+for (const d of Object.values(DOSYALAR)) d.push(fs.readFileSync(d[1], 'utf8'));
 const EN_BUYUK = 40 * 1024 * 1024;
 const OMUR = 20 * 60 * 1000;
 const DILLER = ['tr', 'en', 'es'];
-const AGIR = new Set([...ORTU_HARD_IDS, 'SAGLIK']);
 const TURLER = new Set(['KISI', 'KURUM', 'ADRES', 'DIGER']);
 
 function tarayicidaAc(url) {
@@ -58,12 +65,7 @@ async function onayAc(oturum, { ac = tarayicidaAc } = {}) {
         const bul = belgeBul(belge.metin, secim.ekler);
         // Kopya üzerinde: vazgeçilen belgenin adları oturum haritasına girmez.
         const m = oturum.kopya().maskele(belge.metin, bul, dil, new Set(secim.acik));
-        const L = { ...ortuLabels(dil) };
-        return {
-            ad: belge.ad, uyarilar: belge.uyarilar, parcalar: m.parcalar,
-            gruplar: m.gruplar.map((g) => ({ ...g, etiket: L[g.tur] || null, agir: AGIR.has(g.tur) })),
-            ekler: secim.ekler,
-        };
+        return ortuBelgeGorunum(m, { ...belge, ekler: secim.ekler, dil });
     };
 
     const bitir = (s) => {
@@ -93,10 +95,10 @@ async function onayAc(oturum, { ac = tarayicidaAc } = {}) {
             const verilen = Buffer.from(parca[1] || ''), gercek = Buffer.from(anahtar);
             if (verilen.length !== gercek.length || !crypto.timingSafeEqual(verilen, gercek)) return yaz(404, 'text/plain', '');
             const yol = parca[2] || '';
-            if (req.method === 'GET' && yol === '') {
-                const n = crypto.randomBytes(16).toString('base64');
-                return yaz(200, 'text/html; charset=utf-8', SAYFA.replaceAll('%NONCE%', n), {
-                    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${n}'; style-src 'nonce-${n}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+            if (req.method === 'GET' && Object.hasOwn(DOSYALAR, yol)) {
+                const [tur, , icerik] = DOSYALAR[yol];
+                return yaz(200, tur + '; charset=utf-8', icerik, {
+                    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
                 });
             }
             // Özel başlık başka bir sayfadan ön onaysız gönderilemiyor.

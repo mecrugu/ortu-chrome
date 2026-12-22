@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "__MSG_extDesc__",
   "default_locale": "tr",
-  "minimum_chrome_version": "116",
+  "minimum_chrome_version": "120",
 
   "permissions": [
     "storage",
@@ -66,6 +66,10 @@
       "all_frames": false
     }
   ],
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  },
 
   "action": {
     "default_popup": "src/popup.html",

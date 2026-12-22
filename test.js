@@ -551,6 +551,42 @@ test('popup uzak kaynak yüklemiyor', () => {
     assert.ok(!/https?:\/\//.test(html), 'popup.html uzak bir adres içeriyor');
 });
 
+test('eklenti sayfalarında dışarı bağlantı güvenlik kuralıyla kapalı', () => {
+    const csp = JSON.parse(read('manifest.json')).content_security_policy.extension_pages;
+    for (const k of ["connect-src 'none'", "script-src 'self'", "object-src 'none'"]) assert.ok(csp.includes(k), k);
+});
+
+test('paketteki pdf.js, Mozilla\'nın yayımladığı dosyanın aynısı', () => {
+    // pdfjs-dist 5.4.624, legacy/build. Sürüm yükseltilince özetler de değişir;
+    // elle dokunulmuş bir kütüphane fark edilmeden pakete girmesin.
+    const ozet = (f) => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'vendor/pdfjs', f))).digest('hex');
+    assert.equal(ozet('pdf.min.mjs'), '246b088f414359637e6403753a1e815caa4bd20e9c645be4b5ef4c89f405aafa');
+    assert.equal(ozet('pdf.worker.min.mjs'), '88b29a656ecf0b104c2ef1b620be099c523be2a57f27fbb8a42bdac6b8c9a4c0');
+});
+
+test('belge sayfası: betikler yerinde, satır içi betik yok, aranan her id var', () => {
+    const html = read('src/belge.html');
+    const betikler = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => path.join('src', m[1]));
+    assert.equal((html.match(/<script/g) || []).length, betikler.length, 'satır içi betik var');
+    for (const b of betikler) assert.ok(fs.existsSync(path.join(__dirname, b)), b);
+    // Maskeleme modülü yüklenirken sözlükleri ve karar katmanını kullanıyor.
+    const sira = (f) => betikler.indexOf(f);
+    assert.ok(sira('engine/dictionaries.js') < sira('engine/belge-maske.js') && sira('src/policy.js') < sira('engine/belge-maske.js'));
+    for (const f of ['src/belge.js', 'src/belge-ekran.js']) {
+        for (const m of read(f).matchAll(/\$\('([a-zA-Z]+)'\)/g)) assert.ok(html.includes('id="' + m[1] + '"'), f + ': ' + m[1]);
+    }
+});
+
+test('belge metni sayfaya hiçbir zaman HTML olarak yazılmıyor', () => {
+    for (const f of ['src/belge.js', 'src/belge-ekran.js']) assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(ortuYorumsuz(read(f))), f);
+});
+
+test('sohbette çözme, belge jetonlarını da tanıyor', () => {
+    for (const j of ['[KISI_1]', '[KISI_BXT_1]', '[KISI_BXT_1A]', '[PERSON_BXT_12AB]']) assert.ok(ortuHasTokens('Sayın ' + j), j);
+    const h = new Map([['[KISI_BXT_1]', 'Ada Yılmaz'], ['[KISI_BXT_1A]', 'Yılmaz'], ['[KISI_BXT_11]', 'Can']]);
+    assert.equal(ortuDecode('[KISI_BXT_1A], [KISI_BXT_11], [KISI_BXT_1]', h), 'Yılmaz, Can, Ada Yılmaz');
+});
+
 test('belgelerdeki site sayısı manifest ile aynı', () => {
     // Site eklenip belge güncellenmezse mağaza beyanı yanlış olur.
     const n = (JSON.parse(read('manifest.json')).host_permissions || []).length;

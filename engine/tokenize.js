@@ -105,7 +105,8 @@ function ortuDecode(text, map) {
 
 // Metinde çözülebilecek token var mı? (sağ tık menüsünü boş yere çalıştırmamak için)
 function ortuHasTokens(text) {
-    return /\[[A-Z0-9_]+_\d+\]/.test(String(text || ''));
+    // Sondaki harf belge jetonlarından: [KISI_BXT_1A] aynı kişinin başka yazılışı.
+    return /\[[A-Z0-9_]+_\d+[A-Z]{0,2}\]/.test(String(text || ''));
 }
 
 if (typeof module !== 'undefined' && module.exports) {

@@ -26,7 +26,10 @@ for (const v of Object.values(manifest.icons || {})) girenler.add(v);
 
 // Manifest'te adı geçmeyen ama çalışma anında yüklenenler.
 for (const f of ['src/popup.js', 'src/welcome.html', 'src/welcome.js',
-                 'engine/compliance.js', 'src/i18n.js']) girenler.add(f);
+                 'engine/compliance.js', 'src/i18n.js',
+                 'src/belge.html', 'src/belge.css',
+                 // belge.js bunları adla yüklüyor, sayfada <script> olarak geçmiyorlar.
+                 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'vendor/pdfjs/LICENSE']) girenler.add(f);
 
 // background.js importScripts ile ne yüklüyorsa o da girmeli.
 const bg = fs.readFileSync(path.join(ROOT, manifest.background.service_worker), 'utf8');
@@ -37,7 +40,7 @@ for (const m of bg.matchAll(/importScripts\(([^)]*)\)/g)) {
 // popup.html ve welcome.html'in çağırdığı betikler. Yollar sayfaya göre
 // göreli olabiliyor ("../engine/detect.js") ya da kök göreli ("/src/i18n.js");
 // ikisi de depo köküne çevriliyor.
-for (const sayfa of ['src/popup.html', 'src/welcome.html']) {
+for (const sayfa of ['src/popup.html', 'src/welcome.html', 'src/belge.html']) {
     const h = fs.readFileSync(path.join(ROOT, sayfa), 'utf8');
     for (const m of h.matchAll(/<script src="([^"]+)"/g)) {
         const ham = m[1];

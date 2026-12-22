@@ -3,10 +3,9 @@
 // Pakete giren dosyalar tek tek sayılıyor; testler ve örnekler dışarıda.
 const fs = require('fs');
 const path = require('path');
-const { zipYaz } = require('./server/zip.js');
+require('./server/motor.js');
 
 const B = __dirname, KOK = path.join(B, '..');
-const PDF = path.join(B, 'node_modules', 'pdfjs-dist');
 const surum = require('./manifest.json').version;
 
 const dosyalar = [
@@ -14,12 +13,14 @@ const dosyalar = [
     ['icon.png', path.join(B, 'icon.png')],
     ['README.md', path.join(B, 'README.md')],
     ['LICENSE', path.join(KOK, 'LICENSE')],
-    ...['index.js', 'bagla.js', 'onay.js', 'onay.html', 'maske.js', 'motor.js', 'oku.js', 'yaz.js', 'zip.js'].map((f) => ['server/' + f, path.join(B, 'server', f)]),
-    ...['dictionaries.js', 'patterns.js', 'tokenize.js', 'detect.js'].map((f) => ['engine/' + f, path.join(KOK, 'engine', f)]),
-    ...['policy.js', 'i18n.js'].map((f) => ['src/' + f, path.join(KOK, 'src', f)]),
-    ...['pdf.min.mjs', 'pdf.worker.min.mjs'].map((f) => ['vendor/pdfjs/' + f, path.join(PDF, 'legacy', 'build', f)]),
-    ['vendor/pdfjs/LICENSE', path.join(PDF, 'LICENSE')],
+    ...['index.js', 'bagla.js', 'onay.js', 'onay.html', 'onay-sayfa.js', 'motor.js', 'oku.js', 'yaz.js'].map((f) => ['server/' + f, path.join(B, 'server', f)]),
+    ...['dictionaries.js', 'patterns.js', 'tokenize.js', 'detect.js',
+        'belge-zip.js', 'belge-oku.js', 'belge-maske.js', 'belge-yaz.js'].map((f) => ['engine/' + f, path.join(KOK, 'engine', f)]),
+    ...['policy.js', 'i18n.js', 'belge-ekran.js', 'belge.css'].map((f) => ['src/' + f, path.join(KOK, 'src', f)]),
+    ...['pdf.min.mjs', 'pdf.worker.min.mjs', 'LICENSE'].map((f) => ['vendor/pdfjs/' + f, path.join(KOK, 'vendor', 'pdfjs', f)]),
 ];
 const cikti = path.join(KOK, `ortu-belge-${surum}.mcpb`);
-fs.writeFileSync(cikti, zipYaz(dosyalar.map(([ad, yol]) => [ad, fs.readFileSync(yol)])));
-console.log(`${path.basename(cikti)} — ${dosyalar.length} dosya, ${(fs.statSync(cikti).size / 1024).toFixed(0)} KB`);
+ortuZipYaz(dosyalar.map(([ad, yol]) => [ad, fs.readFileSync(yol)])).then((b) => {
+    fs.writeFileSync(cikti, b);
+    console.log(`${path.basename(cikti)} — ${dosyalar.length} dosya, ${(b.length / 1024).toFixed(0)} KB`);
+});
