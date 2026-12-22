@@ -18,7 +18,7 @@
     const kodUret = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => SESSIZ[n % SESSIZ.length]).join('');
 
     // Hitap adın parçası değil: "Ada Hanım" → "[KISI] Hanım" okunaklı kalıyor.
-    const HITAP = ortuSadeKume(['hanım', 'bey', 'hanımefendi', 'beyefendi', 'efendi']);
+    const HITAP = ORTU_HITAP;
     const ILGEC = new Set(['de', 'del', 'la', 'las', 'los', 'van', 'von', 'der', 'da', 'di', 'y', 'e', 've']);
     // Kurum adının ilk sözcüğü bunlardan biriyse tek başına kurumu göstermez.
     const GENEL = ortuSadeKume(['türkiye', 'türk', 'istanbul', 'ankara', 'izmir', 'anadolu', 'yeni', 'genel', 'özel', 'milli',
@@ -31,10 +31,7 @@
 
     // Belgede taraf sıfatları. Ardından gelen iki büyük harfli sözcük addır:
     // "Kiracı Göksu Bozdağ'a", tabloda "Kiracı | Göksu Bozdağ".
-    const SIFAT = 'kiracı|kiralayan|kiraya veren|alıcı|satıcı|işveren|işçi|çalışan|vekil eden|vekili?|borçlu|alacaklı|kefil|' +
-        'davacı|davalı|sanık|tanık|müşteki|şikayetçi|müvekkil(?:im|imiz|i)?|landlord|tenant|buyer|seller|purchaser|vendor|employer|employee|' +
-        'consultant|contractor|borrower|lender|guarantor|licensee|licensor|plaintiff|defendant|claimant|respondent|director|' +
-        'arrendadora?|arrendatari[oa]|compradora?|vendedora?|empleadora?|trabajadora?|fiadora?|demandante|demandad[oa]';
+    const SIFAT = ORTU_SIFATLAR;
     const SIFAT_AD = new RegExp('(?<![\\p{L}])(?:' + SIFAT + ')(?:[ ]+|[ ]*[|\\t]+[ ]*|,[ ]+)(?=\\p{Lu})', 'giu');
     const AD_DIZI = /^\p{Lu}[\p{L}'’-]+(?:[ ](?:de |del |la |van |von )*\p{Lu}[\p{L}'’-]+){1,3}/u;
     const AD_SUTUN = /^(?:ad[ıi]?[ ,]*(?:ve )?[ ]*soyad[ıi]?|isim|ad|(?:full )?name|nombre(?: y apellidos)?)$/iu;

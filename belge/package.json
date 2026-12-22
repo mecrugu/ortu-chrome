@@ -1,7 +1,7 @@
 {
   "name": "ortu-belge",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Örtü Belge: Claude masaüstü için maskeli belge okuma bağlayıcısı",
   "main": "server/index.js",
   "license": "MIT",

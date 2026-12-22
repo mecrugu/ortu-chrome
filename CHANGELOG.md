@@ -1,7 +1,14 @@
 # Değişiklik günlüğü
 
-Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-1.1.0.md`, `CHANGELOG-1.0.0.md`, `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-1.2.0.md`, `CHANGELOG-1.1.0.md`, `CHANGELOG-1.0.0.md`, `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
 `CHANGELOG-0.6.0.md`, `CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 1.2.0 — kimin adı tanınıyor
+
+Kürtçe, Ermenice, Arapça, Afrika, Asya ve Doğu Avrupa adlarının çoğu
+yakalanmıyordu. Listeler genişledi, sözlükte olmayan adı cümleden tanıyan
+kurallar geldi, yalnızca soyadıyla anılan kişi de örtülüyor. Ayrıntı:
+`CHANGELOG-1.2.0.md`.
 
 ## 1.1.0 — Örtü dili
 

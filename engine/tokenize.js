@@ -14,6 +14,12 @@
 // ikincinin adı yazılıyordu. Bu yüzden numaralama oturumdaki haritadan devam
 // eder (`onceki`).
 
+// Bir kişi önce tam adıyla, sonra yalnızca soyadıyla geçiyor: "Ada Yılmaz
+// geldi. Yılmaz ödemedi." İkincisi ayrı numara alsa yapay zekâ iki kişi sanır;
+// aynı token'ı alsa geri çevirirken "Yılmaz" yerine "Ada Yılmaz" yazılır. Bu
+// yüzden numara aynı, sonuna harf geliyor: [KISI_1] ve [KISI_1A]. Metinde aynı
+// soyadlı iki kişi varsa kime ait olduğu belirsizdir, ayrı numara alır.
+
 // Token adı ASCII olmalı: bazı modeller Türkçe karakterli yer tutucuyu
 // bölüyor ve cevapta parçalanmış halde geri veriyor.
 function ortuAsciiKey(entity) {
@@ -51,17 +57,56 @@ function ortuTokenize(text, findings, isKept, onceki, adlar) {
     const kullanildi = (key, n) => {
         if (n > (counters.get(key) || 0)) counters.set(key, n);
     };
+    const kisiKey = (adlar && adlar.KISI) || 'KISI';
+    const kisiler = [];   // tam adlar: { soz:Set, value, no, harf }
+    const parcala = (v) => String(v).split(/[\s.]+/).filter((x) => x.length > 2)
+        .map((x) => (typeof ortuSade === 'function' ? ortuSade(x) : x.toLowerCase()))
+        .filter((x) => typeof ORTU_HITAP === 'undefined' || !ORTU_HITAP.has(x));
+    const kisiEkle = (value, no) => {
+        const soz = parcala(value);
+        if (soz.length > 1 && !kisiler.some((k) => k.value === value)) kisiler.push({ soz: new Set(soz), value, no, harf: 0 });
+    };
     for (const [token, value] of (onceki || [])) {
-        const m = /^\[([A-Z0-9_]+)_(\d+)\]$/.exec(token);
+        const m = /^\[([A-Z0-9_]+)_(\d+)([A-Z]?)\]$/.exec(token);
         if (!m) continue;
         kullanildi(m[1], Number(m[2]));
         seen.set(m[1] + '|' + value, token);
+        if (m[1] !== kisiKey) continue;
+        if (!m[3]) kisiEkle(value, Number(m[2]));
+        else {
+            const k = kisiler.find((x) => x.no === Number(m[2]));
+            if (k) k.harf = Math.max(k.harf, m[3].charCodeAt(0) - 64);
+        }
     }
     // Metinde hazır duran bir token (cevaptan alıntı gibi) haritada olmasa da
     // numarası dolu sayılır; yoksa yeni bir kişi onun üstüne biner.
-    for (const m of String(text).matchAll(/\[([A-Z0-9_]+)_(\d+)\]/g)) {
+    for (const m of String(text).matchAll(/\[([A-Z0-9_]+)_(\d+)[A-Z]?\]/g)) {
         kullanildi(m[1], Number(m[2]));
     }
+    for (const f of findings) if (f.entity === 'KISI' && !keep(f.index, f.entity)) kisiEkle(f.value, 0);
+
+    const yeniToken = (key, value) => {
+        const n = (counters.get(key) || 0) + 1;
+        counters.set(key, n);
+        const k = key === kisiKey && kisiler.find((x) => x.value === value);
+        if (k) k.no = n;
+        const token = '[' + key + '_' + n + ']';
+        seen.set(key + '|' + value, token);
+        return token;
+    };
+    // Tek sözcük tam olarak bir kişinin adında geçiyorsa o kişinin harfli token'ı.
+    const parcaToken = (value) => {
+        const soz = parcala(value);
+        if (soz.length !== 1) return null;
+        const olan = kisiler.filter((k) => k.soz.has(soz[0]));
+        if (olan.length !== 1 || olan[0].harf >= 26) return null;
+        const k = olan[0];
+        if (!k.no) yeniToken(kisiKey, k.value);
+        k.harf++;
+        const token = '[' + kisiKey + '_' + k.no + String.fromCharCode(64 + k.harf) + ']';
+        seen.set(kisiKey + '|' + value, token);
+        return token;
+    };
 
     let pos = 0;
     for (const f of findings) {
@@ -73,12 +118,7 @@ function ortuTokenize(text, findings, isKept, onceki, adlar) {
             const key = (adlar && adlar[f.entity]) || ortuAsciiKey(f.entity);
             const seenKey = key + '|' + f.value;
             let token = seen.get(seenKey);
-            if (!token) {
-                const n = (counters.get(key) || 0) + 1;
-                counters.set(key, n);
-                token = '[' + key + '_' + n + ']';
-                seen.set(seenKey, token);
-            }
+            if (!token) token = (f.entity === 'KISI' && parcaToken(f.value)) || yeniToken(key, f.value);
             map.set(token, f.value);
             parcalar.push({ tur: 'maske', metin: token, entity: f.entity, index: f.index });
         }

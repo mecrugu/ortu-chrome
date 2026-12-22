@@ -784,6 +784,20 @@ test('sayfa yenilense de numaralama oturumdaki haritadan sürer', async () => {
     assert.ok(!preview(state).includes('[KISI_1]'));
 });
 
+test('önceki mesajda örtülen kişi sonra yalnızca soyadıyla geçse de durduruluyor', async () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    // Harita yokken bu cümlede kişi olduğunu gösteren hiçbir şey yok.
+    ta.value = 'Hestrand bugün iyi mi';
+    enter(ta);
+    assert.ok(!panel(state));
+    state.map = [['[KISI_1]', 'Zorvik Hestrand']];
+    w.dispatchEvent(new w.Event('focus'));
+    await wait(0);
+    enter(ta);
+    assert.equal(preview(state).trim(), '[KISI_1A] bugün iyi mi');
+});
+
 // ─── Eklenti güncellenince açık kalan sekme ──────────────────────────────────
 
 test('service worker bağlantısı kopmuşsa bile maskeleme tamamlanır', async () => {

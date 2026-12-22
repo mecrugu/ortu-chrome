@@ -28,10 +28,10 @@ the real names on the same page. If you use the Claude desktop app,
   browser closes.
 - **Optional compliance scanning** — 31 rules for the GDPR and the EU AI Act.
   Off by default.
-- **261 automated tests** — unit, DOM, invariant and fuzz suites, plus
+- **291 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v1.1.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v1.2.0. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -131,7 +131,7 @@ From source:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # 213 tests across four suites, no dependencies
+npm test          # 231 tests across five suites, no dependencies
 ```
 
 In Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked**
@@ -252,10 +252,12 @@ Full policy, in three languages: <https://mecrugu.github.io/ortu-chrome/>
 ## Known limits
 
 - **Detection can be incomplete.** The engine is rule- and dictionary-based and
-  uses no AI. The dictionaries are deliberately small and auditable; a name
-  that isn't listed, with no cue word nearby, is not caught. **An identifier
-  that slips through still leaks**. Read the text on the card yourself. This warning
-  is shown on the card too.
+  uses no AI. We measured it on 110 names from eleven communities, written
+  without looking at the lists: 98% were caught next to words that point to a
+  person ("the tenant, …", "I spoke with …"), 77% in a sentence with no such clue.
+  The ones it missed were added afterwards, but others like them will still slip
+  through, and **an identifier that slips through still leaks**. Read the text on
+  the card yourself. This warning is shown on the card too.
 - **Masking is not anonymisation.** Tokenisation is pseudonymisation under the
   GDPR (Art. 4(5), Recital 26), so the output can still be personal data. Even
   with names masked, the facts themselves can make a person identifiable. This
@@ -344,9 +346,9 @@ there is no build step. To grow the engine you add entries to the sets in
 ## Tests
 
 ```
-npm test              # 213 tests across four suites, no dependencies
+npm test              # 231 tests across five suites, no dependencies
 npm i -D jsdom
-npm run test:dom      # 59 DOM tests
+npm run test:dom      # 60 DOM tests
 ```
 
 **Unit tests** (`test.js`) — checksum validators (national ID, IBAN, Luhn, tax
@@ -362,6 +364,11 @@ contains no real values.
 **Language tests** (`test-lang.js`) — Spanish and English detection: names,
 places, organisations, addresses, DNI/NIE, NIN, SSN, and a false-positive sweep
 over benign prompts in all three languages.
+
+**Name tests** (`test-adlar.js`) — names from eleven communities, measured
+separately so that an average can't hide a gap; the ways a name can be written
+(initials, hyphens, particles, surname first, surname alone later on); and titles,
+places and organisations that must not be taken for people.
 
 **Invariant tests** (`test-invariants.js`) — rules that must hold for *any*
 text, not for particular examples: no masked value may remain in the text,

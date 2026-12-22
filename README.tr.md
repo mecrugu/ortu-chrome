@@ -28,10 +28,10 @@ aynı işi sohbetten ayrılmadan yapar.
   silinir.
 - **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 31 kural.
   Varsayılan olarak kapalı.
-- **261 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+- **291 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v1.1.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v1.2.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -129,7 +129,7 @@ Kaynaktan:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # dört takımda 213 test, bağımlılık yok
+npm test          # beş takımda 231 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -247,9 +247,11 @@ Politikanın tamamı, üç dilde: <https://mecrugu.github.io/ortu-chrome/>
 ## Bilinen sınırlar
 
 - **Tespit eksik kalabilir.** Motor kural ve sözlük tabanlı, yapay zeka
-  kullanmıyor. Sözlükler bilerek küçük ve denetlenebilir tutuldu; listede
-  olmayan bir ad, ipucu sözcüğü de yoksa yakalanmaz. **Kaçan bir
-  kimliklendirici yine sızar**. Karttaki metni kendin de oku.
+  kullanmıyor. On bir topluluktan, listelere bakmadan yazılmış 110 adla ölçtük:
+  kişiyi gösteren bir ifadenin yanında ("Kiracı …", "… ile görüştüm") %98'i, böyle
+  bir ipucu olmayan cümlede %77'si yakalandı. Kaçanlar sonradan eklendi ama
+  benzerleri yine kaçacak ve **kaçan bir kimliklendirici yine sızar**. Karttaki
+  metni kendin de oku.
   Panelde bu uyarı kullanıcıya da gösteriliyor.
 - **Maskelemek anonimleştirmek değildir.** Jetonlama GDPR anlamında takma
   adlaştırmadır (Art. 4(5), Gerekçe 26), yani çıkan metin hâlâ kişisel veri
@@ -337,9 +339,9 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # dört takımda 213 test, bağımlılık yok
+npm test              # beş takımda 231 test, bağımlılık yok
 npm i -D jsdom
-npm run test:dom      # 59 DOM testi
+npm run test:dom      # 60 DOM testi
 ```
 
 **Birim testleri** (`test.js`) — sağlama doğrulayıcıları (TC, IBAN, Luhn, VKN),
@@ -354,6 +356,11 @@ ipucu eşleşmesi, ve denetim kaydının hiçbir gerçek değer içermediği de�
 **Dil testleri** (`test-lang.js`) — İspanyolca ve İngilizce tespit: adlar,
 yerler, kurumlar, adresler, DNI/NIE, NIN, SSN, ve üç dilde zararsız istemler
 üzerinde yanlış-pozitif taraması.
+
+**Ad testleri** (`test-adlar.js`) — on bir topluluğun adları, ortalama bir açığı
+gizlemesin diye ayrı ayrı; adın yazılış biçimleri (baş harf, tire, ek, soyadı
+önce, sonradan yalnızca soyadı); ve kişi sanılmaması gereken başlık, yer ve
+kurum adları.
 
 **Değişmez testleri** (`test-invariants.js`) — tek tek örnekler için değil,
 **her metin** için doğru olması gereken kurallar: maskelenen hiçbir değer

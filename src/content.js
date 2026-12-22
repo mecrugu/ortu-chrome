@@ -292,7 +292,9 @@
 
     function analyze(text) {
         if (!enabledCache) enabledCache = ortuResolveEntities(settings, ORTU_ALL_ENTITIES);
-        return ortuDetect(text, { enabled: enabledCache, threshold: settings.threshold });
+        // Bu sohbette örtülmüş kişiler: sonraki mesajda yalnızca soyadıyla da geçse tanınsın.
+        const bilinen = [...harita].filter(([t]) => /^\[(?:KISI|PERSON|PERSONA)_/.test(t)).map(([, v]) => v);
+        return ortuDetect(text, { enabled: enabledCache, threshold: settings.threshold, bilinen });
     }
 
     function active() {
