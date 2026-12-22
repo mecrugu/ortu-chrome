@@ -31,7 +31,7 @@ aynı işi sohbetten ayrılmadan yapar.
 - **261 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v0.8.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v0.9.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -68,7 +68,7 @@ maskeleneceğini gösteren tek bir pencere açılır:
    Müvekkilim [KISI_1] (TC [TC_KIMLIK_1]), [ADRES_1] adresinde
    oturuyor. IBAN [IBAN_1], tel [TELEFON_1]
 
- Ayarlar                    Maskesiz gönder    Maskele ve gönder
+ Ayarlar                    Olduğu gibi gönder Maskele ve gönder
 ```
 
 Yukarıdaki veriler kurgusaldır.

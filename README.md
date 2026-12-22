@@ -31,7 +31,7 @@ the real names on the same page. If you use the Claude desktop app,
 - **261 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v0.8.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v0.9.0. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -70,7 +70,7 @@ window shows you what will be masked:
    My client [PERSON_1] (ID [TURKISH_ID_1]) lives at [ADDRESS_1].
    IBAN [IBAN_1], phone [PHONE_1]
 
- Settings                   Send unmasked      Mask and send
+ Settings                   Send as is         Mask and send
 ```
 
 The data above is fictional.

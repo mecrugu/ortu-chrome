@@ -23,7 +23,7 @@ const KIRLI='Müvekkilim Ada Yılmaz, TC 10000000146, tel 0532 123 45 67', SIR=/
   await yaz(p,KIRLI); await E(p,'Enter'); await bek(p,500); ok('gönderim durdu',await S(p)===null);
   await E(p,'Escape'); await bek(p,300); ok('Esc: metin yerinde, gönderilmedi',SIR.test(await M(p))&&await S(p)===null);
   await p.keyboard.type('.'); ok('Esc sonrası odak yazı alanında',/\./.test((await M(p)).trim().slice(-2)),await M(p));
-  await E(p,'Enter'); await bek(p,500); await E(p,'Shift+Tab','Enter'); await bek(p); ok('Maskesiz gönder: ham metin gitti',SIR.test(await S(p)||''),await S(p)); await sifir(p);
+  await E(p,'Enter'); await bek(p,500); await E(p,'Shift+Tab','Enter'); await bek(p); ok('Olduğu gibi gönder: ham metin gitti',SIR.test(await S(p)||''),await S(p)); await sifir(p);
   await yaz(p,KIRLI); await E(p,'Enter'); await bek(p,500); await E(p,'Tab','Tab','Tab','Tab','Space','Shift+Tab','Shift+Tab','Shift+Tab','Shift+Tab','Enter'); await bek(p);
   { const s=await S(p)||''; ok('tek kutu açıldı: yalnız o değer açık gitti',/Ada Yılmaz/.test(s)&&!/10000000146|0532/.test(s),s); } await sifir(p);
   await p.click('[contenteditable=true]'); await yaz(p,KIRLI); await p.click('[data-testid=send-button]'); await bek(p,500); ok('düğmeyle gönderim de durdu',await S(p)===null); await E(p,'Enter'); await bek(p); { const s=await S(p)||''; ok('düğme yolu: maskeli gitti',/\[KISI_\d+\]/.test(s)&&!SIR.test(s),s); }

@@ -708,16 +708,33 @@ test('arayüz renkleri okunur: metin/zemin kontrastı en az 4,5', () => {
                 `${dosya}: ${on} / ${arka} = ${oran(v[on], v[arka]).toFixed(2)}`);
         }
     };
-    denetle('src/ui.js', [
-        ...['o-fg', 'o-fg2', 'o-mut', 'o-jade', 'o-ochre', 'o-slate', 'o-clay'].map((c) => [c, 'o-ink']),
-        ['o-mut', 'o-raise'], ['o-slate', 'o-raise'], ['o-fg2', 'o-well'], ['o-ochre', 'o-well'],
-        ['o-fg', 'o-strip'], ['o-ochre', 'o-ochre-bg'], ['o-slate', 'o-slate-bg'],
-        ['o-jade-ink', 'o-jade'],
-    ]);
-    const kagit = [['ink', 'paper'], ['fg2', 'paper'], ['mut', 'paper'], ['mut', 'well'], ['fg2', 'well'],
-        ['jade', 'card'], ['jade', 'jade-bg'], ['ochre', 'ochre-bg']];
-    denetle('src/popup.html', [...kagit, ['slate', 'paper'], ['clay', 'clay-bg'], ['ochre', 'paper']]);
-    denetle('src/welcome.html', kagit);
+    const ciftler = (on) => [
+        ...['metin', 'kul', 'kehribar', 'adacayi'].flatMap((c) => [[c, 'obsidyen'], [c, 'komur']]),
+        ['obsidyen', 'kehribar'], ['obsidyen', 'adacayi'], ['obsidyen', 'metin'],
+    ].map((c) => c.map((r) => on + r));
+    denetle('src/ui.js', ciftler('o-'));
+    for (const d of ['src/popup.html', 'src/welcome.html', 'src/belge.css']) denetle(d, ciftler(''));
+
+    // Buzlu cam yarı saydam: en kötü durum bembeyaz bir sitenin üstünde açılması.
+    // Kart karartmanın üstünde duruyor, rozet ve bildirim doğrudan sayfanın.
+    const css = read('src/ui.js');
+    const ust = (rgba, alt) => rgba.slice(0, 3).map((c, i) => c * rgba[3] + alt[i] * (1 - rgba[3]));
+    const hex = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+    const rgba = (re) => css.match(re)[1].split(',').map(Number);
+    const cam = rgba(/--o-cam:\s*rgba\(([^)]+)\)/);
+    const perde = rgba(/\.backdrop \{[^}]*background:\s*rgba\(([^)]+)\)/);
+    const beyaz = [255, 255, 255];
+    const kart = hex(ust(cam, ust(perde, beyaz)));
+    const v = oku('src/ui.js');
+    for (const c of ['o-metin', 'o-kul', 'o-kehribar', 'o-adacayi']) {
+        assert.ok(oran(v[c], kart) >= 4.5, `kart ${kart} üstünde ${c}: ${oran(v[c], kart).toFixed(2)}`);
+    }
+    for (const parca of ['badge', 'toast']) {
+        const zemin = hex(ust(rgba(new RegExp('\\.' + parca + ' \\{[^}]*background:\\s*rgba\\(([^)]+)\\)')), beyaz));
+        for (const c of ['o-metin', 'o-kul']) {
+            assert.ok(oran(v[c], zemin) >= 4.5, `${parca} ${zemin} üstünde ${c}: ${oran(v[c], zemin).toFixed(2)}`);
+        }
+    }
 });
 
 test('her i18n anahtarı üç dilde de var', () => {

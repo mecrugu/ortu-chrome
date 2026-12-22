@@ -76,7 +76,7 @@ tr: {
     'ui.willLeak': 'açık gidecek', 'ui.maskThis': ' maskelensin',
     'ui.outDecoded': 'Çözülmüş metin', 'ui.outPaste': 'Alana girecek metin', 'ui.outSend': 'Gidecek metin',
     'ui.settings': 'Ayarlar', 'ui.copyToClipboard': 'Panoya kopyala',
-    'ui.sendRaw': 'Maskesiz gönder', 'ui.pasteRaw': 'Olduğu gibi yapıştır', 'ui.cancel': 'Vazgeç',
+    'ui.sendRaw': 'Olduğu gibi gönder', 'ui.pasteRaw': 'Olduğu gibi yapıştır', 'ui.cancel': 'Vazgeç',
     'ui.maskPaste': 'Maskele ve yapıştır', 'ui.maskSend': 'Maskele ve gönder', 'ui.proceed': 'Yine de devam et',
 
     // ── Bildirimler ─────────────────────────────────────────────────────
@@ -146,6 +146,7 @@ tr: {
     'popup.nothingCaught': 'Bu ayarlarla hiçbir şey yakalanmadı',
     'popup.widerWould': 'Tümü kapsamı şunları da maskelerdi: ',
     'popup.totalMasked': ' veri maskelendi', 'popup.clearMaps': 'Token haritasını sil',
+    'popup.yerel': '100% Lokal İşlem • Verileriniz Cihazınızdan Çıkmaz',
     'popup.belge': 'Belge maskele', 'popup.belgeHint': 'Word ya da PDF’i yapay zekaya yüklemeden önce',
     'popup.auditNote': 'Bu kayıt metin veya kişisel veri değeri içermez; yalnızca tür, sayı ve madde numarası taşır.',
 
@@ -287,7 +288,7 @@ en: {
     'ui.willLeak': 'goes out in the clear', 'ui.maskThis': ' should be masked',
     'ui.outDecoded': 'Decoded text', 'ui.outPaste': 'Text that will be pasted', 'ui.outSend': 'Text that will be sent',
     'ui.settings': 'Settings', 'ui.copyToClipboard': 'Copy to clipboard',
-    'ui.sendRaw': 'Send unmasked', 'ui.pasteRaw': 'Paste as is', 'ui.cancel': 'Cancel',
+    'ui.sendRaw': 'Send as is', 'ui.pasteRaw': 'Paste as is', 'ui.cancel': 'Cancel',
     'ui.maskPaste': 'Mask and paste', 'ui.maskSend': 'Mask and send', 'ui.proceed': 'Continue anyway',
 
     'toast.maskedSending': ' items masked, sending',
@@ -351,6 +352,7 @@ en: {
     'popup.nothingCaught': 'Nothing was caught with these settings',
     'popup.widerWould': 'The Everything scope would also mask: ',
     'popup.totalMasked': ' items masked', 'popup.clearMaps': 'Delete the token map',
+    'popup.yerel': '100% local processing • Your data never leaves your device',
     'popup.belge': 'Mask a document', 'popup.belgeHint': 'Before you upload a Word file or PDF to an AI',
     'popup.auditNote': 'This log holds no text and no personal data values; only types, counts and article numbers.',
 
@@ -492,7 +494,7 @@ es: {
     'ui.willLeak': 'saldrá sin enmascarar', 'ui.maskThis': ' se enmascare',
     'ui.outDecoded': 'Texto descifrado', 'ui.outPaste': 'Texto que se pegará', 'ui.outSend': 'Texto que se enviará',
     'ui.settings': 'Ajustes', 'ui.copyToClipboard': 'Copiar al portapapeles',
-    'ui.sendRaw': 'Enviar sin enmascarar', 'ui.pasteRaw': 'Pegar tal cual', 'ui.cancel': 'Cancelar',
+    'ui.sendRaw': 'Enviar tal cual', 'ui.pasteRaw': 'Pegar tal cual', 'ui.cancel': 'Cancelar',
     'ui.maskPaste': 'Enmascarar y pegar', 'ui.maskSend': 'Enmascarar y enviar', 'ui.proceed': 'Continuar de todos modos',
 
     'toast.maskedSending': ' datos enmascarados, enviando',
@@ -556,6 +558,7 @@ es: {
     'popup.nothingCaught': 'No se ha detectado nada con estos ajustes',
     'popup.widerWould': 'El alcance Todo también enmascararía: ',
     'popup.totalMasked': ' datos enmascarados', 'popup.clearMaps': 'Borrar el mapa de tokens',
+    'popup.yerel': 'Proceso 100 % local • Tus datos no salen de tu dispositivo',
     'popup.belge': 'Enmascarar un documento', 'popup.belgeHint': 'Antes de subir un Word o PDF a una IA',
     'popup.auditNote': 'Este registro no contiene texto ni valores de datos personales; solo tipos, recuentos y números de artículo.',
 

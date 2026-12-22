@@ -25,87 +25,113 @@ const ORTU_UI = (() => {
 
     const CSS = `
     :host { all: initial; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent }
 
-    /* Renkler host'a değil iç öğelere yazılıyor: host sayfanın DOM'unda durur
-       ve sayfanın kendi CSS'i oradaki değişkenleri ezebilir. İçerideki öğelere
-       ulaşamaz.
-       Her renk tek bir anlam taşır:
-         jade  korundu / maskelenecek
-         ochre ağır: kimlik numarası, ya da açık gidecek veri
-         slate uyum notu — tespit değil, hatırlatma
-         clay  durduruldu / yasak. Başka hiçbir yerde kullanılmaz. */
+    /* Obsidyen & Kehribar. Renkler host'a değil iç öğelere yazılıyor: host
+       sayfanın DOM'unda durur ve sayfanın kendi CSS'i oradaki değişkenleri
+       ezebilir. İçerideki öğelere ulaşamaz.
+       İki renk, iki anlam:
+         kehribar  hassas veri yakalandı, karar bekliyor ya da açık gidecek
+         adaçayı   örtüldü, güvende
+       Gerisi fildişi ve kül. Üçüncü bir renk bilerek yok: yasak ve hata,
+       kehribarın dolu hali. */
     .backdrop, .badge, .toast {
-      --o-ink: #15161B; --o-raise: #1C1E25; --o-well: #101116;
-      --o-line: #272A33; --o-edge: #3A3E4A;
-      --o-fg: #E8EAEF; --o-fg2: #C9CDD6; --o-mut: #9AA1AD;
-      --o-jade: #6FC3A2; --o-jade-ink: #0B2C22; --o-jade-hi: #86D1B3;
-      --o-ochre: #E3A95C; --o-ochre-bg: #35291A;
-      --o-slate: #86A6D6; --o-slate-bg: #1A2130; --o-slate-line: #2C3A55;
-      --o-clay: #EC8672; --o-clay-line: #6B3329;
-      --o-strip: #2A2F3A; --o-off: #6B707E;
-      --o-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --o-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-      --o-voice: ui-serif, "New York", Georgia, "Times New Roman", serif;
+      --o-obsidyen: #121214; --o-komur: #1C1C1F; --o-cam: rgba(28, 28, 31, .85);
+      --o-kenar: rgba(255, 255, 255, .08); --o-kenar2: rgba(255, 255, 255, .16);
+      --o-ust: rgba(255, 255, 255, .06); --o-sinir: #71717A;
+      --o-metin: #F4F4F5; --o-kul: #A1A1AA;
+      --o-kehribar: #F59E0B; --o-kehribar-ince: rgba(245, 158, 11, .12); --o-kehribar-kenar: rgba(245, 158, 11, .36);
+      --o-adacayi: #34D399;
+      --o-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --o-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      /* Simgeler SVG yolu olarak kırpılıyor, dosya ya da data: adresi değil:
+         bazı sitelerin güvenlik kuralı onları engelliyor. */
+      --o-kilit: path(evenodd, "M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5h.4A1.3 1.3 0 0 1 9.5 6.3v4.1a1.3 1.3 0 0 1-1.3 1.3H1.8A1.3 1.3 0 0 1 .5 10.4V6.3A1.3 1.3 0 0 1 1.8 5zM3.5 5h3V3.6a1.5 1.5 0 0 0-3 0zM5 7.2a.9.9 0 0 0-.5 1.65V10h1V8.85A.9.9 0 0 0 5 7.2z");
+      --o-perde: path("M0 .5h11v1.7H0zM.8 3h4.4C5 6.3 3.9 8.9 2.7 11.5H.8zM10.2 3H5.8C6 6.3 7.1 8.9 8.3 11.5h1.9z");
+      --o-perde-buyuk: path("M0 .8h16.5v2.5H0zM1.2 4.5h6.6C7.5 9.5 5.9 13.3 4 17.2H1.2zM15.3 4.5H8.7C9 9.5 10.6 13.3 12.5 17.2h2.8z");
     }
 
     .backdrop {
       position: fixed; inset: 0; z-index: 2147483646;
-      background: rgba(10, 11, 14, .6);
+      background: rgba(18, 18, 20, .55);
       display: grid; place-items: center;
-      font-family: var(--o-ui);
-      animation: fade .12s ease-out;
+      font-family: var(--o-ui); -webkit-font-smoothing: antialiased;
+      /* Saydamlık değil renk canlanıyor: üst öğe saydamken içindeki
+         backdrop-filter çalışmıyor ve bulanıklık sonradan birden geliyordu. */
+      animation: karar .2s ease-out;
     }
-    @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+    @keyframes karar { from { background-color: rgba(18, 18, 20, 0) } }
 
-    /* Ayrımı gölge değil halka yapıyor: bilinmeyen bir arka planda gölge
-       kaybolur, 1 piksellik kenar kaybolmaz. */
+    /* Buzlu cam: arkadaki sohbet seçilmez ama orada olduğu hissedilir.
+       Ayrımı gölge değil ince kenar yapıyor; bilinmeyen bir arka planda gölge
+       kaybolur, kenar kaybolmaz. */
     .panel {
       width: min(560px, calc(100vw - 32px));
       max-height: min(720px, calc(100vh - 48px));
       display: flex; flex-direction: column;
-      background: var(--o-ink); color: var(--o-fg);
-      border: 1px solid var(--o-edge); border-radius: 10px;
-      box-shadow: 0 24px 60px rgba(0,0,0,.45);
+      background: var(--o-cam); color: var(--o-metin);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: 1px solid var(--o-kenar2); border-radius: 16px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, .55);
       overflow: hidden; color-scheme: dark;
-      animation: ser .12s ease-out;
+      animation: perde-iner .2s cubic-bezier(.2, .7, .3, 1);
     }
-    @keyframes ser { from { transform: translateY(-6px) } to { transform: none } }
-    @media (prefers-reduced-motion: reduce) { .backdrop, .panel { animation: none } }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .panel { background: var(--o-komur) }
+    }
 
+    @keyframes belir { from { opacity: 0 } }
+    @keyframes perde-iner {
+      from { opacity: 0; clip-path: inset(0 -80px 100% -80px) }
+      to { opacity: 1; clip-path: inset(0 -80px -80px -80px) }
+    }
+    /* Kapsülün zemini soldan sağa çekilir; metin hiç kaybolmaz. */
+    @keyframes ortul { from { background-size: 0 100% } }
+    @keyframes yuksel { from { opacity: 0; transform: translateY(6px) } }
+
+    /* Kartın üstünde asılı tül: tek süs bu, bilgi taşıyan hiçbir yerde yok. */
     .head {
-      display: flex; align-items: center; gap: 9px;
-      padding: 12px 16px; border-bottom: 1px solid var(--o-line);
+      position: relative;
+      display: flex; align-items: center; gap: 10px;
+      padding: 15px 18px 14px; border-bottom: 1px solid var(--o-kenar);
     }
-    .brand { font-family: var(--o-voice); font-size: 17px; font-weight: 500; line-height: 1.2 }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--o-jade); flex: none }
-    .panel.yasak .head .dot { background: var(--o-clay) }
-    .head .why { font-size: 12.5px; color: var(--o-mut); padding-top: 2px }
+    .head::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0, rgba(255,255,255,.012) 7px, rgba(0,0,0,.13) 13px, rgba(255,255,255,.012) 19px, rgba(255,255,255,.05) 26px);
+      -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
+    }
+    .head > * { position: relative }
+    .brand { font-size: 16px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2 }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--o-adacayi); flex: none }
+    .head .dot { width: 16.5px; height: 18px; border-radius: 0; background: var(--o-kehribar); clip-path: var(--o-perde-buyuk) }
+    .head .why { font-size: 13px; color: var(--o-kul); padding-top: 1px }
     .x {
-      margin-left: auto; background: none; border: 0; color: var(--o-mut);
-      font-size: 15px; line-height: 1; cursor: pointer;
-      min-width: 28px; min-height: 28px; border-radius: 6px;
+      margin-left: auto; background: none; border: 0; color: var(--o-kul);
+      font-size: 14px; line-height: 1; cursor: pointer;
+      min-width: 30px; min-height: 30px; border-radius: 8px;
+      transition: background-color .2s, color .2s;
     }
-    .x:hover { background: var(--o-raise); color: var(--o-fg) }
+    .x:hover { background: var(--o-ust); color: var(--o-metin) }
 
     .strip {
-      display: flex; align-items: center; gap: 12px;
-      padding: 11px 16px; border-bottom: 1px solid var(--o-line);
+      display: flex; align-items: center; gap: 13px;
+      padding: 12px 18px; border-bottom: 1px solid var(--o-kenar);
     }
     .count {
-      font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums;
-      min-width: 24px; color: var(--o-jade);
+      font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1;
+      min-width: 24px; color: var(--o-kehribar);
     }
-    .strip.leaky .count, .strip.leaky .sub { color: var(--o-ochre) }
-    .strip .types { font-size: 13px; }
-    .strip .sub { font-size: 12px; color: var(--o-mut); margin-top: 1px }
-    .bulk { margin-left: auto; display: flex; gap: 4px; flex: none }
+    .strip .types { font-size: 13.5px; font-weight: 500 }
+    .strip .sub { font-size: 12px; color: var(--o-adacayi); margin-top: 2px; transition: color .2s }
+    .strip.leaky .sub { color: var(--o-kehribar); font-weight: 600 }
+    .bulk { margin-left: auto; display: flex; gap: 2px; flex: none }
     @media (max-width: 480px) { .bulk { flex-direction: column; align-items: flex-end; gap: 0 } }
     .link {
-      font: inherit; background: none; border: 0; color: var(--o-slate); font-size: 12px;
-      cursor: pointer; padding: 4px 6px; border-radius: 5px; white-space: nowrap;
+      font: inherit; background: none; border: 0; color: var(--o-kul); font-size: 12px;
+      cursor: pointer; padding: 5px 8px; border-radius: 7px; white-space: nowrap;
+      transition: background-color .2s, color .2s;
     }
-    .link:hover { background: var(--o-raise) }
+    .link:hover { background: var(--o-ust); color: var(--o-metin) }
 
     /* min-height: 0 şart. Flex çocuğunun varsayılan min-height'i auto olduğu
        için liste uzunken panel max-height'ini aşıyor ve alt sıra (gönder
@@ -115,53 +141,79 @@ const ORTU_UI = (() => {
 
     .row {
       display: grid; grid-template-columns: 18px minmax(0, 1fr) auto;
-      gap: 11px; align-items: start; padding: 8px 16px;
-      cursor: pointer;
+      gap: 12px; align-items: start; padding: 10px 18px;
+      cursor: pointer; transition: background-color .2s;
     }
-    .row + .row { border-top: 1px solid var(--o-raise) }
-    .row input { margin-top: 2px; accent-color: var(--o-jade); width: 15px; height: 15px; cursor: pointer }
+    .row:hover { background: rgba(255, 255, 255, .03) }
+    .row + .row { border-top: 1px solid var(--o-kenar) }
+    .row input {
+      appearance: none; -webkit-appearance: none; position: relative;
+      width: 17px; height: 17px; margin-top: 1px; cursor: pointer;
+      border: 1.5px solid var(--o-sinir); border-radius: 5px; background: var(--o-obsidyen);
+      transition: background-color .2s, border-color .2s;
+    }
+    .row input:checked { background: var(--o-adacayi); border-color: var(--o-adacayi) }
+    .row input:checked::after {
+      content: ''; position: absolute; left: 4.5px; top: 1px; width: 4px; height: 8px;
+      border: solid var(--o-obsidyen); border-width: 0 2px 2px 0; transform: rotate(45deg);
+    }
     /* Kullanıcıdan "bu numara doğru mu" diye bakması isteniyor: 0/O ve 1/l
        ancak tek aralıklı yazıda ayrılıyor. */
     .val {
       font-family: var(--o-mono);
       font-size: 13px; word-break: break-word; line-height: 1.45;
     }
-    .row.open .val { text-decoration: line-through; color: var(--o-mut) }
-    .meta { font-size: 11.5px; color: var(--o-mut); margin-top: 3px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
-    .warn { color: var(--o-ochre); font-weight: 600 }
+    .row.open .val { color: var(--o-kehribar) }
+    .meta { font-size: 11.5px; color: var(--o-kul); margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+    .warn { color: var(--o-kehribar); font-weight: 600 }
     .bar { display: inline-flex; gap: 2px }
-    .bar i { width: 9px; height: 4px; border-radius: 1px; background: var(--o-edge) }
-    .bar i.on { background: var(--o-mut) }
+    .bar i { width: 9px; height: 3px; border-radius: 1px; background: rgba(255, 255, 255, .14) }
+    .bar i.on { background: var(--o-kul) }
 
-    /* Maskelenen değer, üzeri örtülmüş bir şerit gibi görünür. Şeridin içindeki
-       metin gidecek olanın birebir aynısıdır; süs için kısaltılmaz. */
+    /* Sansür kapsülü. Perde: ad, yer, kurum gibi değerler. Kilit: tek başına
+       kimliği belirleyen numaralar. İçindeki metin gidecek olanın birebir
+       aynısıdır; süs için kısaltılmaz. */
     .tag, .ort {
-      font-family: var(--o-mono); font-size: 11.5px;
-      color: var(--o-fg); background: var(--o-strip);
-      padding: 2px 7px; border-radius: 4px;
+      font-family: var(--o-mono); font-size: 11.5px; color: var(--o-metin);
+      background: linear-gradient(var(--o-obsidyen), var(--o-obsidyen)) no-repeat 0 0 / 100% 100%;
+      border: 1px solid var(--o-kenar2); border-radius: 6px; padding: 2px 8px 2px 7px;
+      white-space: nowrap;
     }
-    .tag { white-space: nowrap; margin-top: 1px }
-    .ort { box-decoration-break: clone; -webkit-box-decoration-break: clone }
-    .sert .tag, .ort.sert { color: var(--o-ochre); background: var(--o-ochre-bg) }
+    .tag::before, .ort::before {
+      content: ''; display: inline-block; width: 11px; height: 12px; margin-right: 6px;
+      vertical-align: -1.5px; background: var(--o-adacayi); clip-path: var(--o-perde);
+    }
+    .sert .tag::before, .ort.sert::before { width: 10px; clip-path: var(--o-kilit) }
+    .tag { margin-top: 1px }
+    .row:not(.open) .tag, .ort { animation: ortul .2s ease-out }
     .row.open .tag { visibility: hidden }
-    .acik { color: var(--o-ochre); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px }
+    .acik {
+      font-family: var(--o-mono); font-size: .95em; color: var(--o-kehribar);
+      text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+    }
 
-    .preview, .comp { border-top: 1px solid var(--o-line); flex: none }
+    .preview, .comp { border-top: 1px solid var(--o-kenar); margin-top: -1px; flex: none }
     .preview > summary, .comp > summary {
-      list-style: none; cursor: pointer; padding: 10px 16px;
-      font-size: 12.5px; color: var(--o-fg2); display: flex; gap: 7px; align-items: center;
+      list-style: none; cursor: pointer; padding: 11px 18px;
+      font-size: 12.5px; color: var(--o-kul); display: flex; gap: 9px; align-items: center;
+      transition: color .2s;
     }
+    .preview > summary:hover, .comp > summary:hover { color: var(--o-metin) }
     .preview > summary::-webkit-details-marker, .comp > summary::-webkit-details-marker { display: none }
-    .preview > summary::before, .comp > summary::before { content: '▸'; color: var(--o-mut); font-size: 11px }
-    .preview[open] > summary::before, .comp[open] > summary::before { content: '▾' }
-    .out {
-      margin: 0 16px 14px; padding: 10px 13px;
-      border: 1px solid var(--o-line); border-radius: 8px;
-      background: var(--o-well); color: var(--o-fg2);
-      max-height: min(170px, 17vh); overflow-y: auto;
-      font-size: 12.5px; line-height: 1.8; white-space: pre-wrap; word-break: break-word;
+    .preview > summary::before, .comp > summary::before {
+      content: ''; width: 5px; height: 5px; margin: 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: rotate(-45deg); transition: transform .2s;
     }
-    .out.leaky { border-color: var(--o-ochre) }
+    .preview[open] > summary::before, .comp[open] > summary::before { transform: translateY(-1.5px) rotate(45deg) }
+    .out {
+      margin: 0 18px 15px; padding: 11px 14px;
+      border: 1px solid var(--o-kenar); border-radius: 10px;
+      background: rgba(18, 18, 20, .7); color: var(--o-metin);
+      max-height: min(170px, 17vh); overflow-y: auto;
+      font-size: 12.5px; line-height: 2.05; white-space: pre-wrap; word-break: break-word;
+      transition: border-color .2s;
+    }
+    .out.leaky { border-color: var(--o-kehribar-kenar) }
 
     /* Uyum bölümü — GDPR ve AI Act bulguları. Maskeleme listesinden görsel
        olarak ayrılıyor çünkü burada kullanıcıdan bir seçim beklenmiyor;
@@ -169,44 +221,50 @@ const ORTU_UI = (() => {
        her satırda madde numarası da yazıyor. */
     .comp[open] { overflow-y: auto; flex: 0 1 auto; min-height: 96px }
     .comp .lvl {
-      margin-left: auto; font-size: 11px;
-      padding: 2px 9px; border-radius: 999px;
-      border: 1px solid var(--o-slate-line); color: var(--o-slate);
+      margin-left: auto; font-size: 11px; font-weight: 500;
+      padding: 2px 10px; border-radius: 999px;
+      border: 1px solid var(--o-kenar2); color: var(--o-kul);
     }
-    .comp .lvl.yuksek   { color: var(--o-ochre); border-color: #6B4F2A }
+    .comp .lvl.yuksek { color: var(--o-kehribar); border-color: var(--o-kehribar-kenar) }
     .comp .lvl.kritik,
-    .comp .lvl.yasak    { color: var(--o-clay); border-color: var(--o-clay-line) }
-    .cgroup { padding: 0 16px 10px }
-    .cgroup h5 { font-size: 12px; color: var(--o-mut); margin: 6px 0 4px; font-weight: 500 }
+    .comp .lvl.yasak { color: var(--o-obsidyen); background: var(--o-kehribar); border-color: var(--o-kehribar); font-weight: 650 }
+    .cgroup { padding: 0 18px 10px }
+    .cgroup h5 { font-size: 12px; color: var(--o-kul); margin: 6px 0 4px; font-weight: 500 }
     .citem {
-      display: flex; gap: 10px; align-items: flex-start;
-      padding: 7px 0; border-top: 1px solid var(--o-raise);
+      display: flex; gap: 11px; align-items: flex-start;
+      padding: 8px 0; border-top: 1px solid var(--o-kenar);
     }
     .citem:first-of-type { border-top: 0 }
     .cart {
       flex: none; font-family: var(--o-mono);
-      font-size: 11px; padding: 2px 7px; border-radius: 4px;
-      background: var(--o-slate-bg); color: var(--o-slate); white-space: nowrap;
+      font-size: 11px; padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+      background: var(--o-obsidyen); color: var(--o-kul); border: 1px solid var(--o-kenar2);
     }
-    .cart.hot { color: var(--o-clay); background: #2E1D1A }
-    .ctxt { font-size: 12.5px; color: var(--o-fg2); line-height: 1.5 }
-    .ctxt b { color: var(--o-fg); font-weight: 600 }
-    .ctxt .ev { color: var(--o-mut); font-size: 11.5px }
-    .cnote { margin: 10px 16px; font-size: 12px; color: var(--o-mut); line-height: 1.5; flex: none }
+    .cart.hot { color: var(--o-kehribar); background: var(--o-kehribar-ince); border-color: var(--o-kehribar-kenar) }
+    .ctxt { font-size: 12.5px; color: var(--o-kul); line-height: 1.5 }
+    .ctxt b { color: var(--o-metin); font-weight: 600 }
+    .ctxt .ev { font-family: var(--o-mono); font-size: 11px }
+    .cnote { margin: 10px 18px; font-size: 12px; color: var(--o-kul); line-height: 1.5; flex: none }
     .comp .cnote { margin-top: 2px }
 
     .foot {
       display: flex; align-items: center; gap: 8px; flex: none;
-      padding: 12px 16px; border-top: 1px solid var(--o-line);
+      padding: 13px 18px; border-top: 1px solid var(--o-kenar);
     }
     .btn {
-      font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 8px; min-height: 36px;
-      border: 1px solid var(--o-edge); background: transparent; color: var(--o-fg); cursor: pointer;
+      font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 10px; min-height: 38px;
+      border: 1px solid var(--o-kenar2); background: transparent; color: var(--o-kul); cursor: pointer;
+      transition: background-color .2s, color .2s, border-color .2s;
     }
-    .btn:hover { background: var(--o-raise) }
-    .btn.primary { background: var(--o-jade); border-color: var(--o-jade); color: var(--o-jade-ink); font-weight: 600 }
-    .btn.primary:hover { background: var(--o-jade-hi) }
-    .btn.ghost { border-color: transparent; color: var(--o-mut) }
+    .btn:hover { background: var(--o-ust); color: var(--o-metin) }
+    .btn.primary {
+      background: var(--o-kehribar); border-color: var(--o-kehribar); color: var(--o-obsidyen);
+      font-weight: 650; padding: 9px 20px;
+    }
+    .btn.primary:hover { background: #FBB13C; border-color: #FBB13C }
+    .btn.ghost { border-color: transparent }
+    /* Yasak uyarısında önerilen yol yok; iki düğme de eşit okunur. */
+    .panel.yasak .btn:not(.ghost) { color: var(--o-metin) }
     .spacer { flex: 1 }
 
     /* Kısa pencerede üç ayrı kaydırma alanı yerine tek kaydırma: düğmeler altta
@@ -215,55 +273,66 @@ const ORTU_UI = (() => {
       .panel { overflow-y: auto }
       .body, .comp[open] { flex: none; min-height: 0; overflow: visible }
       .out { max-height: none }
-      .head { position: sticky; top: 0; z-index: 1; background: var(--o-ink) }
-      .foot { position: sticky; bottom: 0; background: var(--o-ink) }
+      .head { position: sticky; top: 0; z-index: 1; background: var(--o-komur) }
+      .foot { position: sticky; bottom: 0; background: var(--o-komur) }
     }
 
-    .opts { padding: 12px 16px; border-top: 1px solid var(--o-line); display: none; flex: none }
-    .opts.show { display: block }
-    .opts h4 { font-size: 12px; color: var(--o-mut); margin-bottom: 7px; font-weight: 500 }
+    .opts { padding: 13px 18px; border-top: 1px solid var(--o-kenar); display: none; flex: none }
+    .opts.show { display: block; animation: belir .2s ease-out }
+    .opts h4 { font-size: 12px; color: var(--o-kul); margin-bottom: 8px; font-weight: 500 }
     .chips { display: flex; flex-wrap: wrap; gap: 6px }
     .chip {
-      font-family: var(--o-mono); font-size: 12px; padding: 6px 12px; border-radius: 999px;
-      border: 1px solid var(--o-edge); background: transparent; color: var(--o-fg2); cursor: pointer;
+      font-family: var(--o-mono); font-size: 12px; padding: 7px 13px; border-radius: 8px;
+      border: 1px solid var(--o-kenar2); background: var(--o-obsidyen); color: var(--o-kul); cursor: pointer;
+      transition: background-color .2s, color .2s;
     }
-    .chip[aria-pressed="true"] { background: var(--o-fg); border-color: var(--o-fg); color: var(--o-ink) }
+    .chip:hover { color: var(--o-metin) }
+    .chip[aria-pressed="true"] { background: var(--o-metin); border-color: var(--o-metin); color: var(--o-obsidyen) }
 
     .x:focus-visible, .link:focus-visible, .btn:focus-visible, .chip:focus-visible,
     .badge:focus-visible, .row input:focus-visible, summary:focus-visible {
-      outline: 2px solid var(--o-jade); outline-offset: 2px;
+      outline: 2px solid var(--o-metin); outline-offset: 2px;
     }
     summary:focus-visible { outline-offset: -2px }
 
     /* Rozet: alana yapışık, tıklanınca paneli açar */
     .badge {
       position: absolute; z-index: 2147483645;
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 11px; border-radius: 999px; cursor: pointer;
-      background: var(--o-ink); color: var(--o-fg); border: 1px solid var(--o-edge);
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 11px; border-radius: 999px; cursor: pointer;
+      background: rgba(28, 28, 31, .94); color: var(--o-metin); border: 1px solid var(--o-kehribar-kenar);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
       font: 500 12px/1.3 var(--o-ui);
-      box-shadow: 0 4px 14px rgba(0,0,0,.3);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+      animation: yuksel .2s ease-out; transition: border-color .2s;
     }
-    .badge .dot { width: 6px; height: 6px }
-    .badge.sert .dot { background: var(--o-ochre) }
+    .badge:hover { border-color: var(--o-kehribar) }
+    .badge .dot { width: 11px; height: 12px; border-radius: 0; background: var(--o-kehribar); clip-path: var(--o-perde) }
+    .badge.sert .dot { width: 10px; clip-path: var(--o-kilit) }
     /* Koruma kapalıyken: aynı yer, belirgin biçimde sönük. Bir şey
        bulunduğu izlenimi vermemeli, yalnızca kapalılığı bildirmeli. */
-    .badge.off { color: var(--o-mut); border-color: var(--o-line); box-shadow: none }
-    .badge.off .dot { background: transparent; border: 1.5px solid var(--o-off); width: 7px; height: 7px }
+    .badge.off { color: var(--o-kul); border-color: var(--o-kenar2); box-shadow: none }
+    .badge.off .dot { width: 8px; height: 8px; border-radius: 50%; clip-path: none; background: transparent; border: 1.5px solid var(--o-sinir) }
 
     .toast {
       position: fixed; right: 18px; bottom: 18px; z-index: 2147483647;
-      display: flex; align-items: center; gap: 10px;
+      display: flex; align-items: center; gap: 11px;
       max-width: min(440px, calc(100vw - 36px));
-      padding: 11px 14px; border-radius: 10px;
-      background: var(--o-ink); color: var(--o-fg); border: 1px solid var(--o-edge);
+      padding: 12px 15px; border-radius: 12px;
+      background: rgba(28, 28, 31, .94); color: var(--o-metin); border: 1px solid var(--o-kenar2);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
       font: 13px/1.45 var(--o-ui);
-      box-shadow: 0 12px 32px rgba(0,0,0,.4);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .45);
+      animation: yuksel .2s ease-out;
     }
-    .toast .dot { width: 7px; height: 7px }
-    .toast.hata { border-color: var(--o-clay-line) }
-    .toast.hata .dot { background: var(--o-clay) }
-    .toast .link { flex: none }
+    .toast .dot { width: 11px; height: 12px; border-radius: 0; clip-path: var(--o-perde) }
+    .toast.hata { border-color: var(--o-kehribar-kenar) }
+    .toast.hata .dot { background: var(--o-kehribar); width: 8px; height: 8px; border-radius: 50%; clip-path: none }
+    .toast .link { flex: none; color: var(--o-metin); text-decoration: underline; text-underline-offset: 3px }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important }
+    }
   
 `;
 

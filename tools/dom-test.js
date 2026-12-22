@@ -230,7 +230,7 @@ test('maskesiz gönder metni olduğu gibi bırakır', async () => {
     const ta = w.document.getElementById('ta');
     ta.value = KIRLI;
     enter(ta);
-    buttonByText(state, 'Maskesiz gönder').click();
+    buttonByText(state, 'Olduğu gibi gönder').click();
     await wait(60);
     assert.equal(ta.value, KIRLI);
 });
@@ -688,7 +688,7 @@ test('gönderim izni o metne özel: hemen ardından yazılan başka metin denetl
     const ta = w.document.getElementById('ta');
     ta.value = KIRLI;
     enter(ta);
-    buttonByText(state, 'Maskesiz gönder').click();
+    buttonByText(state, 'Olduğu gibi gönder').click();
     assert.ok(!enter(ta).defaultPrevented, 'onaylanan metin geçmeli');
     ta.value = 'Karşı taraf Mehmet Kaya, tel 0532 765 43 21';
     assert.ok(enter(ta).defaultPrevented, 'onaylanmamış metin geçmemeli');

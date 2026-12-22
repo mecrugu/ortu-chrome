@@ -14,10 +14,10 @@ const zlib = require('zlib');
 const OUT = path.join(__dirname, '..', 'icons');
 const SIZES = [16, 32, 48, 128];
 
-// ui.js paletiyle aynı: --o-ink, --o-jade, --o-edge.
-const INK = [21, 22, 27];
-const MINT = [111, 195, 162];
-const DIM = [58, 62, 74];
+// ui.js paletiyle aynı: obsidyen zemin, kehribar perde, gölgede kalan kıvrım.
+const INK = [18, 18, 20];
+const AMBER = [245, 158, 11];
+const DIM = [92, 62, 14];
 
 function crc32(buf) {
     let c, table = [];
@@ -79,7 +79,7 @@ function draw(size) {
 
             // Askı çubuğu
             if (y >= railY && y < railY + railH && Math.abs(x - c) < rad * 0.78) {
-                set(x, y, MINT);
+                set(x, y, AMBER);
                 continue;
             }
             if (y < railY + railH) continue;
@@ -92,7 +92,7 @@ function draw(size) {
             if (Math.abs(dx) > rad * 0.82) continue;
             // Kanat kıvrımı: dikey şeritler
             const band = Math.floor((Math.abs(dx) - gap) / Math.max(1, size * 0.07)) % 2;
-            set(x, y, band ? MINT : DIM);
+            set(x, y, band ? AMBER : DIM);
         }
     }
     return px;
