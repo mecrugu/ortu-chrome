@@ -19,12 +19,12 @@ text will reach the AI. You can untick any item individually.
 - **Reversible** — one click turns tokens like `[PERSON_1]` in the reply back into
   the real values. The token map lives in memory only and is cleared when the
   browser closes.
-- **Optional compliance scanning** — 28 rules for the GDPR and the EU AI Act.
+- **Optional compliance scanning** — 31 rules for the GDPR and the EU AI Act.
   Off by default.
-- **242 automated tests** — unit, DOM, invariant and fuzz suites, plus
+- **247 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v0.7.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v0.7.1. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -122,7 +122,7 @@ undo) · **Off**.
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # 188 tests across four suites, no dependencies
+npm test          # 192 tests across four suites, no dependencies
 ```
 
 In Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked**
@@ -178,9 +178,10 @@ Two modules, **both off by default**, each running entirely on your device:
   (Art. 4(1)), flags special categories (Art. 9(1)) and criminal data (Art. 10),
   and names the transfer basis for the provider you are sending to (Chapter V,
   EU–US Data Privacy Framework adequacy, Art. 46 safeguards).
-- **EU AI Act** — 6 prohibited practices (Art. 5), 10 high-risk areas
+- **EU AI Act** — every prohibited practice in Art. 5(1), including the two
+  added by Regulation (EU) 2026/1744 in December 2026, 10 high-risk areas
   (Annex III), 3 transparency duties (Art. 50) and deployer obligations
-  (Art. 26). 28 rules in total, matched through 412 cues across the three
+  (Art. 26). 31 rules in total, matched through 495 cues across the three
   languages. For a prohibited practice the panel will not offer a green
   "continue" button.
 
@@ -316,9 +317,9 @@ there is no build step. To grow the engine you add entries to the sets in
 ## Tests
 
 ```
-npm test              # 188 tests across four suites, no dependencies
+npm test              # 192 tests across four suites, no dependencies
 npm i -D jsdom
-npm run test:dom      # 54 DOM tests
+npm run test:dom      # 55 DOM tests
 ```
 
 **Unit tests** (`test.js`) — checksum validators (national ID, IBAN, Luhn, tax
@@ -327,7 +328,7 @@ round-trip, profile containment, settings migration, masking styles, manifest �
 file integrity, and the privacy checks (no network calls, no console output, no
 personal data in persistent storage, panel in a closed shadow root).
 
-**Compliance tests** (`test-compliance.js`) — the 28 GDPR and AI Act rules, cue
+**Compliance tests** (`test-compliance.js`) — the 31 GDPR and AI Act rules, cue
 matching across three languages, and the invariant that the audit record
 contains no real values.
 
@@ -349,7 +350,9 @@ token decoding, and a separate **leak check**: five real values are each searche
 for in the outgoing text, the preview, the DOM the page can read, persistent
 storage and the console.
 
-**Browser harnesses** (need Playwright) — `tools/editor-test.js` runs the
+**Browser harnesses** (need Playwright) — `tools/modes-test.js` drives every
+mode and every decision by keyboard inside the three editors;
+`tools/editor-test.js` runs the
 extension inside real ProseMirror, Lexical and Quill editors; `tools/welcome-test.js`
 walks the first-run flow and checks it does not reopen on reinstall.
 

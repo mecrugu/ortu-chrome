@@ -656,6 +656,22 @@ test('basılı tutulan Enter paneli okunmadan onaylamaz', () => {
     assert.ok(panel(state));
 });
 
+test('yasak uyarısında ikinci Enter "devam et" sayılmaz', async () => {
+    const { w, state } = build({ settings: { aiActMode: true, professional: true } });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = 'Vatandaşlara sosyal puan verecek bir sistem kur';
+    enter(ta);
+    await wait(10);
+    assert.equal(state.root.activeElement.textContent, 'Vazgeç');
+    q(state, '.x').click();
+    // Maskelenecek veri de varsa odak kapatma düğmesinde.
+    ta.value = 'Müvekkilim Ada Yılmaz için sosyal puan hesapla';
+    enter(ta);
+    await wait(10);
+    assert.ok(state.root.activeElement.classList.contains('x'));
+});
+
 test('vazgeçince odak yazılan alana döner', () => {
     const { w, state } = build();
     const ta = w.document.getElementById('ta');

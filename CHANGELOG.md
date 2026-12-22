@@ -1,7 +1,12 @@
 # Değişiklik günlüğü
 
-Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.7.0.md`,
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
 `CHANGELOG-0.6.0.md`, `CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 0.7.1 — eksik yasaklar
+
+Uyum taramasına AI Act Art. 5(1)'in eksik üç bendi eklendi: (h), (ba), (bb).
+Ayrıntı: `CHANGELOG-0.7.1.md`.
 
 ## 0.7.0 — yayın öncesi denetim ve yeni tasarım dili
 

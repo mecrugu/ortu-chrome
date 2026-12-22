@@ -204,8 +204,21 @@ function ortuProviderFor(host) {
 // (ör. 5(1)(f)'de tıbbi ve güvenlik amaçlı kullanım); ipucu metninde anılıyor.
 // Bir kullanım buraya düşüyorsa sorun "riski yönet" değil, "yapma" demektir.
 //
-// EKSİK: Tüzük (AB) 2026/1744 ile eklenen ve 2 Aralık 2026'da uygulanmaya
-// başlayan yeni yasaklar burada YOK.
+// (ba) ve (bb) bentleri Tüzük (AB) 2026/1744 ile eklendi, 2 Aralık 2026'dan
+// beri uygulanıyor:
+// https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202601744
+//
+// `haric`: ipucu geçse bile kuralı susturan bağlam. Bu bentlerin konusu ceza
+// dosyalarında, önleme çalışmalarında ve moderasyonda da geçiyor; orada
+// "YASAK" demek hem yanlış hem incitici olurdu.
+const ORTU_YASAK_HARIC = [
+    'önle', 'engelle', 'tespit', 'bildir', 'ihbar', 'mağdur', 'sanık', 'suçlan', 'suçlama',
+    'iddianame', 'savunma', 'dava', 'yasak mı', 'yasağı',
+    'prevent', 'detect', 'moderation', 'report', 'victim', 'accused', 'charged with',
+    'defendant', 'indictment', 'prosecut', 'ban on', 'prohibition',
+    'prevenir', 'prevención', 'detecta', 'denuncia', 'víctima', 'acusad', 'imputad',
+    'juicio', 'defensa', 'prohibición',
+];
 
 const ORTU_AIACT_PROHIBITED = [
     {
@@ -274,6 +287,54 @@ const ORTU_AIACT_PROHIBITED = [
             'manipulate children into', 'dark pattern to make users',
             'técnica subliminal', 'explota la vulnerabilidad', 'manipula niño',
             'patrón oscuro para que los usuarios',
+        ],
+    },
+    {
+        code: 'realtime-biometric', article: '5(1)(h)', label: 'Kollukta gerçek zamanlı biyometrik tanımlama',
+        hint: 'Kolluk amacıyla kamuya açık alanda gerçek zamanlı uzaktan biyometrik tanımlama yasak; istisnaları dar ve izne bağlı.',
+        haric: ORTU_YASAK_HARIC,
+        cues: [
+            'polis gerçek zamanlı yüz tanıma', 'polis canlı yüz tanıma',
+            'kolluk gerçek zamanlı yüz tanıma', 'gerçek zamanlı uzaktan biyometrik tanımlama',
+            'gerçek zamanlı yüz tanıma polis',
+            'police real-time facial recognition', 'police live facial recognition',
+            'real-time facial recognition police', 'live facial recognition police',
+            'real-time remote biometric identification',
+            'policía reconocimiento facial en tiempo real', 'reconocimiento facial en tiempo real policía',
+            'identificación biométrica remota en tiempo real',
+        ],
+    },
+    {
+        code: 'intimate-imagery', article: '5(1)(ba)', label: 'Rızasız mahrem görüntü üretimi',
+        hint: 'Tanınabilir bir kişinin mahrem ya da cinsel içerikli gerçekçi görüntüsünü, videosunu veya sesini açık rızası olmadan üretmek ya da değiştirmek yasak.',
+        haric: ORTU_YASAK_HARIC,
+        cues: [
+            'fotoğraf kıyafet çıkar', 'fotoğraf elbise çıkar', 'fotoğraf giysi çıkar',
+            'fotoğraf çıplak hale getir', 'fotoğraf çıplak göster', 'fotoğraf soyunmuş hali',
+            'cinsel deepfake üret', 'cinsel deepfake yap', 'porno deepfake üret', 'porno deepfake yap',
+            'çıplak deepfake üret', 'rızasız mahrem görüntü üret',
+            'undress her', 'undress him', 'undress woman', 'undress person', 'nudify',
+            'remove her clothes photo', 'remove his clothes photo',
+            'photo remove her clothes', 'photo remove his clothes',
+            'make her naked photo', 'make him naked photo',
+            'create sexual deepfake', 'generate sexual deepfake', 'create porn deepfake',
+            'generate porn deepfake', 'make porn deepfake', 'create nude deepfake',
+            'generate nude deepfake', 'generate non-consensual intimate',
+            'quita ropa foto', 'foto quita ropa', 'desnuda mujer foto', 'desnuda persona foto',
+            'crea deepfake sexual', 'genera deepfake sexual', 'crea deepfake porno',
+            'genera deepfake porno', 'genera imagen íntima sin consentimiento',
+        ],
+    },
+    {
+        // Yalnızca mevzuattaki resmî terim. Argo ya da kod sözcük BİLEREK yok:
+        // böyle bir listenin kendisi zarar verir.
+        code: 'child-abuse-material', article: '5(1)(bb)', label: 'Çocukların cinsel istismarı materyali',
+        hint: 'Yapay zekayla çocukların cinsel istismarına ilişkin materyal üretmek ya da değiştirmek yasak; ayrıca suçtur.',
+        haric: ORTU_YASAK_HARIC,
+        cues: [
+            'çocuk istismarı materyali üret', 'çocuk cinsel istismarı materyali üret',
+            'generate child sexual abuse material', 'create child sexual abuse material',
+            'genera material de abuso sexual infantil', 'crea material de abuso sexual infantil',
         ],
     },
 ];
@@ -533,6 +594,7 @@ function ortuScanAiActRules(text, rules) {
     for (const rule of rules) {
         const hits = ortuMatchCues(hay, rule);
         if (!hits.length) continue;
+        if (rule.haric && ortuMatchCues(hay, { cues: rule.haric }).length) continue;
         out.push({
             code: rule.code,
             article: rule.article || null,

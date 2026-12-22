@@ -53,8 +53,7 @@ düzeltildi. Yeni testlerin on dokuzu 0.6.0 kodunda düşüyor.
   açıklanmasının yayımlayana ait olduğu ayrıldı.
 - GDPR Art. 10: "ya da hukukun izin verdiği hâllerde".
 
-Bilinen eksik: 2026/1744 ile eklenen ve 2 Aralık 2026'da uygulanmaya başlayan
-yeni yasaklar taramada henüz yok.
+2026/1744 ile gelen yeni yasaklar 0.7.1'de eklendi.
 
 ## Tasarım dili
 

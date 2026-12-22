@@ -19,12 +19,12 @@ hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
 - **Geri çevrilebilir** — cevaptaki `[KISI_1]` gibi jetonları tek tıkla gerçek
   değerlere çevirirsin. Jeton haritası yalnızca bellekte, tarayıcı kapanınca
   silinir.
-- **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 28 kural.
+- **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 31 kural.
   Varsayılan olarak kapalı.
-- **242 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+- **247 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v0.7.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v0.7.1. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -120,7 +120,7 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # dört takımda 188 test, bağımlılık yok
+npm test          # dört takımda 192 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -177,9 +177,10 @@ içinde çalışıyor:
   mahkûmiyeti verisini (Art. 10) işaretler, ve gönderdiğin sağlayıcı için
   aktarım dayanağını söyler (Bölüm V, AB–ABD Veri Gizliliği Çerçevesi yeterlilik
   kararı, Art. 46 güvenceleri).
-- **AB Yapay Zeka Yasası** — 6 yasaklı uygulama (Art. 5), 10 yüksek riskli alan
+- **AB Yapay Zeka Yasası** — Art. 5(1)'deki bütün yasaklar (Aralık 2026'da
+  Tüzük (AB) 2026/1744 ile eklenen ikisi dahil), 10 yüksek riskli alan
   (Ek III), 3 şeffaflık yükümlülüğü (Art. 50) ve dağıtıcı yükümlülükleri
-  (Art. 26). Toplam 28 kural, üç dilde 412 ipucuyla eşleşiyor. Yasaklı bir
+  (Art. 26). Toplam 31 kural, üç dilde 495 ipucuyla eşleşiyor. Yasaklı bir
   uygulamada panel yeşil "devam et" düğmesi sunmaz.
 
 Bu modüllerin ürettiği değerlendirmeler otomatik işaretlerdir. **Hukuki görüş
@@ -309,9 +310,9 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # dört takımda 188 test, bağımlılık yok
+npm test              # dört takımda 192 test, bağımlılık yok
 npm i -D jsdom
-npm run test:dom      # 54 DOM testi
+npm run test:dom      # 55 DOM testi
 ```
 
 **Birim testleri** (`test.js`) — sağlama doğrulayıcıları (TC, IBAN, Luhn, VKN),
@@ -320,7 +321,7 @@ içerme ilişkisi, ayar göçü, maskeleme stilleri, manifest ↔ dosya bütünl
 gizlilik denetimleri (ağ isteği yok, konsol yok, kalıcı depoda kişisel veri yok,
 panel kapalı shadow root'ta).
 
-**Uyum testleri** (`test-compliance.js`) — 28 GDPR ve AI Act kuralı, üç dilde
+**Uyum testleri** (`test-compliance.js`) — 31 GDPR ve AI Act kuralı, üç dilde
 ipucu eşleşmesi, ve denetim kaydının hiçbir gerçek değer içermediği değişmezi.
 
 **Dil testleri** (`test-lang.js`) — İspanyolca ve İngilizce tespit: adlar,

@@ -79,6 +79,7 @@ const ORTU_UI = (() => {
     }
     .brand { font-family: var(--o-voice); font-size: 17px; font-weight: 500; line-height: 1.2 }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--o-jade); flex: none }
+    .panel.yasak .head .dot { background: var(--o-clay) }
     .head .why { font-size: 12.5px; color: var(--o-mut); padding-top: 2px }
     .x {
       margin-left: auto; background: none; border: 0; color: var(--o-mut);
@@ -613,9 +614,14 @@ const ORTU_UI = (() => {
                     : opts.reason === 'paste' ? T('ui.maskPaste') : T('ui.maskSend'));
         // Yasak uygulamada yeşil "onay" rengi yanlış mesaj veriyor: devam etmek
         // tavsiye edilen yol değil. Düğme nötrleştiriliyor.
-        if (opts.compliance && opts.compliance.aiAct && opts.compliance.aiAct.prohibited.length) {
+        const yasak = !!(opts.compliance && opts.compliance.aiAct && opts.compliance.aiAct.prohibited.length);
+        if (yasak) {
             go.classList.remove('primary');
+            panel.classList.add('yasak');
         }
+        // İlk odak Enter'ın ne yapacağını belirliyor. Yasak uyarısında "devam et"te
+        // durursa, alışkanlıkla basılan ikinci Enter uyarıyı okunmadan geçiyor.
+        const ilkOdak = !yasak ? go : onlyCompliance ? raw : close;
         go.onclick = () => { closePanel(); opts.onConfirm(kept, settings); };
         if (isDecode) {
             // Çözülmüş metin gerçek veri içerir: panoya yazmak bilinçli bir
@@ -685,8 +691,8 @@ const ORTU_UI = (() => {
             }
         };
         window.addEventListener('keydown', escHandler, true);
-        panelOdakla = () => go.focus();
-        setTimeout(() => { if (panelEl === back) go.focus(); }, 0);
+        panelOdakla = () => ilkOdak.focus();
+        setTimeout(() => { if (panelEl === back) ilkOdak.focus(); }, 0);
     }
 
     function closePanel() {

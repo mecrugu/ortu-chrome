@@ -1,7 +1,7 @@
 # Örtü — Gizlilik Politikası
 
 **Son güncelleme:** 22 Aralık 2026
-**Sürüm:** 0.7.0
+**Sürüm:** 0.7.1
 
 ## Kısa cevap
 

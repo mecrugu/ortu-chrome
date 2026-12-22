@@ -1,6 +1,6 @@
 {
   "name": "ortu-chrome",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Chrome eklentisi: yapay zeka sitelerine yazdığınız ve yapıştırdığınız kişisel verileri tarayıcıdan çıkmadan maskeler",
   "private": true,
   "scripts": {
