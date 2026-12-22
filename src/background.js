@@ -24,6 +24,7 @@ const CORE_FILES = [
     'engine/compliance.js',
     'src/i18n.js',
     'src/policy.js',
+    'src/yazi.js',
     'src/ui.js',
     'src/content.js',
 ];
@@ -214,7 +215,7 @@ async function bump(n) {
     const total = maskedTotal + count;
     await chrome.storage.local.set({ maskedTotal: total });
     chrome.action.setBadgeText({ text: total > 999 ? '999+' : String(total) });
-    chrome.action.setBadgeBackgroundColor({ color: '#34D399' });
+    chrome.action.setBadgeBackgroundColor({ color: '#00FF66' });
     return total;
 }
 

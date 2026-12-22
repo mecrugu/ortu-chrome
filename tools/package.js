@@ -27,7 +27,7 @@ for (const v of Object.values(manifest.icons || {})) girenler.add(v);
 // Manifest'te adı geçmeyen ama çalışma anında yüklenenler.
 for (const f of ['src/popup.js', 'src/welcome.html', 'src/welcome.js',
                  'engine/compliance.js', 'src/i18n.js',
-                 'src/belge.html', 'src/belge.css',
+                 'src/belge.html', 'src/belge.css', 'src/mono.woff2', 'src/mono-OFL.txt',
                  // belge.js bunları adla yüklüyor, sayfada <script> olarak geçmiyorlar.
                  'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'vendor/pdfjs/LICENSE']) girenler.add(f);
 

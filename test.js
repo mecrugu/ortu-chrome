@@ -708,33 +708,71 @@ test('arayüz renkleri okunur: metin/zemin kontrastı en az 4,5', () => {
                 `${dosya}: ${on} / ${arka} = ${oran(v[on], v[arka]).toFixed(2)}`);
         }
     };
+    // Metin yalnızca bu zeminlerin üstünde duruyor; hiçbiri yarı saydam değil.
     const ciftler = (on) => [
-        ...['metin', 'kul', 'kehribar', 'adacayi'].flatMap((c) => [[c, 'obsidyen'], [c, 'komur']]),
-        ['obsidyen', 'kehribar'], ['obsidyen', 'adacayi'], ['obsidyen', 'metin'],
+        ['beyaz', 'karbon'], ['gri', 'karbon'], ['turuncu', 'karbon'], ['yesil', 'karbon'],
+        ['karbon', 'beyaz'], ['karbon', 'turuncu'], ['karbon', 'yesil'], ['beyaz', 'sonuk'],
     ].map((c) => c.map((r) => on + r));
     denetle('src/ui.js', ciftler('o-'));
     for (const d of ['src/popup.html', 'src/welcome.html', 'src/belge.css']) denetle(d, ciftler(''));
+});
 
-    // Buzlu cam yarı saydam: en kötü durum bembeyaz bir sitenin üstünde açılması.
-    // Kart karartmanın üstünde duruyor, rozet ve bildirim doğrudan sayfanın.
-    const css = read('src/ui.js');
-    const ust = (rgba, alt) => rgba.slice(0, 3).map((c, i) => c * rgba[3] + alt[i] * (1 - rgba[3]));
-    const hex = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
-    const rgba = (re) => css.match(re)[1].split(',').map(Number);
-    const cam = rgba(/--o-cam:\s*rgba\(([^)]+)\)/);
-    const perde = rgba(/\.backdrop \{[^}]*background:\s*rgba\(([^)]+)\)/);
-    const beyaz = [255, 255, 255];
-    const kart = hex(ust(cam, ust(perde, beyaz)));
-    const v = oku('src/ui.js');
-    for (const c of ['o-metin', 'o-kul', 'o-kehribar', 'o-adacayi']) {
-        assert.ok(oran(v[c], kart) >= 4.5, `kart ${kart} üstünde ${c}: ${oran(v[c], kart).toFixed(2)}`);
-    }
-    for (const parca of ['badge', 'toast']) {
-        const zemin = hex(ust(rgba(new RegExp('\\.' + parca + ' \\{[^}]*background:\\s*rgba\\(([^)]+)\\)')), beyaz));
-        for (const c of ['o-metin', 'o-kul']) {
-            assert.ok(oran(v[c], zemin) >= 4.5, `${parca} ${zemin} üstünde ${c}: ${oran(v[c], zemin).toFixed(2)}`);
+// Tasarım kuralları (1.0.0): keskin köşe, opak 1.5px çizgi, sert gölge. Kural
+// burada durmazsa ilk küçük düzeltmede yuvarlak köşe ve soluk kenar geri gelir.
+test('arayüz donanım kurallarına uyuyor: yuvarlak köşe, saydam kenar, bulanık gölge yok', () => {
+    for (const dosya of ['src/ui.js', 'src/popup.html', 'src/welcome.html', 'src/belge.css']) {
+        const css = read(dosya).replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of css.matchAll(/border-radius:\s*([^;}]+)/g)) {
+            for (const px of m[1].trim().split(/[\s/]+/)) {
+                assert.ok(/^(0|2px|4px)$/.test(px), `${dosya}: border-radius ${m[1]}`);
+            }
         }
+        for (const m of css.matchAll(/(?:border(?:-[a-z]+)*|outline(?:-color)?):\s*([^;}]+)/g)) {
+            assert.ok(!/rgba|hsla|transparent/.test(m[1]), `${dosya}: saydam çizgi ${m[0]}`);
+        }
+        for (const m of css.matchAll(/box-shadow:\s*([^;}]+)/g)) {
+            if (m[1].trim() === 'none') continue;
+            // [inset] x y bulanıklık renk → bulanıklık 0 olmalı
+            assert.match(m[1].trim(), /^(inset )?(-?\d+(px)?) (-?\d+(px)?) 0 \S+$/, `${dosya}: bulanık gölge ${m[1]}`);
+        }
+        assert.ok(!/backdrop-filter|filter:\s*blur/.test(css), dosya + ': buzlu cam');
     }
+});
+
+test('cihaz etiketindeki sürüm eklentinin sürümüyle aynı', () => {
+    const [ana, ara] = JSON.parse(read('manifest.json')).version.split('.');
+    for (const dosya of ['src/ui.js', 'src/popup.html', 'src/welcome.html', 'src/belge.css']) {
+        const m = read(dosya).match(/ORTU \/\/ SEC-MOD v(\d+\.\d+)/);
+        assert.ok(m, dosya + ': etiket yok');
+        assert.equal(m[1], ana + '.' + ara, dosya);
+    }
+});
+
+test('STATUS etiketi süs değil: koruma kapalıyken ARMED yazmıyor', () => {
+    const css = read('src/popup.html');
+    for (const [sinif, yazi] of [['kismi', 'PARTIAL'], ['kapali', 'DISARMED'], ['disarida', 'NO LINK']]) {
+        assert.match(css, new RegExp('\\.durum\\.' + sinif + " #status \\.dot::before \\{ content: 'STATUS: " + yazi));
+    }
+    // Popup'a gelebilen her durum ya "tam" ya da yukarıdakilerden biri.
+    const seviyeler = new Set([...read('src/policy.js').matchAll(/level: '(\w+)'/g)].map((m) => m[1]));
+    assert.deepEqual([...seviyeler].sort(), ['disarida', 'kapali', 'kismi', 'tam']);
+});
+
+test('bariyer yükselirken gelen tıklama karar vermiyor', () => {
+    // Bariyer gönder düğmesinin durduğu yere geliyor; çift tıklamanın ikinci
+    // tıkı bir tuşa ya da şaltere düşmemeli.
+    const css = read('src/ui.js');
+    assert.match(css, /\.panel > \* \{ animation: kilitli \.5s step-end \}/);
+    assert.match(css, /@keyframes kilitli \{ from \{ pointer-events: none \} \}/);
+    assert.match(css, /\.panel > \* \{ animation-duration: \.5s !important \}/, 'hareketi azalt açıkken de sürmeli');
+});
+
+test('gömülü yazı tipi dosyanın aynısı, siteye açılmıyor ve lisansı yanında', () => {
+    const veri = read('src/yazi.js').match(/ORTU_YAZI_VERI = '([A-Za-z0-9+/=]+)'/)[1];
+    assert.ok(Buffer.from(veri, 'base64').equals(fs.readFileSync(path.join(__dirname, 'src/mono.woff2'))),
+        'node tools/make-font.js çalıştır');
+    assert.match(read('src/mono-OFL.txt'), /SIL OPEN FONT LICENSE Version 1\.1/i);
+    assert.equal(JSON.parse(read('manifest.json')).web_accessible_resources, undefined);
 });
 
 test('her i18n anahtarı üç dilde de var', () => {

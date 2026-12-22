@@ -31,7 +31,7 @@ aynı işi sohbetten ayrılmadan yapar.
 - **261 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v0.9.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v1.0.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -75,7 +75,7 @@ Yukarıdaki veriler kurgusaldır.
 
 **Gidecek metin** bloğu son kontroldür: yapay zekâya tam olarak ne ulaşacağını
 gösterir. Bir satırın işaretini kaldırdığın anda blok yeniden hesaplanır, o veri
-üstü çizili görünür ve **açık gidecek** uyarısı alır. Yani göndermeden
+turuncu kesik çerçeveyle görünür ve **açık gidecek** uyarısı alır. Yani göndermeden
 önce hem "ne bulundu" hem "ne gidiyor" listesini görürsün.
 
 **Neden gönderim anı?** Elle yazdığın veri yalnızca buradan geçer ve veri tam o
@@ -230,7 +230,9 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
   olmadığını denetliyor. Eklentinin sayfalarında dışarı bağlantı ayrıca
   `connect-src 'none'` ile kapalı; bunu Chrome uygular.
 - Tek üçüncü taraf kod, PDF okumak için `vendor/pdfjs/` (Mozilla pdf.js 5.4.624,
-  Apache-2.0, değiştirilmeden). Yalnızca belge sayfasında yükleniyor.
+  Apache-2.0, değiştirilmeden). Yalnızca belge sayfasında yükleniyor. Yazı tipi
+  JetBrains Mono (SIL OFL 1.1) da pakette; hiçbir yazı tipi indirilmiyor ve
+  gezdiğin sitelere hiçbir dosya açılmıyor.
 - Token → gerçek değer haritası `chrome.storage.session` içinde tutulur:
   **yalnızca bellekte**, diske yazılmaz, tarayıcı kapanınca silinir, popup'tan
   temizlenebilir.
@@ -313,6 +315,7 @@ src/i18n.js              Kullanıcının gördüğü her metin, üç dilde
 src/policy.js            Saf karar mantığı: profiller, modlar, ayar göçü, maskeleme
 src/ui.js                Panel, rozet, bildirim — kapalı shadow DOM içinde yalıtılmış
 src/content.js           Gönderim koruması, yapıştırma koruması, yazarken rozet
+src/mono.woff2, yazi.js  Gömülü yazı tipi (yazi.js dosyadan üretilir)
 src/background.js        Service worker: token haritası, menü, kısayol, denetim kaydı
 src/popup.html/.js       Ayarlar ve "Dene" alanı
 src/welcome.html/.js     İlk açılış tanıtımı

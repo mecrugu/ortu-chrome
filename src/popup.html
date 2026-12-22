@@ -4,252 +4,287 @@
 <meta charset="utf-8">
 <title>Örtü</title>
 <style>
-  /* Obsidyen & Kehribar. Sayfa üstü panelle (ui.js) aynı palet ve anlamlar:
-     kehribar yakalandı ya da dikkat, adaçayı örtüldü ya da açık ve güvende. */
+  /* Endüstriyel kriptografi modülü: sayfa içi bariyerle (ui.js) aynı palet.
+     Turuncu yakalandı ya da korumasız, yeşil kilitli ya da devrede. Köşeler
+     keskin, çizgiler 1.5px ve opak, bulanık gölge yok. */
   :root {
     color-scheme: dark;
-    --obsidyen: #121214; --komur: #1C1C1F;
-    --kenar: rgba(255, 255, 255, .08); --kenar2: rgba(255, 255, 255, .16);
-    --ust: rgba(255, 255, 255, .06); --sinir: #71717A;
-    --metin: #F4F4F5; --kul: #A1A1AA;
-    --kehribar: #F59E0B; --kehribar-hi: #FBB13C; --kehribar-ince: rgba(245, 158, 11, .12); --kehribar-kenar: rgba(245, 158, 11, .36);
-    --adacayi: #34D399;
-    --ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    --kilit: path(evenodd, "M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5h.4A1.3 1.3 0 0 1 9.5 6.3v4.1a1.3 1.3 0 0 1-1.3 1.3H1.8A1.3 1.3 0 0 1 .5 10.4V6.3A1.3 1.3 0 0 1 1.8 5zM3.5 5h3V3.6a1.5 1.5 0 0 0-3 0zM5 7.2a.9.9 0 0 0-.5 1.65V10h1V8.85A.9.9 0 0 0 5 7.2z");
-    --perde: path("M0 .5h11v1.7H0zM.8 3h4.4C5 6.3 3.9 8.9 2.7 11.5H.8zM10.2 3H5.8C6 6.3 7.1 8.9 8.3 11.5h1.9z");
-    --perde-buyuk: path("M0 .8h16.5v2.5H0zM1.2 4.5h6.6C7.5 9.5 5.9 13.3 4 17.2H1.2zM15.3 4.5H8.7C9 9.5 10.6 13.3 12.5 17.2h2.8z");
-    --kivrim: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0, rgba(255,255,255,.012) 7px, rgba(0,0,0,.13) 13px, rgba(255,255,255,.012) 19px, rgba(255,255,255,.05) 26px);
+    --karbon: #09090B; --beyaz: #FFFFFF; --gri: #A9A9B2;
+    --turuncu: #FF4F00; --yesil: #00FF66;
+    --cizgi: #FFFFFF; --cizgi2: #6F6F7A; --sonuk: #33333A;
+    --mono: "Ortu Mono", "JetBrains Mono", "Space Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --izgara: radial-gradient(circle, #2B2B31 1px, transparent 1.3px) 0 0 / 9px 9px;
+    --serit: repeating-linear-gradient(-45deg, #FF4F00 0 11px, #09090B 11px 22px);
+    --kilit: path(evenodd, "M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5H10v7H0V5zM3.7 5h2.6V3.6a1.3 1.3 0 0 0-2.6 0zM4.2 7v3h1.6V7z");
+    --simge: linear-gradient(#09090B 0 0) 13px 13px / 22px 3px no-repeat, linear-gradient(#09090B 0 0) 9px 50% / 30px 8px no-repeat, linear-gradient(#09090B 0 0) 13px calc(100% - 13px) / 14px 3px no-repeat, #FF4F00;
+    --kanat: linear-gradient(#000 0 0);
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent }
-  /* .row { display: flex } yazar stili, tarayıcının [hidden] kuralını eziyor:
-     bu olmadan gizlenmesi gereken satır her zaman görünüyordu. */
+  @font-face { font-family: "Ortu Mono"; src: url(mono.woff2) format("woff2"); font-weight: 400 800; font-display: block }
+  * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; scrollbar-width: thin; scrollbar-color: #FFFFFF #09090B }
   [hidden] { display: none !important }
-  body { width: 380px; background: var(--obsidyen); color: var(--metin); font: 13px/1.5 var(--ui); -webkit-font-smoothing: antialiased }
+  body { background: var(--izgara), var(--karbon); color: var(--beyaz); font-family: var(--mono); font-feature-settings: "calt" 0; -webkit-font-smoothing: antialiased }
+  button, input, textarea { font: inherit; color: inherit }
+  button { cursor: pointer }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: -5px }
+  body { width: 380px; font-size: 12.5px; line-height: 1.5; font-weight: 500 }
 
-  /* Popup'ın üstünde asılı tül: tek süs. */
-  header { position: relative; display: flex; align-items: center; gap: 10px; padding: 18px 16px 16px }
-  header::before {
-    content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--kivrim);
-    -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
-  }
-  header > * { position: relative }
-  h1 { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 650; letter-spacing: -.015em; line-height: 1.1 }
-  h1::before { content: ''; width: 16.5px; height: 18px; background: var(--kehribar); clip-path: var(--perde-buyuk) }
-  .switch { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; cursor: pointer }
-  .switch span { font-size: 12px; color: var(--kul) }
+  /* Bölmeler tek bir ızgara; komşu bölmeler çizgiyi paylaşıyor. */
+  .modul { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+  .modul > * { grid-column: 1 / -1; border-bottom: 1.5px solid var(--cizgi); min-width: 0 }
+  /* Yan yana bölmeler üç satırı paylaşıyor: başlık, tuşlar ve açıklama hizalı. */
+  .modul > .yari { grid-column: auto; grid-row: span 3; display: grid; grid-template-rows: subgrid }
+  .modul > .sag { border-left: 1.5px solid var(--cizgi) }
 
-  /* Anahtarlar gerçek onay kutusu: klavye ve ekran okuyucu davranışı bedava. */
+  header { display: flex; align-items: stretch; height: 56px; background: var(--izgara), var(--karbon) }
+  header::before { content: ''; flex: none; width: 48px; border-right: 1.5px solid var(--cizgi); background: var(--simge) }
+  h1 { display: flex; align-items: center; padding: 0 14px; font-size: 25px; font-weight: 800; letter-spacing: -.03em; text-transform: uppercase; background: var(--karbon); border-right: 1.5px solid var(--cizgi) }
+  .switch { margin-left: auto; display: flex; align-items: center; padding: 0 12px; cursor: pointer; background: var(--karbon); border-left: 1.5px solid var(--cizgi) }
+  /* Şalterin üstünde zaten ON / OFF yazıyor; etiket ekran okuyucu için. */
+  .switch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .switch input { width: 92px; height: 34px; font-size: 13px }
+  /* Seri plakası */
+  .plaka { display: flex; justify-content: space-between; padding: 5px 12px; font-size: 10.5px; font-weight: 700; background: var(--beyaz); color: var(--karbon) }
+
+  /* Mekanik şalter */
   input[type=checkbox] {
-    appearance: none; flex: none; position: relative; cursor: pointer;
-    width: 36px; height: 21px; border-radius: 999px;
-    border: 1.5px solid var(--sinir); background: var(--obsidyen);
-    transition: background-color .2s, border-color .2s;
+    appearance: none; flex: none; width: 76px; height: 28px; cursor: pointer;
+    display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--cizgi); border-radius: 2px; background: var(--karbon);
+    font: 800 11px/1 var(--mono); color: var(--gri);
   }
-  input[type=checkbox]::after {
-    content: ''; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px;
-    border-radius: 50%; background: var(--kul); transition: transform .2s ease-out, background-color .2s;
+  input[type=checkbox]::before, input[type=checkbox]::after { display: grid; place-items: center }
+  input[type=checkbox]::before { content: 'ON' / '' }
+  input[type=checkbox]::after { content: 'OFF' / ''; border-left: 1.5px solid var(--cizgi) }
+  input[type=checkbox]:checked::before { background: var(--yesil); color: var(--karbon); box-shadow: inset 0 -4px 0 #00A844 }
+  input[type=checkbox]:not(:checked)::after { background: var(--turuncu); color: var(--karbon); box-shadow: inset 0 -4px 0 #A83400 }
+  input[type=checkbox]:active { transform: translateY(1px) }
+  input[type=checkbox]:focus-visible { outline-color: var(--beyaz); outline-offset: 3px }
+  input[type=checkbox]:disabled { opacity: .4; cursor: default }
+  /* Uyum taraması koruma değil hatırlatma: kapalı olması tehlike sayılmaz. */
+  .uyum input[type=checkbox]:checked::before { background: var(--beyaz); box-shadow: inset 0 -4px 0 #9A9AA3 }
+  .uyum input[type=checkbox]:not(:checked)::after, #typingHints:not(:checked)::after { background: var(--sonuk); color: var(--beyaz); box-shadow: inset 0 -4px 0 #1B1B20 }
+
+  /* Durum: "burada korunuyor muyum" popup'ın ilk cevabı. Etiketi durum sınıfı
+     belirliyor, süs değil: koruma kapalıyken ARMED yazmaz. */
+  .durum { background: var(--karbon) }
+  #status { display: grid; grid-template-columns: 132px minmax(0, 1fr); font-size: 12px; font-weight: 700 }
+  #status .dot { display: grid; place-items: center; min-height: 46px; padding: 6px; font-size: 11.5px; font-weight: 800; line-height: 1.35; text-align: center; background: var(--yesil); color: var(--karbon); border-right: 1.5px solid var(--cizgi) }
+  #status .dot::before { content: 'STATUS: ARMED' / '' }
+  .durum.kismi #status .dot::before { content: 'STATUS: PARTIAL' / '' }
+  .durum.kapali #status .dot::before { content: 'STATUS: DISARMED' / '' }
+  .durum.disarida #status .dot::before { content: 'STATUS: NO LINK' / '' }
+  .durum.kismi #status .dot, .durum.kapali #status .dot { background: var(--turuncu) }
+  .durum.disarida #status .dot { background: var(--beyaz) }
+  #statusText { align-self: center; padding: 7px 12px }
+  .durum.kapali #statusText, .durum.kismi #statusText { color: var(--turuncu) }
+  .row { display: flex; align-items: center; gap: 12px }
+  .row label { flex: 1; min-width: 0; cursor: pointer }
+  .durum .row { border-top: 1.5px solid var(--cizgi); padding: 8px 12px }
+  .site { display: block; font-size: 13px; font-weight: 700; word-break: break-all }
+  .row small { display: block; font-size: 11px; color: var(--gri) }
+
+  .belge { position: relative; display: block; width: 100%; padding: 11px 54px 12px 60px; text-align: left; border-width: 0 0 1.5px; background: var(--karbon) }
+  /* Yuvasından çıkan kağıt, üstünde bir sansür şeridi */
+  .belge::before {
+    content: ''; position: absolute; left: 13px; top: 12px; width: 32px; height: 36px; border: 1.5px solid var(--cizgi);
+    background:
+      linear-gradient(#09090B 0 0) 5px 7px / 19px 2px no-repeat, linear-gradient(#FF4F00 0 0) 5px 13px / 19px 6px no-repeat,
+      linear-gradient(#09090B 0 0) 5px 23px / 12px 2px no-repeat, var(--beyaz);
   }
-  input[type=checkbox]:checked { background: var(--adacayi); border-color: var(--adacayi) }
-  input[type=checkbox]:checked::after { transform: translateX(15px); background: var(--obsidyen) }
-  input[type=checkbox]:disabled { opacity: .45; cursor: default }
-  /* Uyum taraması koruma değil hatırlatma; "güvende" rengini taşımıyor. */
-  .uyum input[type=checkbox]:checked { background: var(--metin); border-color: var(--metin) }
+  .belge::after { content: '→' / ''; position: absolute; right: 0; top: 0; bottom: 0; width: 42px; display: grid; place-items: center; font-size: 17px; font-weight: 800; border-left: 1.5px solid var(--cizgi) }
+  .belge b { display: block; font-size: 13px; font-weight: 800; text-transform: uppercase }
+  .belge small { display: block; font-size: 11px; line-height: 1.4; color: var(--gri) }
+  .belge:hover { background: var(--beyaz); color: var(--karbon) }
+  .belge:hover small { color: var(--karbon) }
 
-  /* Durum ve site anahtarı tek kartta ve en üstte: "burada korunuyor muyum"
-     popup'ın ilk cevabı olmalı. */
-  .durum, .belge, section { margin: 0 12px 8px; background: var(--komur); border: 1px solid var(--kenar); border-radius: 12px }
-  #status { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; font-size: 13px; font-weight: 500; color: var(--adacayi) }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; margin-top: 5.5px }
-  .durum.kapali { border-color: var(--kehribar-kenar); background: var(--kehribar-ince) }
-  .durum.kapali #status { color: var(--kehribar); font-weight: 600 }
-  .durum.disarida #status { color: var(--kul) }
-  .durum .row { margin: 0; padding: 11px 14px; border-top: 1px solid var(--kenar) }
+  section { background: var(--karbon); display: flex; flex-direction: column }
+  h2 { display: flex; align-items: stretch; min-height: 30px; font-size: 11.5px; font-weight: 800; line-height: 1.25; text-transform: uppercase; border-bottom: 1.5px solid var(--cizgi) }
+  h2 i { flex: none; display: grid; place-items: center; width: 40px; font-style: normal; font-size: 11px; background: var(--beyaz); color: var(--karbon) }
+  h2 span { padding: 6px 10px; align-self: center }
+  /* Seçici tuşlar: üst üste, tam en, seçili olan ters yüz */
+  .seg { display: grid; align-content: start }
+  .seg button { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 6px 10px; border: 0; border-bottom: 1.5px solid var(--cizgi2); background: var(--karbon); text-align: left; font-size: 11.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere }
+  .seg button::before { content: ''; flex: none; width: 8px; height: 8px; border: 1.5px solid currentColor }
+  .seg button:last-child { border-bottom-color: var(--cizgi) }
+  .seg button:hover { background: #1B1B20 }
+  .seg button[aria-pressed="true"] { background: var(--beyaz); color: var(--karbon) }
+  .seg button[aria-pressed="true"]::before { background: var(--karbon) }
+  /* Korumayı kapatan seçim turuncu yanar. */
+  .seg button[data-key="kapali"][aria-pressed="true"] { background: var(--turuncu) }
+  .seg.yan { grid-auto-flow: column; grid-auto-columns: 1fr }
+  .seg.yan button { border-bottom: 0; justify-content: center }
+  .seg.yan button + button { border-left: 1.5px solid var(--cizgi) }
+  .seg.yan button::before { content: none }
+  .hint { padding: 8px 10px 10px; font-size: 11px; line-height: 1.5; color: var(--gri) }
+  section > .row { margin-top: auto; padding: 8px 10px; border-top: 1.5px solid var(--cizgi2); font-size: 12px; font-weight: 700; line-height: 1.3 }
+  .tekil { padding: 8px 12px; background: var(--karbon); font-size: 12px; font-weight: 700 }
+  .uyum > .row { padding-inline: 12px }
+  .uyum .hint { padding-inline: 12px }
+  .uyum .row + .hint { padding-top: 0 }
 
-  .belge {
-    position: relative; display: block; width: calc(100% - 24px); padding: 12px 14px 12px 42px; text-align: left;
-    font: inherit; color: var(--metin); cursor: pointer; transition: border-color .2s, background-color .2s;
-  }
-  .belge::before { content: ''; position: absolute; left: 15px; top: 15px; width: 16.5px; height: 18px; background: var(--kehribar); clip-path: var(--perde-buyuk) }
-  .belge:hover { border-color: var(--kehribar-kenar); background: #212124 }
-  .belge b { display: block; font-weight: 600 }
-  .belge small { font-size: 12px; color: var(--kul) }
+  textarea { display: block; width: 100%; min-height: 80px; resize: vertical; padding: 10px 12px; font-size: 12px; line-height: 1.55; border: 0; border-bottom: 1.5px solid var(--cizgi); background: var(--izgara), var(--karbon) }
+  textarea::placeholder { color: var(--gri) }
+  .tools { display: flex; align-items: stretch; border-bottom: 1.5px solid var(--cizgi) }
+  .uyum .tools { border-bottom: 0; border-top: 1.5px solid var(--cizgi) }
+  .tools .site { align-self: center; margin-left: auto; padding: 0 12px; font-size: 11px; color: var(--gri) }
+  .link { min-height: 34px; padding: 7px 12px; border: 0; background: var(--karbon); font-size: 11px; font-weight: 700; line-height: 1.3; text-transform: uppercase; text-align: left }
+  .link:hover { background: var(--beyaz); color: var(--karbon) }
+  .tools .link { border-right: 1.5px solid var(--cizgi) }
+  .durum .row .link { flex: 1; margin: -8px -12px; min-height: 40px }
 
-  .site { display: block; font-family: var(--mono); font-size: 12px; color: var(--metin); word-break: break-all }
-  .row label small { display: block; font-size: 11.5px; color: var(--kul) }
-
-  section { padding: 13px 14px 14px }
-  h2 { font-size: 13px; font-weight: 600; margin-bottom: 9px }
-  .seg { display: flex; gap: 3px; flex-wrap: wrap; padding: 3px; background: var(--obsidyen); border: 1px solid var(--kenar); border-radius: 10px }
-  .seg button {
-    flex: 1 1 auto; font: inherit; font-size: 12.5px; padding: 6px 10px; border-radius: 7px; min-height: 32px;
-    border: 0; background: transparent; color: var(--kul); cursor: pointer; transition: background-color .2s, color .2s;
-  }
-  .seg button:hover { background: var(--ust); color: var(--metin) }
-  .seg button[aria-pressed="true"] { background: var(--metin); color: var(--obsidyen); font-weight: 600 }
-  #style button { font-family: var(--mono); font-size: 12px }
-  .hint { font-size: 12px; color: var(--kul); margin-top: 9px }
-
-  .row { display: flex; align-items: center; gap: 10px; margin-top: 11px; font-size: 13px }
-  .row label { cursor: pointer; flex: 1; min-width: 0 }
-
-  textarea {
-    width: 100%; min-height: 76px; resize: vertical;
-    background: var(--obsidyen); color: var(--metin); border: 1px solid var(--sinir);
-    border-radius: 10px; padding: 10px 12px; font: 12.5px/1.55 var(--ui);
-  }
-  textarea::placeholder { color: var(--kul) }
-
-  .tools { display: flex; gap: 4px; margin: 6px 0 0 -8px; align-items: center }
-  .link {
-    background: none; border: 0; color: var(--metin); font: inherit; font-size: 12px;
-    text-decoration: underline; text-decoration-color: var(--sinir); text-underline-offset: 3px;
-    cursor: pointer; padding: 5px 8px; border-radius: 7px; transition: background-color .2s;
-  }
-  .link:hover { background: var(--ust) }
-  .durum .link { margin-left: -8px }
-  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--metin); outline-offset: 2px }
-
-  #found { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px }
-  .chip { font-size: 11.5px; background: var(--kehribar-ince); color: var(--kehribar); border: 1px solid var(--kehribar-kenar); padding: 2px 9px; border-radius: 999px }
-  .chip.bos { background: none; color: var(--kul); border-color: var(--kenar2) }
+  #found { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px }
+  #found:empty { display: none }
+  .chip { padding: 2px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1.5px solid var(--turuncu); color: var(--turuncu) }
+  .chip.sert { background: var(--turuncu); color: var(--karbon) }
+  .chip.bos { border-color: var(--cizgi2); color: var(--gri) }
+  /* Çıktı: delikli sürekli form kağıdı */
   #out {
-    margin-top: 10px; padding: 11px 13px; background: var(--obsidyen); border: 1px solid var(--kenar); border-radius: 10px;
-    font-size: 12.5px; line-height: 2.05; color: var(--metin);
-    white-space: pre-wrap; word-break: break-word; max-height: 190px; overflow-y: auto;
+    max-height: 210px; overflow-y: auto; padding: 10px 12px 16px 36px; border-top: 1.5px solid var(--cizgi);
+    color: var(--karbon); font-size: 12px; line-height: 28px; white-space: pre-wrap; overflow-wrap: anywhere;
+    background: radial-gradient(circle, #09090B 3px, transparent 3.4px) 0 0 / 22px 18px repeat-y local, linear-gradient(90deg, transparent 22px, #B9B9C1 22px 23.5px, transparent 23.5px) local, var(--beyaz);
+    scrollbar-color: #09090B #FFFFFF;
   }
   #out:empty { display: none }
-  /* Sansür kapsülü: perde ad ve yer, kilit tek başına kimlik belirleyen numara. */
+  /* Sansür şeridi: genişliği örttüğü değer kadar. Üstüne gelince panjur açılır.
+     Siyah ad ve yer, turuncu tek başına kimlik belirleyen numara. */
   .ort {
-    font-family: var(--mono); font-size: 11px; padding: 2px 7px 2px 6px; border-radius: 6px; white-space: nowrap;
-    border: 1px solid var(--kenar2); color: var(--metin);
-    background: linear-gradient(var(--komur), var(--komur)) no-repeat 0 0 / 100% 100%; animation: ortul .2s ease-out;
+    position: relative; display: inline-block; vertical-align: middle; max-width: 100%; height: 22px; overflow: hidden;
+    padding: 0 7px; font-size: 11.5px; font-weight: 700; line-height: 22px; white-space: nowrap; cursor: help;
+    background: #09090B; color: #FFFFFF; animation: bas .2s steps(6);
   }
-  .ort::before { content: ''; display: inline-block; width: 11px; height: 12px; margin-right: 6px; vertical-align: -2px; background: var(--adacayi); clip-path: var(--perde) }
-  .ort.sert::before { width: 10px; clip-path: var(--kilit) }
-  @keyframes ortul { from { background-size: 0 100% } }
-  /* Yazarken çıktı her tuşta yeniden kuruluyor; kapsüller yanıp sönmesin. */
+  .ort.sert { background: #FF4F00; color: #09090B }
+  .ort::before { content: attr(data-ham) / ''; display: block; height: 0; visibility: hidden }
+  .ort::after {
+    content: attr(data-ham) / ''; position: absolute; inset: 0; padding: 0 5.5px; line-height: 19px;
+    background: #FFFFFF; color: #09090B; border: 1.5px solid #09090B;
+    mask: var(--kanat) 0 0 / 100% 0 no-repeat, var(--kanat) 0 25% / 100% 0 no-repeat, var(--kanat) 0 50% / 100% 0 no-repeat, var(--kanat) 0 75% / 100% 0 no-repeat, var(--kanat) 0 100% / 100% 0 no-repeat;
+    transition: mask-size .22s steps(6);
+  }
+  .ort:hover::after { mask-size: 100% 23% }
+  @keyframes bas { from { clip-path: inset(0 100% 0 0) } }
+  /* Yazarken çıktı her tuşta yeniden basılıyor; şeritler oynamasın. */
   body:has(textarea:focus) .ort { animation: none }
-  #wider { margin-top: 9px; font-size: 12px; color: var(--kul) }
+  #wider { padding: 8px 12px; font-size: 11px; color: var(--gri); border-top: 1.5px solid var(--cizgi) }
   #wider:empty { display: none }
 
-  footer { display: flex; align-items: center; gap: 8px; padding: 6px 16px 2px; font-size: 12px; color: var(--kul) }
-  footer .spacer { flex: 1 }
-  /* Popup 600 pikselden uzun: rozet altta sabit ki kaydırmadan da görünsün. */
-  .yerel {
-    position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
-    margin-top: 10px; padding: 10px 12px; border-top: 1px solid var(--kenar); font-size: 11.5px; color: var(--kul);
-    background: var(--obsidyen);
-  }
-  .yerel::before { content: ''; flex: none; width: 10px; height: 12px; background: var(--adacayi); clip-path: var(--kilit) }
+  footer { display: flex; align-items: stretch; background: var(--karbon); border-bottom: 0 !important }
+  footer #total { align-self: center; padding: 0 12px; font-size: 11.5px; font-weight: 700 }
+  footer .spacer { flex: 1; background: var(--izgara) }
+  footer .link { border-left: 1.5px solid var(--cizgi); min-height: 38px }
+  /* Popup 600 pikselden uzun: plaka altta sabit ki kaydırmadan da görünsün. */
+  .yerel { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 34px; padding: 6px 10px; font-size: 10.5px; font-weight: 700; line-height: 1.35; text-transform: uppercase; color: var(--yesil); background: var(--karbon); border-top: 1.5px solid var(--cizgi) }
+  .yerel::before { content: ''; flex: none; width: 10px; height: 12px; background: var(--yesil); clip-path: var(--kilit) }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 </style>
 </head>
 <body>
-  <header>
-    <h1>Örtü</h1>
-    <label class="switch">
-      <input type="checkbox" id="enabled">
-      <span data-i18n="popup.on">açık</span>
-    </label>
-  </header>
+  <div class="modul">
+    <header>
+      <h1>Örtü</h1>
+      <label class="switch">
+        <input type="checkbox" id="enabled">
+        <span data-i18n="popup.on">açık</span>
+      </label>
+    </header>
+    <div class="plaka" aria-hidden="true"><span>ORTU // SEC-MOD v1.0</span><span>+ + + +</span></div>
 
-  <div class="durum" id="durum">
-    <div id="status" role="status"><span class="dot"></span><span id="statusText">Yükleniyor…</span></div>
-    <div class="row" id="siteRow">
-      <label for="siteOn"><span class="site" id="siteName"></span><small data-i18n="popup.siteOn">Bu sitede çalışsın</small></label>
-      <input type="checkbox" id="siteOn">
+    <div class="durum" id="durum">
+      <div id="status" role="status"><span class="dot"></span><span id="statusText">Yükleniyor…</span></div>
+      <div class="row" id="siteRow">
+        <label for="siteOn"><span class="site" id="siteName"></span><small data-i18n="popup.siteOn">Bu sitede çalışsın</small></label>
+        <input type="checkbox" id="siteOn">
+      </div>
+      <div class="row" id="addRow" hidden>
+        <button class="link" id="addSite" data-i18n="popup.addSite">Bu siteyi ekle (izin ister)</button>
+      </div>
+      <div class="row" id="removeRow" hidden>
+        <button class="link" id="removeSite" data-i18n="popup.removeSite">Bu siteyi kaldır (izni geri al)</button>
+      </div>
     </div>
-    <div class="row" id="addRow" hidden>
-      <button class="link" id="addSite" data-i18n="popup.addSite">Bu siteyi ekle (izin ister)</button>
-    </div>
-    <div class="row" id="removeRow" hidden>
-      <button class="link" id="removeSite" data-i18n="popup.removeSite">Bu siteyi kaldır (izni geri al)</button>
-    </div>
-  </div>
 
-  <button class="belge" id="belge"><b data-i18n="popup.belge">Belge maskele</b><small data-i18n="popup.belgeHint">Word ya da PDF’i yapay zekaya yüklemeden önce</small></button>
+    <button class="belge" id="belge"><b data-i18n="popup.belge">Belge maskele</b><small data-i18n="popup.belgeHint">Word ya da PDF’i yapay zekaya yüklemeden önce</small></button>
 
-  <section>
-    <h2 data-i18n="popup.onSend">Gönderirken</h2>
-    <div class="seg" id="sendMode"></div>
-    <p class="hint" id="sendHint"></p>
-  </section>
+    <section class="yari">
+      <h2><i aria-hidden="true">TX</i><span data-i18n="popup.onSend">Gönderirken</span></h2>
+      <div class="seg" id="sendMode"></div>
+      <p class="hint" id="sendHint"></p>
+    </section>
 
-  <section>
-    <h2 data-i18n="popup.onPaste">Yapıştırınca</h2>
-    <div class="seg" id="pasteMode"></div>
-    <p class="hint" id="pasteHint"></p>
-  </section>
+    <section class="yari sag">
+      <h2><i aria-hidden="true">RX</i><span data-i18n="popup.onPaste">Yapıştırınca</span></h2>
+      <div class="seg" id="pasteMode"></div>
+      <p class="hint" id="pasteHint"></p>
+    </section>
 
-  <section>
-    <h2 data-i18n="popup.scope">Kapsam</h2>
-    <div class="seg" id="profile"></div>
-    <p class="hint" id="profileHint"></p>
-    <div class="row">
+    <section class="yari">
+      <h2><i aria-hidden="true">SCP</i><span data-i18n="popup.scope">Kapsam</span></h2>
+      <div class="seg" id="profile"></div>
+      <p class="hint" id="profileHint"></p>
+    </section>
+
+    <section class="yari sag">
+      <h2><i aria-hidden="true">FMT</i><span data-i18n="popup.style">Maskeleme stili</span></h2>
+      <div class="seg" id="style"></div>
+      <p class="hint" id="styleHint"></p>
+    </section>
+
+    <div class="row tekil">
       <label for="typingHints" data-i18n="popup.typingHints">Yazarken de uyar</label>
       <input type="checkbox" id="typingHints">
     </div>
-  </section>
 
-  <section>
-    <h2 data-i18n="popup.style">Maskeleme stili</h2>
-    <div class="seg" id="style"></div>
-    <p class="hint" id="styleHint"></p>
-  </section>
+    <section class="uyum">
+      <h2><i aria-hidden="true">LAW</i><span data-i18n="popup.compliance">Uyum taraması</span></h2>
+      <p class="hint" data-i18n="popup.complianceHint">Metne dokunmaz, yalnızca hangi yükümlülüklerin doğabileceğini gösterir. Tarama tamamen yereldir.</p>
+      <div class="row">
+        <label for="gdprMode" data-i18n="popup.gdpr">GDPR değerlendirmesi</label>
+        <input type="checkbox" id="gdprMode">
+      </div>
+      <div class="row">
+        <label for="aiActMode" data-i18n="popup.aiAct">AB Yapay Zeka Yasası taraması</label>
+        <input type="checkbox" id="aiActMode">
+      </div>
+      <div class="row">
+        <label for="professional" data-i18n="popup.professional">Mesleki kullanım</label>
+        <input type="checkbox" id="professional">
+      </div>
+      <p class="hint" id="profHint" data-i18n="popup.professionalHint">Açıksa AI Act'te dağıtıcı (deployer) sayılırsınız ve Art. 26 yükümlülükleri gösterilir. Kapalıysa Art. 2(10) kişisel kullanım istisnası hatırlatılır.</p>
+      <div class="row">
+        <label for="auditLog" data-i18n="popup.auditLog">Denetim kaydı tut</label>
+        <input type="checkbox" id="auditLog">
+      </div>
+      <p class="hint" data-i18n="popup.auditHint">Yalnızca zaman, site, veri türü sayıları ve madde numaraları saklanır. Metin ve veri değeri hiçbir zaman kaydedilmez.</p>
+      <div class="tools" id="auditTools" hidden>
+        <button class="link" id="exportJson" data-i18n="popup.exportJson">JSON indir</button>
+        <button class="link" id="exportCsv" data-i18n="popup.exportCsv">CSV indir</button>
+        <button class="link" id="clearAudit" data-i18n="popup.clearAudit">Kaydı sil</button>
+        <span class="site" id="auditCount"></span>
+      </div>
+    </section>
 
-  <section class="uyum">
-    <h2 data-i18n="popup.compliance">Uyum taraması</h2>
-    <p class="hint" data-i18n="popup.complianceHint">Metne dokunmaz, yalnızca hangi yükümlülüklerin doğabileceğini gösterir. Tarama tamamen yereldir.</p>
-    <div class="row">
-      <label for="gdprMode" data-i18n="popup.gdpr">GDPR değerlendirmesi</label>
-      <input type="checkbox" id="gdprMode">
-    </div>
-    <div class="row">
-      <label for="aiActMode" data-i18n="popup.aiAct">AB Yapay Zeka Yasası taraması</label>
-      <input type="checkbox" id="aiActMode">
-    </div>
-    <div class="row">
-      <label for="professional" data-i18n="popup.professional">Mesleki kullanım</label>
-      <input type="checkbox" id="professional">
-    </div>
-    <p class="hint" id="profHint" data-i18n="popup.professionalHint">Açıksa AI Act'te dağıtıcı (deployer) sayılırsınız ve Art. 26 yükümlülükleri gösterilir. Kapalıysa Art. 2(10) kişisel kullanım istisnası hatırlatılır.</p>
-    <div class="row">
-      <label for="auditLog" data-i18n="popup.auditLog">Denetim kaydı tut</label>
-      <input type="checkbox" id="auditLog">
-    </div>
-    <p class="hint" data-i18n="popup.auditHint">Yalnızca zaman, site, veri türü sayıları ve madde numaraları saklanır. Metin ve veri değeri hiçbir zaman kaydedilmez.</p>
-    <div class="tools" id="auditTools" hidden>
-      <button class="link" id="exportJson" data-i18n="popup.exportJson">JSON indir</button>
-      <button class="link" id="exportCsv" data-i18n="popup.exportCsv">CSV indir</button>
-      <button class="link" id="clearAudit" data-i18n="popup.clearAudit">Kaydı sil</button>
-      <span class="site" id="auditCount"></span>
-    </div>
-  </section>
+    <section>
+      <h2><i aria-hidden="true">TST</i><span data-i18n="popup.try">Dene</span></h2>
+      <textarea id="try" placeholder="Bir metin yaz; neyin yakalandığını ve maskeli halini gör."></textarea>
+      <div class="tools">
+        <button class="link" id="fill" data-i18n="popup.fillSample">Örnek metin doldur</button>
+        <button class="link" id="clearTry" data-i18n="popup.clear">Temizle</button>
+      </div>
+      <div id="found"></div>
+      <div id="out"></div>
+      <div id="wider"></div>
+    </section>
 
-  <section>
-    <h2 data-i18n="popup.try">Dene</h2>
-    <textarea id="try" placeholder="Bir metin yaz; neyin yakalandığını ve maskeli halini gör."></textarea>
-    <div class="tools">
-      <button class="link" id="fill" data-i18n="popup.fillSample">Örnek metin doldur</button>
-      <button class="link" id="clearTry" data-i18n="popup.clear">Temizle</button>
-    </div>
-    <div id="found"></div>
-    <div id="out"></div>
-    <div id="wider"></div>
-  </section>
+    <section>
+      <h2><i aria-hidden="true">LNG</i><span data-i18n="popup.language">Dil</span></h2>
+      <div class="seg yan" id="lang"></div>
+    </section>
 
-  <section>
-    <h2 data-i18n="popup.language">Dil</h2>
-    <div class="seg" id="lang"></div>
-  </section>
-
-  <footer>
-    <span id="total">0 veri maskelendi</span>
-    <span class="spacer"></span>
-    <button class="link" id="clearMaps" data-i18n="popup.clearMaps">Token haritasını sil</button>
-  </footer>
+    <footer>
+      <span id="total">0 veri maskelendi</span>
+      <span class="spacer"></span>
+      <button class="link" id="clearMaps" data-i18n="popup.clearMaps">Token haritasını sil</button>
+    </footer>
+  </div>
   <p class="yerel" data-i18n="popup.yerel">100% Lokal İşlem • Verileriniz Cihazınızdan Çıkmaz</p>
 
   <script src="../engine/dictionaries.js"></script>

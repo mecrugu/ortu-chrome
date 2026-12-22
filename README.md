@@ -31,7 +31,7 @@ the real names on the same page. If you use the Claude desktop app,
 - **261 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v0.9.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v1.0.0. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -77,7 +77,7 @@ The data above is fictional.
 
 The **text that will be sent** block is the final check: it shows exactly what
 reaches the AI. The moment you untick a row the block is recomputed, that value
-appears struck through and gets a **goes out in the clear** warning. So
+appears in a dashed orange frame and gets a **goes out in the clear** warning. So
 before sending you see both lists: what was found and what is going out.
 
 **Why the moment of sending?** Text you type by hand passes through here and
@@ -233,7 +233,9 @@ permission back.
   `sendBeacon` call. Outgoing connections from the extension's pages are also
   blocked with `connect-src 'none'`, which Chrome enforces.
 - The only third-party code is `vendor/pdfjs/`, for reading PDFs (Mozilla pdf.js
-  5.4.624, Apache-2.0, unmodified). It loads on the document page only.
+  5.4.624, Apache-2.0, unmodified). It loads on the document page only. The
+  typeface, JetBrains Mono (SIL OFL 1.1), is bundled too; no font is downloaded
+  and no file is exposed to the sites you visit.
 - The token-to-value map lives in `chrome.storage.session`: **memory only**,
   never written to disk, cleared when the browser closes, and clearable from the
   popup.
@@ -318,6 +320,7 @@ src/i18n.js              Every user-visible string, in three languages
 src/policy.js            Pure decision logic: profiles, modes, migration, masking
 src/ui.js                Panel, badge, toast — isolated in a closed shadow DOM
 src/content.js           Send protection, paste protection, typing badge
+src/mono.woff2, yazi.js  Bundled typeface (yazi.js is generated from the font file)
 src/background.js        Service worker: token map, menus, shortcuts, audit log
 src/popup.html/.js       Settings and the "Try it" box
 src/welcome.html/.js     First-run walkthrough

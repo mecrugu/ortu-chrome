@@ -1,7 +1,13 @@
 # Değişiklik günlüğü
 
-Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-1.0.0.md`, `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
 `CHANGELOG-0.6.0.md`, `CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 1.0.0 — kriptografi modülü
+
+Arayüz sıfırdan: onay ekranı alttan kalkan bir güvenlik bariyeri, maskeler
+beyaz kağıtta sansür şeridi. Maskeleme mantığı değişmedi. Ayrıntı:
+`CHANGELOG-1.0.0.md`.
 
 ## 0.9.0 — Obsidyen & Kehribar
 

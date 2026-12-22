@@ -3,9 +3,8 @@
 // Bağımlılık yok: PNG'yi elle kodluyoruz (zlib Node'da hazır). Bir ikon için
 // sharp/canvas kurmak, "git clone yeter, build adımı yok" sözünü bozardı.
 //
-// Çizim: koyu yuvarlak zemin üstünde bir perde/örtü — üstte kapalı bir şerit,
-// altta kısmen açılmış iki kanat. Simge küçükken bile ayırt edilebilsin diye
-// biçim kaba tutuldu.
+// Çizim: turuncu plaka üstünde üç satır yazı, ortadaki sansür şeridiyle
+// kapatılmış. Kenarlar piksele oturuyor, 16 pikselde de keskin kalıyor.
 
 const fs = require('fs');
 const path = require('path');
@@ -14,10 +13,9 @@ const zlib = require('zlib');
 const OUT = path.join(__dirname, '..', 'icons');
 const SIZES = [16, 32, 48, 128];
 
-// ui.js paletiyle aynı: obsidyen zemin, kehribar perde, gölgede kalan kıvrım.
-const INK = [18, 18, 20];
-const AMBER = [245, 158, 11];
-const DIM = [92, 62, 14];
+// ui.js paletiyle aynı: --o-karbon, --o-turuncu.
+const KARBON = [9, 9, 11];
+const TURUNCU = [255, 79, 0];
 
 function crc32(buf) {
     let c, table = [];
@@ -61,40 +59,21 @@ function png(size, pixels) {
 
 function draw(size) {
     const px = Buffer.alloc(size * size * 4);
-    const set = (x, y, [r, g, b], a = 255) => {
-        if (x < 0 || y < 0 || x >= size || y >= size) return;
-        const i = (y * size + x) * 4;
-        px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = a;
-    };
-    const c = (size - 1) / 2;
-    const rad = size * 0.48;
-    const railY = size * 0.24;
-    const railH = Math.max(1, size * 0.09);
-
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const d = Math.hypot(x - c, y - c);
-            if (d > rad) continue;                       // yuvarlak zeminin dışı şeffaf
-            set(x, y, INK);
-
-            // Askı çubuğu
-            if (y >= railY && y < railY + railH && Math.abs(x - c) < rad * 0.78) {
-                set(x, y, AMBER);
-                continue;
+    const r = (oran) => Math.round(size * oran);
+    const kutu = (x0, y0, x1, y1, [k, y, m]) => {
+        for (let j = y0; j < y1; j++) {
+            for (let i = x0; i < x1; i++) {
+                const n = (j * size + i) * 4;
+                px[n] = k; px[n + 1] = y; px[n + 2] = m; px[n + 3] = 255;
             }
-            if (y < railY + railH) continue;
-
-            // İki kanat: ortaya doğru açılan bir aralık bırakırlar
-            const t = (y - railY - railH) / (size - railY - railH);   // 0 üst, 1 alt
-            const gap = size * (0.03 + 0.16 * t);
-            const dx = x - c;
-            if (Math.abs(dx) < gap) continue;                          // aradaki boşluk
-            if (Math.abs(dx) > rad * 0.82) continue;
-            // Kanat kıvrımı: dikey şeritler
-            const band = Math.floor((Math.abs(dx) - gap) / Math.max(1, size * 0.07)) % 2;
-            set(x, y, band ? AMBER : DIM);
         }
-    }
+    };
+    const ince = Math.max(2, r(0.09)), kalin = Math.max(4, r(0.25));
+    const kenar = r(0.19), orta = Math.round((size - kalin) / 2);
+    kutu(0, 0, size, size, TURUNCU);
+    kutu(kenar, r(0.19), size - kenar, r(0.19) + ince, KARBON);          // üst satır
+    kutu(r(0.08), orta, size - r(0.08), orta + kalin, KARBON);           // sansür şeridi
+    kutu(kenar, size - r(0.19) - ince, r(0.6), size - r(0.19), KARBON);  // yarım kalan satır
     return px;
 }
 

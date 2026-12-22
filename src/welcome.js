@@ -116,11 +116,13 @@
             chips.appendChild(c);
         }
         const maskeli = ortuMask(metin, bulgular, { style: settings.style, labels: L, adlar: ortuTokenNames(lang) });
+        const ham = new Map(bulgular.map((f) => [f.index, f.value]));
         $('out').replaceChildren(...maskeli.parcalar.map((p) => {
             if (p.tur !== 'maske') return document.createTextNode(p.metin);
             const n = document.createElement('span');
             n.className = ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort';
             n.textContent = p.metin;
+            n.dataset.ham = ham.get(p.index) || p.metin;   // panjur açılınca görünen
             return n;
         }));
     }

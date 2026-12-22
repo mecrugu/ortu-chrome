@@ -19,10 +19,11 @@ const SRC = [path.join(__dirname, '..', 'src'), path.join(__dirname, '..', '..',
 const DOSYALAR = {
     '': ['text/html', path.join(__dirname, 'onay.html')],
     'belge.css': ['text/css', path.join(SRC, 'belge.css')],
+    'mono.woff2': ['font/woff2', path.join(SRC, 'mono.woff2')],
     'belge-ekran.js': ['text/javascript', path.join(SRC, 'belge-ekran.js')],
     'onay-sayfa.js': ['text/javascript', path.join(__dirname, 'onay-sayfa.js')],
 };
-for (const d of Object.values(DOSYALAR)) d.push(fs.readFileSync(d[1], 'utf8'));
+for (const d of Object.values(DOSYALAR)) d.push(fs.readFileSync(d[1]));
 const EN_BUYUK = 40 * 1024 * 1024;
 const OMUR = 20 * 60 * 1000;
 const DILLER = ['tr', 'en', 'es'];
@@ -97,8 +98,8 @@ async function onayAc(oturum, { ac = tarayicidaAc } = {}) {
             const yol = parca[2] || '';
             if (req.method === 'GET' && Object.hasOwn(DOSYALAR, yol)) {
                 const [tur, , icerik] = DOSYALAR[yol];
-                return yaz(200, tur + '; charset=utf-8', icerik, {
-                    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+                return yaz(200, tur.startsWith('font/') ? tur : tur + '; charset=utf-8', icerik, {
+                    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
                 });
             }
             // Özel başlık başka bir sayfadan ön onaysız gönderilemiyor.

@@ -6,9 +6,9 @@
 // veriyi okumasını gerçekten engelliyor. Bu sadece kozmetik bir yalıtım değil,
 // gizlilik sınırının kendisi.
 //
-// Tasarım kararı: panel ekranın ORTASINDA açılır. Sohbet kutusu her zaman
-// sayfanın en altında olduğu için alta yapışan bir panel gönder düğmesinin
-// üstüne biniyor ve kullanıcı kararı okumadan tıklıyordu.
+// Tasarım kararı: panel ekranın ALTINDAN kalkan bir bariyer; mesaj kutusunu
+// mühürler. Alta yapışmanın bilinen tehlikesi (gönder düğmesinin üstüne binip
+// ikinci tıkla kararı da aldırmak) stil bölümünde iki önlemle kapatıldı.
 
 const ORTU_UI = (() => {
     let host = null, root = null;
@@ -25,313 +25,337 @@ const ORTU_UI = (() => {
 
     const CSS = `
     :host { all: initial; }
-    * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent }
+    * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; scrollbar-width: thin; scrollbar-color: #FFFFFF #09090B }
 
-    /* Obsidyen & Kehribar. Renkler host'a değil iç öğelere yazılıyor: host
-       sayfanın DOM'unda durur ve sayfanın kendi CSS'i oradaki değişkenleri
-       ezebilir. İçerideki öğelere ulaşamaz.
+    /* Endüstriyel kriptografi modülü. Renkler host'a değil iç öğelere
+       yazılıyor: host sayfanın DOM'unda durur ve sayfanın kendi CSS'i oradaki
+       değişkenleri ezebilir. İçerideki öğelere ulaşamaz.
        İki renk, iki anlam:
-         kehribar  hassas veri yakalandı, karar bekliyor ya da açık gidecek
-         adaçayı   örtüldü, güvende
-       Gerisi fildişi ve kül. Üçüncü bir renk bilerek yok: yasak ve hata,
-       kehribarın dolu hali. */
+         turuncu  yakalandı, durduruldu ya da açık gidecek
+         yeşil    kilitlendi
+       Gerisi karbon ve saf beyaz. Köşeler keskin, çizgiler 1.5px ve opak,
+       gölge yalnızca sert ofset. Bu kuralları test.js denetliyor. */
     .backdrop, .badge, .toast {
-      --o-obsidyen: #121214; --o-komur: #1C1C1F; --o-cam: rgba(28, 28, 31, .85);
-      --o-kenar: rgba(255, 255, 255, .08); --o-kenar2: rgba(255, 255, 255, .16);
-      --o-ust: rgba(255, 255, 255, .06); --o-sinir: #71717A;
-      --o-metin: #F4F4F5; --o-kul: #A1A1AA;
-      --o-kehribar: #F59E0B; --o-kehribar-ince: rgba(245, 158, 11, .12); --o-kehribar-kenar: rgba(245, 158, 11, .36);
-      --o-adacayi: #34D399;
-      --o-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --o-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-      /* Simgeler SVG yolu olarak kırpılıyor, dosya ya da data: adresi değil:
+      --o-karbon: #09090B; --o-beyaz: #FFFFFF; --o-gri: #A9A9B2;
+      --o-turuncu: #FF4F00; --o-yesil: #00FF66;
+      --o-cizgi: #FFFFFF; --o-cizgi2: #6F6F7A; --o-sonuk: #33333A;
+      --o-mono: "Ortu Mono", "JetBrains Mono", "Space Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      /* Nokta ızgara: devre kartı dokusu. */
+      --o-izgara: radial-gradient(circle, #2B2B31 1px, transparent 1.3px) 0 0 / 9px 9px;
+      /* Uyarı şeridi. */
+      --o-serit: repeating-linear-gradient(-45deg, #FF4F00 0 11px, #09090B 11px 22px);
+      /* Simge: üç satır yazı, ortadaki sansürlü. Ağdan resim yüklenmiyor,
          bazı sitelerin güvenlik kuralı onları engelliyor. */
-      --o-kilit: path(evenodd, "M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5h.4A1.3 1.3 0 0 1 9.5 6.3v4.1a1.3 1.3 0 0 1-1.3 1.3H1.8A1.3 1.3 0 0 1 .5 10.4V6.3A1.3 1.3 0 0 1 1.8 5zM3.5 5h3V3.6a1.5 1.5 0 0 0-3 0zM5 7.2a.9.9 0 0 0-.5 1.65V10h1V8.85A.9.9 0 0 0 5 7.2z");
-      --o-perde: path("M0 .5h11v1.7H0zM.8 3h4.4C5 6.3 3.9 8.9 2.7 11.5H.8zM10.2 3H5.8C6 6.3 7.1 8.9 8.3 11.5h1.9z");
-      --o-perde-buyuk: path("M0 .8h16.5v2.5H0zM1.2 4.5h6.6C7.5 9.5 5.9 13.3 4 17.2H1.2zM15.3 4.5H8.7C9 9.5 10.6 13.3 12.5 17.2h2.8z");
+      --o-kilit: path(evenodd, "M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5H10v7H0V5zM3.7 5h2.6V3.6a1.3 1.3 0 0 0-2.6 0zM4.2 7v3h1.6V7z");
+      font-family: var(--o-mono); font-feature-settings: "calt" 0; -webkit-font-smoothing: antialiased;
+      color-scheme: dark;
     }
 
+    /* Arkadaki sayfa yarım ton baskıya dönüyor: orada, ama artık çalışmıyor. */
     .backdrop {
       position: fixed; inset: 0; z-index: 2147483646;
-      background: rgba(18, 18, 20, .55);
-      display: grid; place-items: center;
-      font-family: var(--o-ui); -webkit-font-smoothing: antialiased;
-      /* Saydamlık değil renk canlanıyor: üst öğe saydamken içindeki
-         backdrop-filter çalışmıyor ve bulanıklık sonradan birden geliyordu. */
-      animation: karar .2s ease-out;
+      background: radial-gradient(circle, #09090B 1.2px, transparent 1.45px) 0 0 / 4px 4px, rgba(9, 9, 11, .5);
+      display: grid; align-items: end;
+      animation: belir .16s steps(4);
     }
-    @keyframes karar { from { background-color: rgba(18, 18, 20, 0) } }
-
-    /* Buzlu cam: arkadaki sohbet seçilmez ama orada olduğu hissedilir.
-       Ayrımı gölge değil ince kenar yapıyor; bilinmeyen bir arka planda gölge
-       kaybolur, kenar kaybolmaz. */
-    .panel {
-      width: min(560px, calc(100vw - 32px));
-      max-height: min(720px, calc(100vh - 48px));
-      display: flex; flex-direction: column;
-      background: var(--o-cam); color: var(--o-metin);
-      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-      border: 1px solid var(--o-kenar2); border-radius: 16px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, .55);
-      overflow: hidden; color-scheme: dark;
-      animation: perde-iner .2s cubic-bezier(.2, .7, .3, 1);
-    }
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .panel { background: var(--o-komur) }
-    }
-
     @keyframes belir { from { opacity: 0 } }
-    @keyframes perde-iner {
-      from { opacity: 0; clip-path: inset(0 -80px 100% -80px) }
-      to { opacity: 1; clip-path: inset(0 -80px -80px -80px) }
-    }
-    /* Kapsülün zemini soldan sağa çekilir; metin hiç kaybolmaz. */
-    @keyframes ortul { from { background-size: 0 100% } }
-    @keyframes yuksel { from { opacity: 0; transform: translateY(6px) } }
 
-    /* Kartın üstünde asılı tül: tek süs bu, bilgi taşıyan hiçbir yerde yok. */
+    /* ── Güvenlik bariyeri ──
+       Ekranın altından kalkıp mesaj kutusunu mühürlüyor. Alta yapışan bir
+       panelin bilinen tehlikesi gönder düğmesinin üstüne binmesi: düğmeye çift
+       tıklayan, ikinci tıkla kararı da vermiş oluyordu. İki önlem var. Bariyer
+       ilk yarım saniye tıklama almıyor (yükselirken imlecin altından geçen
+       şalterler dahil) ve sayfanın gönder düğmesinin durduğu sağ alt bölgede
+       yalnızca "Maskele" var; "Olduğu gibi" solda. */
+    .panel {
+      width: 100%; max-height: min(86vh, 720px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      background: var(--o-izgara), var(--o-karbon); color: var(--o-beyaz);
+      border-top: 1.5px solid var(--o-cizgi);
+      font: 500 13px/1.5 var(--o-mono);
+      animation: kalk .3s linear(0, .3 18%, .72 42%, 1 64%, .982 74%, 1 84%, .996 92%, 1);
+    }
+    @keyframes kalk { from { transform: translateY(100%) } }
+    .panel > * { animation: kilitli .5s step-end }
+    @keyframes kilitli { from { pointer-events: none } }
+    .panel::before { content: ''; height: 14px; background: var(--o-serit); border-bottom: 1.5px solid var(--o-cizgi) }
+    .panel.yasak::before { height: 30px }
+
     .head {
-      position: relative;
-      display: flex; align-items: center; gap: 10px;
-      padding: 15px 18px 14px; border-bottom: 1px solid var(--o-kenar);
+      display: flex; align-items: stretch; min-height: 48px; border-bottom: 1.5px solid var(--o-cizgi);
+      position: sticky; top: 0; z-index: 3; background: var(--o-izgara), var(--o-karbon);
+      text-transform: uppercase;
     }
-    .head::before {
-      content: ''; position: absolute; inset: 0; pointer-events: none;
-      background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0, rgba(255,255,255,.012) 7px, rgba(0,0,0,.13) 13px, rgba(255,255,255,.012) 19px, rgba(255,255,255,.05) 26px);
-      -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent);
+    .head > * { order: 1; display: flex; align-items: center }
+    .head .dot {
+      flex: none; width: 48px; border-right: 1.5px solid var(--o-cizgi);
+      background:
+        linear-gradient(#09090B 0 0) 13px 13px / 22px 3px no-repeat,
+        linear-gradient(#09090B 0 0) 9px 50% / 30px 8px no-repeat,
+        linear-gradient(#09090B 0 0) 13px calc(100% - 13px) / 14px 3px no-repeat,
+        var(--o-turuncu);
     }
-    .head > * { position: relative }
-    .brand { font-size: 16px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2 }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--o-adacayi); flex: none }
-    .head .dot { width: 16.5px; height: 18px; border-radius: 0; background: var(--o-kehribar); clip-path: var(--o-perde-buyuk) }
-    .head .why { font-size: 13px; color: var(--o-kul); padding-top: 1px }
+    .brand { font-size: 21px; font-weight: 800; letter-spacing: -.02em; padding: 0 16px; border-right: 1.5px solid var(--o-cizgi); background: var(--o-karbon) }
+    .why { font-size: 12px; font-weight: 700; padding: 0 16px; border-right: 1.5px solid var(--o-cizgi); background: var(--o-karbon) }
+    .head::before, .head::after {
+      display: flex; align-items: center; padding: 0 16px; font-size: 11px; font-weight: 700; white-space: nowrap;
+      border-left: 1.5px solid var(--o-cizgi); background: var(--o-karbon);
+    }
+    .head::before { content: 'STATUS: HOLD' / ''; order: 2; margin-left: auto; color: var(--o-karbon); background: var(--o-turuncu) }
+    .head::after { content: 'ORTU // SEC-MOD v1.0' / ''; order: 3; text-transform: none }
+    .panel.yasak .head::before { content: 'STATUS: HALT' / '' }
+    .panel[data-tur="decode"] .head::before { content: 'STATUS: OPEN' / ''; background: var(--o-beyaz) }
     .x {
-      margin-left: auto; background: none; border: 0; color: var(--o-kul);
-      font-size: 14px; line-height: 1; cursor: pointer;
-      min-width: 30px; min-height: 30px; border-radius: 8px;
-      transition: background-color .2s, color .2s;
+      order: 4; flex: none; width: 48px; justify-content: center; border: 0; border-left: 1.5px solid var(--o-cizgi);
+      background: var(--o-karbon); color: var(--o-beyaz); font: 800 15px var(--o-mono); cursor: pointer;
     }
-    .x:hover { background: var(--o-ust); color: var(--o-metin) }
+    .x:hover { background: var(--o-beyaz); color: var(--o-karbon) }
 
-    .strip {
-      display: flex; align-items: center; gap: 13px;
-      padding: 12px 18px; border-bottom: 1px solid var(--o-kenar);
-    }
+    /* Sol bölme: sayaç */
+    .strip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; border-bottom: 1.5px solid var(--o-cizgi) }
+    /* Nokta vuruşlu gösterge: rakam, turuncu LED ızgarasının içinden kesiliyor. */
     .count {
-      font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1;
-      min-width: 24px; color: var(--o-kehribar);
+      font-size: 112px; line-height: .9; font-weight: 800; letter-spacing: -.06em; padding: 6px 18px 10px 16px;
+      background: radial-gradient(circle at 50% 50%, var(--o-turuncu) 1.95px, transparent 2.2px) 0 0 / 4.6px 4.6px;
+      -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums;
     }
-    .strip .types { font-size: 13.5px; font-weight: 500 }
-    .strip .sub { font-size: 12px; color: var(--o-adacayi); margin-top: 2px; transition: color .2s }
-    .strip.leaky .sub { color: var(--o-kehribar); font-weight: 600 }
-    .bulk { margin-left: auto; display: flex; gap: 2px; flex: none }
-    @media (max-width: 480px) { .bulk { flex-direction: column; align-items: flex-end; gap: 0 } }
-    .link {
-      font: inherit; background: none; border: 0; color: var(--o-kul); font-size: 12px;
-      cursor: pointer; padding: 5px 8px; border-radius: 7px; white-space: nowrap;
-      transition: background-color .2s, color .2s;
-    }
-    .link:hover { background: var(--o-ust); color: var(--o-metin) }
+    .types { font-size: 13px; font-weight: 700; text-transform: uppercase; padding-right: 14px }
+    .sub { display: inline-block; margin: 8px 14px 0 0; padding: 4px 9px; font-size: 11px; font-weight: 800; text-transform: uppercase; background: var(--o-yesil); color: var(--o-karbon) }
+    .strip.leaky .sub { background: var(--o-turuncu) }
+    .bulk { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; border-top: 1.5px solid var(--o-cizgi) }
+    .link { background: var(--o-karbon); border: 0; color: var(--o-beyaz); font: 700 11px/1.35 var(--o-mono); text-transform: uppercase; cursor: pointer; padding: 11px 12px; text-align: left }
+    .link:hover { background: var(--o-beyaz); color: var(--o-karbon) }
+    .bulk .link + .link { border-left: 1.5px solid var(--o-cizgi) }
 
-    /* min-height: 0 şart. Flex çocuğunun varsayılan min-height'i auto olduğu
-       için liste uzunken panel max-height'ini aşıyor ve alt sıra (gönder
-       düğmeleri) ekranın dışında kalıyordu. Alt sınır iki satırlık: uyum
-       bölümü açıkken kısa pencerede liste tek satıra düşüyordu. */
-    .body { flex: 1 1 auto; min-height: min(108px, 18vh); overflow-y: auto; padding: 4px 0; }
-
-    .row {
-      display: grid; grid-template-columns: 18px minmax(0, 1fr) auto;
-      gap: 12px; align-items: start; padding: 10px 18px;
-      cursor: pointer; transition: background-color .2s;
-    }
-    .row:hover { background: rgba(255, 255, 255, .03) }
-    .row + .row { border-top: 1px solid var(--o-kenar) }
-    .row input {
-      appearance: none; -webkit-appearance: none; position: relative;
-      width: 17px; height: 17px; margin-top: 1px; cursor: pointer;
-      border: 1.5px solid var(--o-sinir); border-radius: 5px; background: var(--o-obsidyen);
-      transition: background-color .2s, border-color .2s;
-    }
-    .row input:checked { background: var(--o-adacayi); border-color: var(--o-adacayi) }
-    .row input:checked::after {
-      content: ''; position: absolute; left: 4.5px; top: 1px; width: 4px; height: 8px;
-      border: solid var(--o-obsidyen); border-width: 0 2px 2px 0; transform: rotate(45deg);
-    }
-    /* Kullanıcıdan "bu numara doğru mu" diye bakması isteniyor: 0/O ve 1/l
-       ancak tek aralıklı yazıda ayrılıyor. */
-    .val {
-      font-family: var(--o-mono);
-      font-size: 13px; word-break: break-word; line-height: 1.45;
-    }
-    .row.open .val { color: var(--o-kehribar) }
-    .meta { font-size: 11.5px; color: var(--o-kul); margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
-    .warn { color: var(--o-kehribar); font-weight: 600 }
+    /* Orta bölme: yakalananların çizelgesi */
+    .body { min-height: 0; background: var(--o-izgara), var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi) }
+    .row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 154px; cursor: pointer; background: var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi2) }
+    .row:hover { background: #1B1B20 }
+    .row > div { padding: 9px 14px; border-left: 1.5px solid var(--o-cizgi2); border-right: 1.5px solid var(--o-cizgi2); min-width: 0 }
+    .val { font-size: 14px; font-weight: 700; overflow-wrap: anywhere }
+    .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 9px; font-size: 11px; color: var(--o-gri); text-transform: uppercase }
+    .row.sert .meta > span:first-child { color: var(--o-turuncu); font-weight: 700 }
     .bar { display: inline-flex; gap: 2px }
-    .bar i { width: 9px; height: 3px; border-radius: 1px; background: rgba(255, 255, 255, .14) }
-    .bar i.on { background: var(--o-kul) }
+    .bar i { width: 6px; height: 9px; background: var(--o-sonuk) }
+    .bar i.on { background: var(--o-beyaz) }
+    .warn { color: var(--o-turuncu); font-weight: 800 }
+    .tag { display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.3 }
+    .tag::before { content: ''; flex: none; width: 10px; height: 12px; background: var(--o-yesil); clip-path: var(--o-kilit) }
+    .row.open .val { color: var(--o-turuncu) }
+    .row.open .tag { font-size: 0; background: var(--o-serit) }
+    .row.open .tag::before { content: none }
 
-    /* Sansür kapsülü. Perde: ad, yer, kurum gibi değerler. Kilit: tek başına
-       kimliği belirleyen numaralar. İçindeki metin gidecek olanın birebir
-       aynısıdır; süs için kısaltılmaz. */
-    .tag, .ort {
-      font-family: var(--o-mono); font-size: 11.5px; color: var(--o-metin);
-      background: linear-gradient(var(--o-obsidyen), var(--o-obsidyen)) no-repeat 0 0 / 100% 100%;
-      border: 1px solid var(--o-kenar2); border-radius: 6px; padding: 2px 8px 2px 7px;
-      white-space: nowrap;
+    /* Mekanik şalter: I kilitli, O açık. */
+    .row input {
+      appearance: none; place-self: center; width: 46px; height: 26px; cursor: pointer;
+      display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--o-cizgi); border-radius: 2px; background: var(--o-karbon);
+      font: 800 12px/1 var(--o-mono); color: var(--o-gri);
     }
-    .tag::before, .ort::before {
-      content: ''; display: inline-block; width: 11px; height: 12px; margin-right: 6px;
-      vertical-align: -1.5px; background: var(--o-adacayi); clip-path: var(--o-perde);
-    }
-    .sert .tag::before, .ort.sert::before { width: 10px; clip-path: var(--o-kilit) }
-    .tag { margin-top: 1px }
-    .row:not(.open) .tag, .ort { animation: ortul .2s ease-out }
-    .row.open .tag { visibility: hidden }
-    .acik {
-      font-family: var(--o-mono); font-size: .95em; color: var(--o-kehribar);
-      text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px;
-    }
+    .row input::before, .row input::after { display: grid; place-items: center }
+    .row input::before { content: 'I' / '' }
+    .row input::after { content: 'O' / '' }
+    .row input:checked::before { background: var(--o-yesil); color: var(--o-karbon); box-shadow: inset 0 -4px 0 #00A844 }
+    .row input:not(:checked)::after { background: var(--o-turuncu); color: var(--o-karbon); box-shadow: inset 0 -4px 0 #A83400 }
 
-    .preview, .comp { border-top: 1px solid var(--o-kenar); margin-top: -1px; flex: none }
-    .preview > summary, .comp > summary {
-      list-style: none; cursor: pointer; padding: 11px 18px;
-      font-size: 12.5px; color: var(--o-kul); display: flex; gap: 9px; align-items: center;
-      transition: color .2s;
-    }
-    .preview > summary:hover, .comp > summary:hover { color: var(--o-metin) }
-    .preview > summary::-webkit-details-marker, .comp > summary::-webkit-details-marker { display: none }
-    .preview > summary::before, .comp > summary::before {
-      content: ''; width: 5px; height: 5px; margin: 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
-      transform: rotate(-45deg); transition: transform .2s;
-    }
-    .preview[open] > summary::before, .comp[open] > summary::before { transform: translateY(-1.5px) rotate(45deg) }
-    .out {
-      margin: 0 18px 15px; padding: 11px 14px;
-      border: 1px solid var(--o-kenar); border-radius: 10px;
-      background: rgba(18, 18, 20, .7); color: var(--o-metin);
-      max-height: min(170px, 17vh); overflow-y: auto;
-      font-size: 12.5px; line-height: 2.05; white-space: pre-wrap; word-break: break-word;
-      transition: border-color .2s;
-    }
-    .out.leaky { border-color: var(--o-kehribar-kenar) }
+    .cnote { padding: 12px 16px; font-size: 11.5px; line-height: 1.55; color: var(--o-gri); background: var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi) }
 
-    /* Uyum bölümü — GDPR ve AI Act bulguları. Maskeleme listesinden görsel
-       olarak ayrılıyor çünkü burada kullanıcıdan bir seçim beklenmiyor;
-       bilgilendirme var. Renk yalnızca derece için, tek taşıyıcı değil:
-       her satırda madde numarası da yazıyor. */
-    .comp[open] { overflow-y: auto; flex: 0 1 auto; min-height: 96px }
-    .comp .lvl {
-      margin-left: auto; font-size: 11px; font-weight: 500;
-      padding: 2px 10px; border-radius: 999px;
-      border: 1px solid var(--o-kenar2); color: var(--o-kul);
+    /* Bölme başlıkları */
+    summary {
+      display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; cursor: pointer; list-style: none;
+      position: sticky; top: 0; z-index: 1; background: var(--o-karbon); color: var(--o-beyaz); border-bottom: 1.5px solid var(--o-cizgi);
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
     }
-    .comp .lvl.yuksek { color: var(--o-kehribar); border-color: var(--o-kehribar-kenar) }
-    .comp .lvl.kritik,
-    .comp .lvl.yasak { color: var(--o-obsidyen); background: var(--o-kehribar); border-color: var(--o-kehribar); font-weight: 650 }
-    .cgroup { padding: 0 18px 10px }
-    .cgroup h5 { font-size: 12px; color: var(--o-kul); margin: 6px 0 4px; font-weight: 500 }
-    .citem {
-      display: flex; gap: 11px; align-items: flex-start;
-      padding: 8px 0; border-top: 1px solid var(--o-kenar);
-    }
-    .citem:first-of-type { border-top: 0 }
-    .cart {
-      flex: none; font-family: var(--o-mono);
-      font-size: 11px; padding: 2px 7px; border-radius: 6px; white-space: nowrap;
-      background: var(--o-obsidyen); color: var(--o-kul); border: 1px solid var(--o-kenar2);
-    }
-    .cart.hot { color: var(--o-kehribar); background: var(--o-kehribar-ince); border-color: var(--o-kehribar-kenar) }
-    .ctxt { font-size: 12.5px; color: var(--o-kul); line-height: 1.5 }
-    .ctxt b { color: var(--o-metin); font-weight: 600 }
-    .ctxt .ev { font-family: var(--o-mono); font-size: 11px }
-    .cnote { margin: 10px 18px; font-size: 12px; color: var(--o-kul); line-height: 1.5; flex: none }
-    .comp .cnote { margin-top: 2px }
+    summary::-webkit-details-marker { display: none }
+    summary::before { content: '[+]' / ''; color: var(--o-turuncu) }
+    details[open] > summary::before { content: '[-]' / '' }
+    summary:hover { background: #1B1B20 }
 
-    .foot {
-      display: flex; align-items: center; gap: 8px; flex: none;
-      padding: 13px 18px; border-top: 1px solid var(--o-kenar);
+    /* Uyum: madde numarası + metin çizelgesi */
+    .comp { min-height: 0; background: var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi) }
+    .comp .lvl { margin-left: auto; padding: 3px 9px; font-size: 11px; font-weight: 800; border: 1.5px solid var(--o-cizgi) }
+    .comp .lvl.yuksek { border-color: var(--o-turuncu); color: var(--o-turuncu) }
+    .comp .lvl.kritik, .comp .lvl.yasak { border-color: var(--o-turuncu); background: var(--o-turuncu); color: var(--o-karbon) }
+    .comp:not([open]) > summary { border-bottom: 0 }
+    .cgroup h5 { padding: 8px 14px; font: 800 11px var(--o-mono); text-transform: uppercase; background: var(--o-beyaz); color: var(--o-karbon) }
+    .citem { display: grid; grid-template-columns: 116px minmax(0, 1fr); border-bottom: 1.5px solid var(--o-cizgi2); font-size: 12px }
+    .cart { padding: 10px 14px; font-weight: 700; border-right: 1.5px solid var(--o-cizgi2) }
+    .cart.hot { background: var(--o-turuncu); color: var(--o-karbon) }
+    .ctxt { padding: 10px 14px; color: var(--o-gri) }
+    .ctxt b { color: var(--o-beyaz); font-weight: 700 }
+    .ev { display: block; margin-top: 3px; font-size: 11px }
+    .comp .cnote { border-bottom: 0 }
+
+    /* Sağ bölme: sürekli form çıktısı. Gidecek metin beyaz kağıtta duruyor ki
+       siyah şerit gerçekten sansür gibi okunsun. */
+    .preview { min-height: 0; border-bottom: 1.5px solid var(--o-cizgi) }
+    .preview[open] {
+      background:
+        radial-gradient(circle, #09090B 3.4px, transparent 3.8px) 0 36px / 26px 20px repeat-y local,
+        linear-gradient(90deg, transparent 26px, #B9B9C1 26px 27.5px, transparent 27.5px) local,
+        var(--o-beyaz);
+      scrollbar-color: #09090B #FFFFFF; color-scheme: light;
     }
+    .preview:not([open]) > summary { border-bottom: 0 }
+    .out { padding: 14px 18px 22px 42px; color: var(--o-karbon); font-size: 13px; font-weight: 500; line-height: 30px; white-space: pre-wrap; overflow-wrap: anywhere }
+
+    /* ── Sansür şeridi ──
+       Genişliği örttüğü değer kadar: gerçek bir karartılmış belgede olduğu
+       gibi. Üstüne gelince beş kanatlı panjur açılıp değeri gösteriyor.
+       Siyah şerit ad ve yer, turuncu şerit tek başına kimlik belirleyen numara. */
+    .ort {
+      position: relative; display: inline-block; vertical-align: middle; max-width: 100%; height: 23px; overflow: hidden;
+      padding: 0 8px; font-size: 12px; font-weight: 700; line-height: 23px; white-space: nowrap; cursor: help;
+      background: var(--o-karbon); color: var(--o-beyaz);
+      animation: bas .2s steps(6);
+    }
+    .ort.sert { background: var(--o-turuncu); color: var(--o-karbon) }
+    .ort::before { content: attr(data-ham) / ''; display: block; height: 0; visibility: hidden }
+    .ort::after {
+      content: attr(data-ham) / ''; position: absolute; inset: 0; padding: 0 6.5px; line-height: 20px;
+      background: var(--o-beyaz); color: var(--o-karbon); border: 1.5px solid var(--o-karbon);
+      --kanat: linear-gradient(#000 0 0);
+      mask: var(--kanat) 0 0 / 100% 0 no-repeat, var(--kanat) 0 25% / 100% 0 no-repeat, var(--kanat) 0 50% / 100% 0 no-repeat, var(--kanat) 0 75% / 100% 0 no-repeat, var(--kanat) 0 100% / 100% 0 no-repeat;
+      transition: mask-size .22s steps(6);
+    }
+    .ort:hover::after { mask-size: 100% 23% }
+    @keyframes bas { from { clip-path: inset(0 100% 0 0) } }
+    .panel:has(.body input:focus) .ort { animation: none }
+    .out .acik { font-weight: 800; padding: 1px 5px; border: 1.5px dashed var(--o-turuncu) }
+    .out.leaky { box-shadow: inset 0 7px 0 var(--o-turuncu) }
+
+    /* Panel içi ayarlar */
+    .opts { display: none; border-bottom: 1.5px solid var(--o-cizgi); background: var(--o-karbon) }
+    .opts.show { display: flex; align-items: stretch; flex-wrap: wrap }
+    .opts h4 { display: flex; align-items: center; padding: 0 16px; font: 700 11.5px var(--o-mono); text-transform: uppercase }
+    .chips { display: flex }
+    .chip { min-height: 42px; padding: 0 16px; border: 0; border-left: 1.5px solid var(--o-cizgi); background: var(--o-karbon); color: var(--o-beyaz); font: 700 12px var(--o-mono); cursor: pointer }
+    .chip:last-child { border-right: 1.5px solid var(--o-cizgi) }
+    .chip:hover { background: #1B1B20 }
+    .chip[aria-pressed="true"] { background: var(--o-beyaz); color: var(--o-karbon) }
+
+    /* Karar tuşları */
+    .foot { display: flex; flex-wrap: wrap; align-items: stretch; position: sticky; bottom: 0; z-index: 3; background: var(--o-karbon) }
     .btn {
-      font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 10px; min-height: 38px;
-      border: 1px solid var(--o-kenar2); background: transparent; color: var(--o-kul); cursor: pointer;
-      transition: background-color .2s, color .2s, border-color .2s;
+      min-height: 58px; padding: 0 22px; border: 0; background: var(--o-karbon); color: var(--o-beyaz);
+      font: 700 12.5px/1.25 var(--o-mono); text-transform: uppercase; cursor: pointer;
     }
-    .btn:hover { background: var(--o-ust); color: var(--o-metin) }
-    .btn.primary {
-      background: var(--o-kehribar); border-color: var(--o-kehribar); color: var(--o-obsidyen);
-      font-weight: 650; padding: 9px 20px;
+    .btn:hover { background: var(--o-beyaz); color: var(--o-karbon) }
+    .btn:active { transform: translateY(3px) }
+    .foot .btn { flex: 1 1 auto }
+    .foot .ghost { order: 1 }
+    .foot .btn:not(.ghost, .primary) { order: 2; border-left: 1.5px solid var(--o-cizgi) }
+    .foot .spacer { order: 3; display: none }
+    .foot .primary {
+      order: 0; flex: 1 0 100%; display: flex; align-items: center; justify-content: center; gap: 14px; border-bottom: 1.5px solid var(--o-cizgi);
+      background: var(--o-yesil); color: var(--o-karbon); font-size: 15px; font-weight: 800; box-shadow: inset 0 -6px 0 #00A844; padding-bottom: 6px;
     }
-    .btn.primary:hover { background: #FBB13C; border-color: #FBB13C }
-    .btn.ghost { border-color: transparent }
-    /* Yasak uyarısında önerilen yol yok; iki düğme de eşit okunur. */
-    .panel.yasak .btn:not(.ghost) { color: var(--o-metin) }
-    .spacer { flex: 1 }
+    .foot .primary::before { content: ''; width: 10px; height: 12px; background: var(--o-karbon); clip-path: var(--o-kilit); transform: scale(1.5) }
+    .foot .primary:hover { background: #5CFF9D; color: var(--o-karbon) }
+    .foot .primary:active { box-shadow: inset 0 -2px 0 #00A844; transform: none; padding-bottom: 2px }
+    /* Maskelenen bir şey yokken yeşil "kilitlendi" anlamı yanlış olur. */
+    .panel.bos .primary, .panel[data-tur="decode"] .primary { background: var(--o-beyaz); box-shadow: inset 0 -6px 0 #9A9AA3 }
+    .panel.bos .primary::before, .panel[data-tur="decode"] .primary::before { content: none }
 
-    /* Kısa pencerede üç ayrı kaydırma alanı yerine tek kaydırma: düğmeler altta
-       sabit kalır, hiçbir bölüm bir satıra sıkışmaz. */
-    @media (max-height: 700px) {
-      .panel { overflow-y: auto }
-      .body, .comp[open] { flex: none; min-height: 0; overflow: visible }
-      .out { max-height: none }
-      .head { position: sticky; top: 0; z-index: 1; background: var(--o-komur) }
-      .foot { position: sticky; bottom: 0; background: var(--o-komur) }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: -7px }
+    .row input:focus-visible { outline: 2px solid var(--o-beyaz); outline-offset: 3px }
+
+    @media (max-width: 879px) {
+      .head::after { content: none }
+      .row { grid-template-columns: 62px minmax(0, 1fr) }
+      .row > div { border-right: 0 }
+      .tag { grid-column: 1 / -1; padding: 6px 14px; border-top: 1.5px solid var(--o-cizgi2); min-height: 30px }
+      summary { position: static }
+      .preview[open] { background-attachment: scroll }
+    }
+    @media (max-width: 560px) { .why, .head::before { border: 0 } .head::before { padding: 0 10px } .why { display: none } }
+
+    /* Geniş ekran: üç bölmeli ızgara. Yeşil tuş kağıdın altında, onunla aynı
+       genişlikte: bastığın şey gördüğün metin. */
+    @media (min-width: 880px) {
+      .panel {
+        grid-template-columns: 238px minmax(0, 1.12fr) minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr auto auto auto auto;
+      }
+      .panel::before, .head, .opts, .foot { grid-column: 1 / -1 }
+      .panel::before { grid-row: 1 } .head { grid-row: 2 } .opts { grid-row: 6 } .foot { grid-row: 7 }
+      .strip { grid-area: 3 / 1 / 6; display: flex; flex-direction: column; align-items: stretch; border-right: 1.5px solid var(--o-cizgi) }
+      .strip > div:not(.bulk) { padding: 0 0 14px 16px }
+      .count { font-size: 140px; padding: 14px 14px 6px }
+      .bulk { margin-top: auto; grid-template-columns: 1fr }
+      .bulk .link + .link { border-left: 0; border-top: 1.5px solid var(--o-cizgi) }
+      .body { grid-area: 3 / 2 / 6; overflow-y: auto }
+      .comp { grid-area: 4 / 2 / 6; overflow-y: auto; max-height: 36vh }
+      .panel:has(> .comp) .body { grid-row: 3 / 4; min-height: 118px }
+      .preview { grid-area: 3 / 3 / 5; overflow-y: auto; min-height: 118px; border-left: 1.5px solid var(--o-cizgi) }
+      /* Not, karar tuşunun hemen üstünde: okunması gereken yer orası. */
+      .panel > .cnote { grid-area: 5 / 3; border-left: 1.5px solid var(--o-cizgi) }
+      .panel.bos .comp { grid-area: 3 / 1 / 6 / 3; max-height: none }
+      .panel.bos .preview { grid-row: 3 / 6 }
+      .panel.bos:not(:has(> .comp)) .preview { grid-column: 1 / -1; border-left: 0 }
+      .foot { display: grid; grid-template-columns: subgrid }
+      .foot .ghost { grid-area: 1 / 1; border-right: 1.5px solid var(--o-cizgi) }
+      .foot .btn:not(.ghost, .primary) { grid-area: 1 / 2; justify-self: start; border-left: 0; border-right: 1.5px solid var(--o-cizgi) }
+      .foot .btn.primary, .panel.yasak .foot .btn:last-child { grid-area: 1 / 3; justify-self: stretch; border: 0; border-left: 1.5px solid var(--o-cizgi) }
+      /* Boş göz: nokta ızgara ve dört köşede artı. */
+      .foot .spacer {
+        display: block; grid-area: 1 / 2; order: -1;
+        --a: linear-gradient(#FFFFFF 0 0) no-repeat;
+        background:
+          linear-gradient(#FFFFFF 0 0) calc(100% - 14px) 14px / 9px 1.5px no-repeat, linear-gradient(#FFFFFF 0 0) calc(100% - 17.75px) 10.25px / 1.5px 9px no-repeat,
+          linear-gradient(#FFFFFF 0 0) calc(100% - 14px) calc(100% - 14px) / 9px 1.5px no-repeat, linear-gradient(#FFFFFF 0 0) calc(100% - 17.75px) calc(100% - 10.25px) / 1.5px 9px no-repeat,
+          var(--o-izgara);
+      }
+      .panel[data-tur="decode"] .foot .spacer { grid-column: 1 / 3 }
     }
 
-    .opts { padding: 13px 18px; border-top: 1px solid var(--o-kenar); display: none; flex: none }
-    .opts.show { display: block; animation: belir .2s ease-out }
-    .opts h4 { font-size: 12px; color: var(--o-kul); margin-bottom: 8px; font-weight: 500 }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px }
-    .chip {
-      font-family: var(--o-mono); font-size: 12px; padding: 7px 13px; border-radius: 8px;
-      border: 1px solid var(--o-kenar2); background: var(--o-obsidyen); color: var(--o-kul); cursor: pointer;
-      transition: background-color .2s, color .2s;
-    }
-    .chip:hover { color: var(--o-metin) }
-    .chip[aria-pressed="true"] { background: var(--o-metin); border-color: var(--o-metin); color: var(--o-obsidyen) }
-
-    .x:focus-visible, .link:focus-visible, .btn:focus-visible, .chip:focus-visible,
-    .badge:focus-visible, .row input:focus-visible, summary:focus-visible {
-      outline: 2px solid var(--o-metin); outline-offset: 2px;
-    }
-    summary:focus-visible { outline-offset: -2px }
-
-    /* Rozet: alana yapışık, tıklanınca paneli açar */
+    /* Rozet: alana vidalanmış etiket, tıklanınca bariyeri kaldırır */
     .badge {
       position: absolute; z-index: 2147483645;
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 4px 11px; border-radius: 999px; cursor: pointer;
-      background: rgba(28, 28, 31, .94); color: var(--o-metin); border: 1px solid var(--o-kehribar-kenar);
-      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-      font: 500 12px/1.3 var(--o-ui);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
-      animation: yuksel .2s ease-out; transition: border-color .2s;
+      display: inline-flex; align-items: stretch; height: 26px; padding: 0; cursor: pointer;
+      background: var(--o-karbon); color: var(--o-beyaz); border: 1.5px solid var(--o-cizgi); box-shadow: 3px 3px 0 #000;
+      font: 700 11px/1 var(--o-mono); text-transform: uppercase; animation: belir .16s steps(3);
     }
-    .badge:hover { border-color: var(--o-kehribar) }
-    .badge .dot { width: 11px; height: 12px; border-radius: 0; background: var(--o-kehribar); clip-path: var(--o-perde) }
-    .badge.sert .dot { width: 10px; clip-path: var(--o-kilit) }
+    .badge .dot, .toast .dot {
+      flex: none; width: 26px;
+      background:
+        linear-gradient(#09090B 0 0) 6px 5px / 12px 2px no-repeat, linear-gradient(#09090B 0 0) 4px 50% / 17px 5px no-repeat,
+        linear-gradient(#09090B 0 0) 6px calc(100% - 5px) / 8px 2px no-repeat, var(--o-turuncu);
+    }
+    .badge > span:last-child { align-self: center; padding: 0 10px; white-space: nowrap }
+    .badge:hover { background: var(--o-beyaz); color: var(--o-karbon) }
     /* Koruma kapalıyken: aynı yer, belirgin biçimde sönük. Bir şey
        bulunduğu izlenimi vermemeli, yalnızca kapalılığı bildirmeli. */
-    .badge.off { color: var(--o-kul); border-color: var(--o-kenar2); box-shadow: none }
-    .badge.off .dot { width: 8px; height: 8px; border-radius: 50%; clip-path: none; background: transparent; border: 1.5px solid var(--o-sinir) }
+    .badge.off { color: var(--o-gri); border-color: var(--o-cizgi2); box-shadow: none }
+    .badge.off:hover { background: var(--o-karbon); color: var(--o-beyaz) }
+    .badge.off .dot { background: repeating-linear-gradient(-45deg, #6F6F7A 0 3px, #09090B 3px 6px) }
 
     .toast {
       position: fixed; right: 18px; bottom: 18px; z-index: 2147483647;
-      display: flex; align-items: center; gap: 11px;
-      max-width: min(440px, calc(100vw - 36px));
-      padding: 12px 15px; border-radius: 12px;
-      background: rgba(28, 28, 31, .94); color: var(--o-metin); border: 1px solid var(--o-kenar2);
-      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-      font: 13px/1.45 var(--o-ui);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, .45);
-      animation: yuksel .2s ease-out;
+      display: flex; align-items: stretch; min-height: 44px; max-width: min(460px, calc(100vw - 36px));
+      background: var(--o-karbon); color: var(--o-beyaz); border: 1.5px solid var(--o-cizgi); box-shadow: 4px 4px 0 #000;
+      font: 700 12.5px/1.45 var(--o-mono); animation: gir .2s steps(5);
     }
-    .toast .dot { width: 11px; height: 12px; border-radius: 0; clip-path: var(--o-perde) }
-    .toast.hata { border-color: var(--o-kehribar-kenar) }
-    .toast.hata .dot { background: var(--o-kehribar); width: 8px; height: 8px; border-radius: 50%; clip-path: none }
-    .toast .link { flex: none; color: var(--o-metin); text-decoration: underline; text-underline-offset: 3px }
+    @keyframes gir { from { clip-path: inset(0 0 0 100%) } }
+    /* Bariyer açıkken karar tuşunun üstüne binmesin. */
+    .toast:has(~ .backdrop), .backdrop ~ .toast { bottom: auto; top: 18px }
+    .toast .dot { width: 44px; background: linear-gradient(#09090B 0 0) 0 0 / 0 0 no-repeat, var(--o-yesil); display: grid; place-items: center }
+    .toast .dot::before { content: ''; width: 10px; height: 12px; background: var(--o-karbon); clip-path: var(--o-kilit); transform: scale(1.5) }
+    .toast.hata .dot { background: var(--o-serit) }
+    .toast.hata .dot::before { content: none }
+    .toast > span:not(.dot) { padding: 11px 16px; align-self: center }
+    .toast .link { flex: none; display: grid; place-items: center; border-left: 1.5px solid var(--o-cizgi); padding: 0 16px }
+
+    @media (min-width: 880px) and (max-width: 1079px) {
+      .panel { grid-template-columns: 196px minmax(0, 1.32fr) minmax(0, 1fr) }
+      .row { grid-template-columns: 60px minmax(0, 1fr) 132px }
+      .row > div { padding: 9px 11px }
+      .tag { padding: 0 9px; gap: 7px; font-size: 11px }
+    }
+    @media (min-width: 880px) and (max-height: 760px) { .count { font-size: 92px } .panel { max-height: 92vh } }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important }
+      *, *::before, *::after { animation-duration: 1ms !important; transition: none !important }
+      .panel > * { animation-duration: .5s !important }
     }
   
 `;
@@ -346,6 +370,7 @@ const ORTU_UI = (() => {
         host.style.cssText = 'all:initial;position:static';
         (document.body || document.documentElement).appendChild(host);
         root = host.attachShadow({ mode: 'closed' });
+        if (typeof ortuYaziYukle === 'function') ortuYaziYukle();
         const style = document.createElement('style');
         style.textContent = CSS;
         root.appendChild(style);
@@ -524,8 +549,11 @@ const ORTU_UI = (() => {
         const kept = new Set();   // AÇIK bırakılacak bulgular
 
         const back = el('div', 'backdrop');
+        // Host'taki `all: initial` dili de sıfırlıyor; büyük harf "GIDECEK" oluyordu.
+        back.lang = LANG;
         const panel = el('div', 'panel');
         panel.setAttribute('role', 'dialog');
+        panel.dataset.tur = opts.reason || '';   // yalnızca görünüm için
         panel.setAttribute('aria-modal', 'true');
         panel.setAttribute('aria-label', T('ui.dialogLabel'));
 
@@ -553,6 +581,7 @@ const ORTU_UI = (() => {
 
         // Özet şerit
         const summary = ortuSummarize(opts.findings, labels);
+        if (!summary.total) panel.classList.add('bos');
         const strip = el('div', 'strip');
         strip.appendChild(el('span', 'count', String(summary.total)));
         const types = el('div');
@@ -701,6 +730,7 @@ const ORTU_UI = (() => {
         }
         panel.appendChild(foot);
 
+        const hamDeger = new Map(opts.findings.map((f) => [f.index, f.value]));
         function render() {
             const masked = ortuMask(opts.text, opts.findings,
                 { style: settings.style, kept, labels, adlar: opts.adlar, onceki: opts.onceki });
@@ -709,7 +739,9 @@ const ORTU_UI = (() => {
             out.replaceChildren(...masked.parcalar.map((p) => {
                 if (p.tur === 'duz') return document.createTextNode(p.metin);
                 if (p.tur === 'acik') return el('span', 'acik', p.metin);
-                return el('span', ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort', p.metin);
+                const serit = el('span', ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort', p.metin);
+                serit.dataset.ham = hamDeger.get(p.index) || p.metin;   // panjur açılınca görünen
+                return serit;
             }));
             for (const p of masked.parcalar) {
                 const satir = p.tur === 'maske' && rows.get(p.index);
@@ -788,6 +820,7 @@ const ORTU_UI = (() => {
         const rect = target.getBoundingClientRect();
         const b = el('button', tur === 'kapali' ? 'badge off' : tur === 'sert' ? 'badge sert' : 'badge');
         b.type = 'button';
+        b.lang = LANG;
         b.append(el('span', 'dot'), el('span', null, text));
         b.style.position = 'fixed';
         b.style.left = Math.max(8, rect.left) + 'px';
@@ -812,6 +845,7 @@ const ORTU_UI = (() => {
         if (toastEl) toastEl.remove();
         const t = el('div', tur === 'hata' ? 'toast hata' : 'toast');
         t.setAttribute('role', tur === 'hata' ? 'alert' : 'status');
+        t.lang = LANG;
         t.append(el('span', 'dot'), el('span', null, message));
         if (actionLabel) {
             const a = el('button', 'link', actionLabel);

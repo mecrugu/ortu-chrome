@@ -252,7 +252,7 @@ function runTry() {
         for (const g of s.groups) {
             found.appendChild(chip((g.count > 1 ? g.count + ' ' : '') + g.label, sert.has(g.label) ? 'sert' : ''));
         }
-        out.replaceChildren(...seritler(ortuMask(text, findings, { style: settings.style, labels: ortuLabels(lang), adlar: ortuTokenNames(lang) })));
+        out.replaceChildren(...seritler(ortuMask(text, findings, { style: settings.style, labels: ortuLabels(lang), adlar: ortuTokenNames(lang) }), findings));
     }
 
     // Daha geniş kapsam ne eklerdi?
@@ -268,12 +268,14 @@ function runTry() {
 }
 
 // Maskeli metnin dilimleri; içerik giden metnin aynısı, yalnızca renkli.
-function seritler(masked) {
+function seritler(masked, findings) {
+    const ham = new Map(findings.map((f) => [f.index, f.value]));
     return masked.parcalar.map((p) => {
         if (p.tur !== 'maske') return document.createTextNode(p.metin);
         const n = document.createElement('span');
         n.className = ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort';
         n.textContent = p.metin;
+        n.dataset.ham = ham.get(p.index) || p.metin;   // panjur açılınca görünen
         return n;
     });
 }
