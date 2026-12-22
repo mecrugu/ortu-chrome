@@ -14,7 +14,7 @@
   color-scheme: light;
   --kagit: #FFFFFF; --masa: #F3F4F7; --metin: #1D2130; --kursun: #5A6172;
   --cizgi: #E3E5EC; --kenar: #B9C0E0; --altkat: #C9CFEE; --secili: #EDEFF9;
-  --murekkep: #2E3A86; --murekkep2: #232D6B; --dugmeyazi: #FFFFFF;
+  --murekkep: #2E3A86; --murekkep2: #232D6B; --dikis: #8592E3; --dugmeyazi: #FFFFFF;
   --ortu: #E1E5F6; --ortuyazi: #27316F; --bloknot: #FFEFB0; --bloknotyazi: #574100;
   --kalem: #A12622; --kalemzemin: #FBE7E4;
   --yazi: "Ortu Sans", "Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -25,7 +25,7 @@
     color-scheme: dark;
     --kagit: #262932; --masa: #1F2129; --metin: #ECEDF2; --kursun: #A9AEBD;
     --cizgi: #3A3E4A; --kenar: #4A5077; --altkat: #3B4478; --secili: #32364A;
-    --murekkep: #BCC5F8; --murekkep2: #D2D8FB; --dugmeyazi: #171B33;
+    --murekkep: #BCC5F8; --murekkep2: #D2D8FB; --dikis: #7C88D0; --dugmeyazi: #171B33;
     --ortu: #3B4478; --ortuyazi: #E6E9FB; --bloknot: #51440F; --bloknotyazi: #FFE79A;
     --kalem: #FFB3A7; --kalemzemin: #4A2320;
   }
@@ -38,7 +38,8 @@ body { background: var(--kagit); color: var(--metin); font: 400 16px/1.5 var(--y
 button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit }
 button { background: none; border: 0; cursor: pointer; text-align: inherit }
 :focus-visible { outline: 2px solid var(--murekkep); outline-offset: 2px }
-.simge { flex: none; display: block; color: var(--murekkep) }
+.simge { flex: none; display: block; color: var(--murekkep); fill: currentColor }
+.simge .dikis { fill: var(--dikis) }
 
 /* Düğmeler */
 .btn { min-height: 46px; padding: 0 18px; border-radius: 9px; font-size: 16px; line-height: 1.25; text-align: center }
@@ -50,7 +51,7 @@ button { background: none; border: 0; cursor: pointer; text-align: inherit }
 .link:hover { background: var(--secili) }
 
 /* Kelime. Altta gerçek değer, üstte örtü; örtünün genişliği örttüğü değer kadar.
-   Üstüne gelince yukarı toplanıyor: simgedeki çizgiyle aynı şekil. */
+   Üstüne gelince yukarı toplanıyor: altındaki kelime açılıyor. */
 .ort { display: inline-grid; max-width: 100%; vertical-align: baseline; border-radius: 4px; line-height: 1.55; font-size: inherit; white-space: nowrap }
 .ort::before { content: attr(data-ham) / ''; grid-area: 1 / 1; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis }
 .kapak {

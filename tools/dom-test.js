@@ -386,7 +386,9 @@ test('gerçek metni göstermek gidecek metni değiştirmez', async () => {
     assert.equal(preview(state), once, 'görünüm değişti, metin değişmedi');
     assert.ok(buttonByText(state, 'Örtülü hâlini göster'));
     buttonByText(state, 'Maskele ve gönder').click();
-    await wait(50);
+    // Sabit süre yavaş makinede yetmiyordu: metin değişene kadar bekle.
+    for (let i = 0; i < 60 && ta.value === KIRLI; i++) await wait(50);
+    assert.notEqual(ta.value, KIRLI);
     for (const s of SIRLAR) assert.ok(!ta.value.includes(s), s);
 });
 

@@ -28,10 +28,10 @@ the real names on the same page. If you use the Claude desktop app,
   browser closes.
 - **Optional compliance scanning** — 31 rules for the GDPR and the EU AI Act.
   Off by default.
-- **291 automated tests** — unit, DOM, invariant and fuzz suites, plus
+- **292 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v1.2.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v1.2.1. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -131,7 +131,7 @@ From source:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # 231 tests across five suites, no dependencies
+npm test          # 232 tests across five suites, no dependencies
 ```
 
 In Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked**
@@ -346,7 +346,7 @@ there is no build step. To grow the engine you add entries to the sets in
 ## Tests
 
 ```
-npm test              # 231 tests across five suites, no dependencies
+npm test              # 232 tests across five suites, no dependencies
 npm i -D jsdom
 npm run test:dom      # 60 DOM tests
 ```

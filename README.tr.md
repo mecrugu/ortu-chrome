@@ -28,10 +28,10 @@ aynı işi sohbetten ayrılmadan yapar.
   silinir.
 - **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 31 kural.
   Varsayılan olarak kapalı.
-- **291 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+- **292 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v1.2.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v1.2.1. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -129,7 +129,7 @@ Kaynaktan:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # beş takımda 231 test, bağımlılık yok
+npm test          # beş takımda 232 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -339,7 +339,7 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # beş takımda 231 test, bağımlılık yok
+npm test              # beş takımda 232 test, bağımlılık yok
 npm i -D jsdom
 npm run test:dom      # 60 DOM testi
 ```

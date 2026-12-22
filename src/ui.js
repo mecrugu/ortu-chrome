@@ -43,7 +43,7 @@ const ORTU_UI = (() => {
     .backdrop, .badge, .toast {
       --o-kagit: #FFFFFF; --o-masa: #F3F4F7; --o-metin: #1D2130; --o-kursun: #5A6172;
       --o-cizgi: #E3E5EC; --o-kenar: #B9C0E0; --o-altkat: #C9CFEE; --o-secili: #EDEFF9;
-      --o-murekkep: #2E3A86; --o-murekkep2: #232D6B; --o-dugmeyazi: #FFFFFF;
+      --o-murekkep: #2E3A86; --o-murekkep2: #232D6B; --o-dikis: #8592E3; --o-dugmeyazi: #FFFFFF;
       --o-ortu: #E1E5F6; --o-ortuyazi: #27316F; --o-bloknot: #FFEFB0; --o-bloknotyazi: #574100;
       --o-kalem: #A12622; --o-kalemzemin: #FBE7E4;
       --o-sis: rgba(243, 244, 247, .72);
@@ -56,7 +56,7 @@ const ORTU_UI = (() => {
     .koyu {
       --o-kagit: #262932; --o-masa: #1F2129; --o-metin: #ECEDF2; --o-kursun: #A9AEBD;
       --o-cizgi: #3A3E4A; --o-kenar: #4A5077; --o-altkat: #3B4478; --o-secili: #32364A;
-      --o-murekkep: #BCC5F8; --o-murekkep2: #D2D8FB; --o-dugmeyazi: #171B33;
+      --o-murekkep: #BCC5F8; --o-murekkep2: #D2D8FB; --o-dikis: #7C88D0; --o-dugmeyazi: #171B33;
       --o-ortu: #3B4478; --o-ortuyazi: #E6E9FB; --o-bloknot: #51440F; --o-bloknotyazi: #FFE79A;
       --o-kalem: #FFB3A7; --o-kalemzemin: #4A2320;
       --o-sis: rgba(18, 20, 26, .62);
@@ -65,7 +65,8 @@ const ORTU_UI = (() => {
 
     button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit }
     :focus-visible { outline: 2px solid var(--o-murekkep); outline-offset: 2px }
-    .simge { flex: none; display: block; color: var(--o-murekkep) }
+    .simge { flex: none; display: block; color: var(--o-murekkep); fill: currentColor }
+    .simge .dikis { fill: var(--o-dikis) }
 
     /* Arkadaki sayfa soluyor ama duruyor: karar, konuşmanın içinde veriliyor. */
     .backdrop { position: fixed; inset: 0; z-index: 2147483646; background: var(--o-sis); animation: belir .12s ease-out }
@@ -211,6 +212,7 @@ const ORTU_UI = (() => {
        izlenimi vermemeli, yalnızca kapalılığı bildirmeli. */
     .badge.off { background: var(--o-masa); color: var(--o-kursun); box-shadow: inset 0 0 0 1px var(--o-cizgi) }
     .badge.off .simge { color: var(--o-kursun) }
+    .badge.off .dikis, .toast.hata .dikis { fill: currentColor; opacity: .5 }
     .badge.off:hover { color: var(--o-metin) }
 
     .toast {
@@ -256,8 +258,8 @@ const ORTU_UI = (() => {
         return n;
     }
 
-    // Örtülü Ö: iki noktanın yerinde bir örtü. Ağdan resim yüklenmiyor, bazı
-    // sitelerin güvenlik kuralı onları engelliyor.
+    // Yarım örtü: Ö'nün sol yarısı açık, sağ yarısı örtünün altında. Ağdan resim
+    // yüklenmiyor, bazı sitelerin güvenlik kuralı onları engelliyor.
     function simge(boy) {
         const NS = 'http://www.w3.org/2000/svg';
         const yap = (ad, oz) => {
@@ -265,10 +267,11 @@ const ORTU_UI = (() => {
             for (const [k, v] of Object.entries(oz)) n.setAttribute(k, v);
             return n;
         };
-        const s = yap('svg', { class: 'simge', viewBox: '0 0 20 23', height: boy, width: boy * 20 / 23, 'aria-hidden': 'true' });
+        const s = yap('svg', { class: 'simge', viewBox: '0 0 49 64', height: boy, width: boy * 49 / 64, 'aria-hidden': 'true' });
         s.append(
-            yap('circle', { cx: 10, cy: 14.4, r: 6.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 3.2 }),
-            yap('rect', { x: 1.8, y: 1.2, width: 16.4, height: 4, rx: 1.3, fill: 'currentColor' }));
+            yap('circle', { cx: 9, cy: 13, r: 4.8 }),
+            yap('path', { d: 'M18 22.2A16.8 16.8 0 1 0 18 55.8V48.1A9.2 9.2 0 1 1 18 29.9ZM22 0H35A14 14 0 0 1 49 14V50A14 14 0 0 1 35 64H22Z' }),
+            yap('path', { class: 'dikis', d: 'M18 0h4v64h-4z' }));
         return s;
     }
 
@@ -521,7 +524,7 @@ const ORTU_UI = (() => {
         close.appendChild(carpi());
         close.setAttribute('aria-label', T('ui.close'));
         close.onclick = () => { closePanel(); opts.onCancel && opts.onCancel(); };
-        head.append(simge(23), ozet);
+        head.append(simge(25), ozet);
         if (total) head.append(gercekTus, listeTus);
         head.appendChild(close);
         kart.appendChild(head);
@@ -811,7 +814,7 @@ const ORTU_UI = (() => {
         b.type = 'button';
         b.lang = LANG;
         if (siteKoyu(target)) b.classList.add('koyu');
-        b.append(simge(15), el('span', null, text));
+        b.append(simge(17), el('span', null, text));
         b.style.position = 'fixed';
         b.style.left = Math.max(8, rect.left) + 'px';
         b.style.top = Math.max(8, rect.top - 32) + 'px';
@@ -837,7 +840,7 @@ const ORTU_UI = (() => {
         t.setAttribute('role', tur === 'hata' ? 'alert' : 'status');
         t.lang = LANG;
         if (siteKoyu(null)) t.classList.add('koyu');
-        t.append(simge(21), el('span', null, message));
+        t.append(simge(22), el('span', null, message));
         if (actionLabel) {
             const a = el('button', 'link', actionLabel);
             a.onclick = () => { t.remove(); toastEl = null; onAction && onAction(); };

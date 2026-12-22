@@ -3,9 +3,10 @@
 // Bağımlılık yok: PNG'yi elle kodluyoruz (zlib Node'da hazır). Bir ikon için
 // sharp/canvas kurmak, "git clone yeter, build adımı yok" sözünü bozardı.
 //
-// Çizim: "Örtülü Ö". Mürekkep mavisi zeminde bir halka, iki noktanın yerinde
-// bir örtü. Piksel başına 8x8 örnekle yumuşatılıyor; 16 ve 32 pikselde çizgi
-// biraz kalın ve kenarları piksele oturuyor ki küçükken de okunsun.
+// Çizim: "Yarım örtü". Ö'nün sol yarısı kâğıtta açık, sağ yarısı mürekkep
+// mavisi bir örtünün altında; örtünün kenarında dikişi var. Piksel başına 8x8
+// örnekle yumuşatılıyor; 16 ve 32 pikselde kenarlar piksele oturuyor ki
+// küçükken de okunsun.
 
 const fs = require('fs');
 const path = require('path');
@@ -14,8 +15,9 @@ const zlib = require('zlib');
 const OUT = path.join(__dirname, '..', 'icons');
 const SIZES = [16, 32, 48, 128];
 
-// dil.css paletiyle aynı: --murekkep, --dugmeyazi.
+// dil.css paletiyle aynı: --murekkep, --dikis, --kagit.
 const MUREKKEP = [46, 58, 134];
+const DIKIS = [133, 146, 227];
 const KAGIT = [255, 255, 255];
 
 function crc32(buf) {
@@ -58,36 +60,41 @@ function png(size, pixels) {
     ]);
 }
 
-// Bütün ölçüler 1 birimlik kare içinde. Büyük boylarda simgenin kendi oranları
-// (20x23'lük çizim), küçüklerde elle oturtulmuş ölçüler.
+// Bütün ölçüler 64 birimlik kare içinde; 16 pikselde 4 birim bir piksel.
+// halka: merkez, dış ve iç yarıçap. nokta: merkez ve yarıçap. dikis: iki kenarı.
 function olculer(size) {
-    if (size === 16) return { kose: 3 / 16, cx: 0.5, cy: 9.5 / 16, dis: 4.5 / 16, ic: 2.25 / 16, x0: 3 / 16, x1: 13 / 16, y0: 2 / 16, y1: 4 / 16, r: 0.03 };
-    if (size === 32) return { kose: 7 / 32, cx: 0.5, cy: 19.5 / 32, dis: 7.5 / 32, ic: 4 / 32, x0: 8 / 32, x1: 24 / 32, y0: 6 / 32, y1: 10 / 32, r: 1.2 / 32 };
-    const b = 0.62 / 23, ux = 0.5 - 10 * b, uy = 0.5 - 11.1 * b;
-    return { kose: 0.22, cx: 0.5, cy: uy + 14.4 * b, dis: 8.2 * b, ic: 5 * b, x0: ux + 1.8 * b, x1: ux + 18.2 * b, y0: uy + 1.2 * b, y1: uy + 5.2 * b, r: 1.3 * b };
+    if (size === 16) return { kose: 12, halka: [32, 40, 16, 8], nokta: [24, 12, 4.8], dikis: [32, 36] };
+    if (size === 32) return { kose: 14, halka: [32, 40, 16, 8.5], nokta: [24, 13, 5], dikis: [32, 36] };
+    return { kose: 14, halka: [32, 39, 16.8, 9.2], nokta: [24, 13, 4.8], dikis: [33, 37] };
 }
-const yuvarlakta = (x, y, x0, y0, x1, y1, r) => {
-    if (x < x0 || x > x1 || y < y0 || y > y1) return false;
-    const dx = Math.max(x0 + r - x, 0, x - (x1 - r)), dy = Math.max(y0 + r - y, 0, y - (y1 - r));
-    return dx * dx + dy * dy <= r * r;
-};
+
+function renk(x, y, o) {
+    // Karonun yuvarlak köşesi.
+    const dx = Math.max(o.kose - x, 0, x - (64 - o.kose)), dy = Math.max(o.kose - y, 0, y - (64 - o.kose));
+    if (dx * dx + dy * dy > o.kose * o.kose) return null;
+    if (x >= o.dikis[1]) return MUREKKEP;
+    if (x >= o.dikis[0]) return DIKIS;
+    const u = Math.hypot(x - o.halka[0], y - o.halka[1]);
+    if (u <= o.halka[2] && u >= o.halka[3]) return MUREKKEP;
+    return Math.hypot(x - o.nokta[0], y - o.nokta[1]) <= o.nokta[2] ? MUREKKEP : KAGIT;
+}
 
 function draw(size) {
     const px = Buffer.alloc(size * size * 4), o = olculer(size), N = 8;
     for (let j = 0; j < size; j++) {
         for (let i = 0; i < size; i++) {
-            let zemin = 0, sekil = 0;
+            let dolu = 0;
+            const top = [0, 0, 0];
             for (let k = 0; k < N * N; k++) {
-                const x = (i + ((k % N) + 0.5) / N) / size, y = (j + (Math.floor(k / N) + 0.5) / N) / size;
-                if (!yuvarlakta(x, y, 0, 0, 1, 1, o.kose)) continue;
-                zemin++;
-                const u = Math.hypot(x - o.cx, y - o.cy);
-                if ((u <= o.dis && u >= o.ic) || yuvarlakta(x, y, o.x0, o.y0, o.x1, o.y1, o.r)) sekil++;
+                const r = renk((i + ((k % N) + 0.5) / N) / size * 64, (j + (Math.floor(k / N) + 0.5) / N) / size * 64, o);
+                if (!r) continue;
+                dolu++;
+                for (let c = 0; c < 3; c++) top[c] += r[c];
             }
-            if (!zemin) continue;
-            const n = (j * size + i) * 4, t = sekil / zemin;
-            for (let c = 0; c < 3; c++) px[n + c] = Math.round(MUREKKEP[c] + (KAGIT[c] - MUREKKEP[c]) * t);
-            px[n + 3] = Math.round(255 * zemin / (N * N));
+            if (!dolu) continue;
+            const n = (j * size + i) * 4;
+            for (let c = 0; c < 3; c++) px[n + c] = Math.round(top[c] / dolu);
+            px[n + 3] = Math.round(255 * dolu / (N * N));
         }
     }
     return px;

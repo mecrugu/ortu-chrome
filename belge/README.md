@@ -10,12 +10,12 @@ Claude masaüstü uygulaması için yerel bir bağlayıcı. Word, PDF ve metin
 dosyalarını **bilgisayarında** maskeler; Claude yalnızca senin onayladığın
 maskeli metni görür. Tarayıcı eklentisiyle aynı tespit motorunu kullanır.
 
-> **Durum:** 0.4.0, deneme sürümü. Mac'te Claude masaüstüyle denendi. Windows'ta
+> **Durum:** 0.4.1, deneme sürümü. Mac'te Claude masaüstüyle denendi. Windows'ta
 > da kurulabilir ama henüz orada denenmedi.
 
 ## Kurulum
 
-1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-belge-0.4.0.mcpb` dosyasını indir.
+1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-belge-0.4.1.mcpb` dosyasını indir.
 2. Dosyaya çift tıkla, Claude açılınca **Install** de.
 3. Claude'u kapatıp yeniden aç ve yeni bir sohbet başlat.
 
@@ -55,7 +55,7 @@ seçmezsen İndirilenler kullanılır.
 ```
 cd belge && npm i
 npm test          # resmi MCP istemcisiyle uçtan uca testler dahil
-npm run paket     # ../ortu-belge-0.4.0.mcpb
+npm run paket     # ../ortu-belge-0.4.1.mcpb
 ```
 
 Çalışma anında npm bağımlılığı yok. PDF okuyucu `../vendor/pdfjs/` (Mozilla
@@ -74,10 +74,10 @@ A local connector for the Claude desktop app. It masks Word, PDF and text files
 **on your computer**; Claude only sees the masked text you approve. It uses the
 same detection engine as the browser extension.
 
-> **Status:** 0.4.0, trial version. Tested on a Mac with the Claude desktop app. It
+> **Status:** 0.4.1, trial version. Tested on a Mac with the Claude desktop app. It
 > can be installed on Windows but has not been tested there yet.
 
-**Install:** download `ortu-belge-0.4.0.mcpb` from the
+**Install:** download `ortu-belge-0.4.1.mcpb` from the
 [latest release](https://github.com/mecrugu/ortu-chrome/releases/latest), double-click it and choose **Install** in Claude. Then quit
 and reopen Claude and start a new chat. You can pick the folder where finished
 documents are saved.

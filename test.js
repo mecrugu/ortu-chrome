@@ -770,6 +770,25 @@ test('popup her koruma durumunu tanıyor; korunmuyorken sıradan görünmüyor',
     for (const s of ['disarida', 'kapali', 'kismi']) assert.match(css, new RegExp('\\.durum\\.' + s + '\\b'), s);
 });
 
+test('simge: yarım örtü her yerde aynı, üstü çizgili O hiçbir yerde yok', () => {
+    // Üstü çizgili O başkasının markası; 1.2.1'de bırakıldı.
+    const yol = /M18 22\.2A16\.8 16\.8 0 1 0 18 55\.8V48\.1A9\.2 9\.2 0 1 1 18 29\.9ZM22 0H35A14 14 0 0 1 49 14V50A14 14 0 0 1 35 64H22Z/;
+    for (const f of ['src/ui.js', 'src/popup.html', 'src/welcome.html', 'src/belge.html', 'belge/server/onay.html']) {
+        const s = fs.readFileSync(path.join(__dirname, f), 'utf8');
+        assert.match(s, yol, f);
+        assert.match(s, /dikis/, f);
+        assert.ok(!/cy(?:="|: )14\.4/.test(s), `${f}: eski simge`);
+    }
+    // Üretilen ikonlar güncel: sağ yarı mürekkep, sol kenar kâğıt.
+    for (const f of ['icons/icon16.png', 'icons/icon32.png', 'icons/icon48.png', 'icons/icon128.png', 'belge/icon.png']) {
+        const b = fs.readFileSync(path.join(__dirname, f)), en = b.readUInt32BE(16);
+        const ham = require('node:zlib').inflateSync(b.subarray(b.indexOf('IDAT') + 4, b.indexOf('IEND') - 8));
+        const renk = (x, y) => [...ham.subarray(Math.floor(y * en) * (en * 4 + 1) + 1 + Math.floor(x * en) * 4, Math.floor(y * en) * (en * 4 + 1) + 5 + Math.floor(x * en) * 4)];
+        assert.deepEqual(renk(0.8, 0.5), [46, 58, 134, 255], f);
+        assert.deepEqual(renk(0.05, 0.5), [255, 255, 255, 255], f);
+    }
+});
+
 test('zarflı tablet: resimler yerelde, dış adres ve betik taşımıyor', () => {
     for (const f of ['src/tablet.svg', 'src/zarf.svg']) {
         const svg = read(f).replace('http://www.w3.org/2000/svg', '');
