@@ -11,6 +11,9 @@ yok**, hiçbir şey sunucuya gitmez.
 Gönder'e bastığında gönderim durur, ne yakalandığını ve yapay zekaya tam olarak
 hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
 
+**[Son sürümü indir](https://github.com/mecrugu/ortu-chrome/releases/latest)** · Belgeler için: **[Örtü Belge](belge/README.md)**,
+Word ve PDF dosyalarını Claude masaüstü görmeden önce bilgisayarında maskeler.
+
 - **Üç dil** — arayüz ve tespit Türkçe, İngilizce, İspanyolca. Çalışma anında
   değişir, tarayıcı diline bağlı değil.
 - **24 veri türü** — TC kimlik, IBAN, kredi kartı, telefon, e-posta, pasaport,
@@ -116,6 +119,16 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
   ve nerede ne olduğu. Yalnızca sıfırdan kurulumda açılır.
 
 ## Kurulum
+
+Hazır paketle:
+
+1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-….zip` dosyasını indir ve aç.
+2. Chrome'da `chrome://extensions` sayfasını aç, sağ üstten **Geliştirici modu**nu
+   etkinleştir.
+3. **Paketlenmemiş öğe yükle** de ve açtığın klasörü seç. Klasörü silme, Chrome
+   eklentiyi oradan çalıştırır.
+
+Kaynaktan:
 
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
@@ -350,9 +363,9 @@ açılmadığını denetler.
 
 ## Claude masaüstünde belgeler
 
-[`belge/`](belge/README.md), Word, PDF ve metin dosyalarını Claude görmeden önce
-maskeleyen ayrı bir yerel bağlayıcı. İlk deneme sürümü; eklenti paketine dahil
-değil.
+[Örtü Belge](belge/README.md), Word, PDF ve metin dosyalarını Claude görmeden önce
+maskeleyen ayrı bir yerel bağlayıcı. Deneme sürümü; eklenti paketine dahil değil,
+[son sürüm sayfasından](https://github.com/mecrugu/ortu-chrome/releases/latest) ayrıca indiriliyor.
 
 ## Lisans
 

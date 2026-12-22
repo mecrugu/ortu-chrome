@@ -6,11 +6,15 @@ Claude masaüstü uygulaması için yerel bir bağlayıcı. Word, PDF ve metin
 dosyalarını **bilgisayarında** maskeler; Claude yalnızca senin onayladığın
 maskeli metni görür. Tarayıcı eklentisiyle aynı tespit motorunu kullanır.
 
-> **Durum:** 0.1.1, deneme sürümü. 0.1.0 Claude masaüstünde başlamıyordu, onu kurma.
+> **Durum:** 0.1.1, deneme sürümü. Mac'te Claude masaüstüyle denendi. Windows'ta
+> da kurulabilir ama henüz orada denenmedi.
 
 ## Kurulum
 
-`ortu-belge-0.1.1.mcpb` dosyasına çift tıkla, Claude açılınca **Install** de.
+1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-belge-0.1.1.mcpb` dosyasını indir.
+2. Dosyaya çift tıkla, Claude açılınca **Install** de.
+3. Claude'u kapatıp yeniden aç ve yeni bir sohbet başlat.
+
 Gerçek isimlerle hazırlanan belgelerin kaydedileceği klasörü seçebilirsin;
 seçmezsen İndirilenler kullanılır.
 
@@ -60,8 +64,13 @@ A local connector for the Claude desktop app. It masks Word, PDF and text files
 **on your computer**; Claude only sees the masked text you approve. It uses the
 same detection engine as the browser extension.
 
-**Install:** double-click `ortu-belge-0.1.1.mcpb` and choose **Install** in
-Claude. You can pick the folder where finished documents are saved.
+> **Status:** 0.1.1, trial version. Tested on a Mac with the Claude desktop app. It
+> can be installed on Windows but has not been tested there yet.
+
+**Install:** download `ortu-belge-0.1.1.mcpb` from the
+[latest release](https://github.com/mecrugu/ortu-chrome/releases/latest), double-click it and choose **Install** in Claude. Then quit
+and reopen Claude and start a new chat. You can pick the folder where finished
+documents are saved.
 
 **Use:** ask Claude to read a document with Örtü. Don't attach the file to the
 chat, because attachments are sent unmasked. A private page opens in your

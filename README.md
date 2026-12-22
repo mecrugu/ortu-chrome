@@ -11,6 +11,10 @@ requests**, nothing goes to any server.
 When you hit send, the send stops and you see what was found and exactly what
 text will reach the AI. You can untick any item individually.
 
+**[Download the latest release](https://github.com/mecrugu/ortu-chrome/releases/latest)** · For documents:
+**[Örtü Belge](belge/README.md#english)** masks Word and PDF files on your computer
+before the Claude desktop app sees them.
+
 - **Three languages** — interface and detection in Turkish, English and Spanish.
   Switchable at runtime, not tied to the browser locale.
 - **24 data types** — national ID, IBAN, card, phone, email, passport, licence
@@ -118,6 +122,15 @@ undo) · **Off**.
   and where everything lives. It opens only on a fresh install.
 
 ## Install
+
+With the ready-made package:
+
+1. Download `ortu-….zip` from the [latest release](https://github.com/mecrugu/ortu-chrome/releases/latest) and unzip it.
+2. Open `chrome://extensions` in Chrome and turn on **Developer mode** (top right).
+3. Choose **Load unpacked** and pick the unzipped folder. Keep the folder: Chrome
+   runs the extension from there.
+
+From source:
 
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
@@ -358,9 +371,9 @@ walks the first-run flow and checks it does not reopen on reinstall.
 
 ## Documents in the Claude desktop app
 
-[`belge/`](belge/README.md) is a separate local connector that masks Word, PDF and
-text files before Claude sees them. First trial version, not part of the
-extension package.
+[Örtü Belge](belge/README.md#english) is a separate local connector that masks
+Word, PDF and text files before Claude sees them. Trial version, not part of the
+extension package; download it from the [latest release](https://github.com/mecrugu/ortu-chrome/releases/latest).
 
 ## Licence
 
