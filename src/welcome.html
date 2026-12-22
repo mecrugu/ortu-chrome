@@ -3,115 +3,79 @@
 <head>
 <meta charset="utf-8">
 <title>Örtü</title>
+<link rel="icon" href="/icons/icon32.png">
+<link rel="stylesheet" href="dil.css">
 <style>
-  /* Popup ve sayfa içi bariyerle aynı cihaz. */
-  :root {
-    color-scheme: dark;
-    --karbon: #09090B; --beyaz: #FFFFFF; --gri: #A9A9B2;
-    --turuncu: #FF4F00; --yesil: #00FF66;
-    --cizgi: #FFFFFF; --cizgi2: #6F6F7A; --sonuk: #33333A;
-    --mono: "Ortu Mono", "JetBrains Mono", "Space Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    --izgara: radial-gradient(circle, #2B2B31 1px, transparent 1.3px) 0 0 / 9px 9px;
-    --serit: repeating-linear-gradient(-45deg, #FF4F00 0 11px, #09090B 11px 22px);
-    --kilit: path(evenodd, "M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5H10v7H0V5zM3.7 5h2.6V3.6a1.3 1.3 0 0 0-2.6 0zM4.2 7v3h1.6V7z");
-    --simge: linear-gradient(#09090B 0 0) 13px 13px / 22px 3px no-repeat, linear-gradient(#09090B 0 0) 9px 50% / 30px 8px no-repeat, linear-gradient(#09090B 0 0) 13px calc(100% - 13px) / 14px 3px no-repeat, #FF4F00;
-    --kanat: linear-gradient(#000 0 0);
-  }
-  @font-face { font-family: "Ortu Mono"; src: url(mono.woff2) format("woff2"); font-weight: 400 800; font-display: block }
-  * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; scrollbar-width: thin; scrollbar-color: #FFFFFF #09090B }
-  [hidden] { display: none !important }
-  body { background: var(--izgara), var(--karbon); color: var(--beyaz); font-family: var(--mono); font-feature-settings: "calt" 0; -webkit-font-smoothing: antialiased }
-  button, input, textarea { font: inherit; color: inherit }
-  button { cursor: pointer }
-  :focus-visible { outline: 2px solid currentColor; outline-offset: -5px }
-  body { min-height: 100vh; display: grid; place-items: center; padding: 28px 20px; font-size: 14px; line-height: 1.6; font-weight: 500 }
-  main { width: 100%; max-width: 760px; border: 1.5px solid var(--cizgi); box-shadow: 8px 8px 0 var(--turuncu); background: var(--karbon) }
+  body { min-height: 100vh; display: grid; place-items: center; padding: 32px 24px; background: var(--masa) }
+  main { position: relative; isolation: isolate; width: 100%; max-width: 1040px }
+  main::before { content: ''; position: absolute; z-index: -1; left: 16px; right: 16px; bottom: -10px; height: 48px; border-radius: 0 0 16px 16px; background: var(--altkat) }
+  .kart { display: grid; grid-template-columns: 372px minmax(0, 1fr); min-height: 600px; background: var(--kagit); border: 1px solid var(--cizgi); border-radius: 16px; overflow: hidden }
 
-  .top { display: flex; align-items: stretch; min-height: 56px; border-bottom: 1.5px solid var(--cizgi); background: var(--izgara), var(--karbon) }
-  .top::before { content: ''; flex: none; width: 56px; border-right: 1.5px solid var(--cizgi);
-    background: linear-gradient(#09090B 0 0) 16px 16px / 24px 3px no-repeat, linear-gradient(#09090B 0 0) 11px 50% / 34px 9px no-repeat, linear-gradient(#09090B 0 0) 16px calc(100% - 16px) / 16px 3px no-repeat, var(--turuncu) }
-  .brand { display: flex; align-items: center; padding: 0 18px; font-size: 27px; font-weight: 800; letter-spacing: -.03em; text-transform: uppercase; background: var(--karbon); border-right: 1.5px solid var(--cizgi) }
-  .seri { margin-left: auto; display: flex; align-items: center; padding: 0 16px; font-size: 11px; font-weight: 700; background: var(--karbon); border-left: 1.5px solid var(--cizgi) }
-  /* Adım göstergesi: dört göz, geçilenler yanıyor */
-  .pips { display: grid; grid-auto-flow: column; grid-auto-columns: 22px; border-left: 1.5px solid var(--cizgi) }
-  .pip { background: var(--karbon) }
-  .pip + .pip { border-left: 1.5px solid var(--cizgi) }
-  .pip.on { background: var(--turuncu) }
-  .card::before { content: ''; display: block; height: 14px; background: var(--serit); border-bottom: 1.5px solid var(--cizgi) }
+  /* Sol: zarflı tablet. Son adımda zarf kapanıyor. */
+  .resim { display: flex; flex-direction: column; justify-content: center; gap: 30px; padding: 40px 44px 32px; border-right: 1px solid var(--cizgi) }
+  .zarf { display: grid }
+  .zarf img { grid-area: 1 / 1; width: 100%; display: block; transition: opacity .16s ease-out }
+  .zarf .kapali, [data-adim="4"] .zarf .acik { opacity: 0 }
+  [data-adim="4"] .zarf .kapali { opacity: 1 }
+  .resim p { font-size: 14.5px; line-height: 1.45; color: var(--kursun) }
 
-  section { padding: 30px 32px 32px; animation: gir .2s steps(5) }
-  @keyframes gir { from { clip-path: inset(0 100% 0 0) } }
-  h1 { font-size: 27px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; text-transform: uppercase; text-wrap: balance; margin-bottom: 10px }
-  .body { color: var(--gri); max-width: 62ch; margin-bottom: 24px }
+  .sag { display: flex; flex-direction: column; padding: 34px 44px 26px; min-width: 0 }
+  .ust { display: flex; align-items: center; justify-content: space-between }
+  .marka { display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 700 }
+  /* Adım göstergesi: dört kısa örtü, geçilenler dolu */
+  .pips { display: flex; gap: 6px }
+  .pip { width: 26px; height: 6px; border-radius: 2px; background: var(--ortu) }
+  .pip.on { background: var(--murekkep) }
 
-  .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--cizgi) }
-  .seg button { min-height: 58px; padding: 10px 16px; border: 0; background: var(--karbon); text-align: left; font-size: 14px; font-weight: 800; line-height: 1.35; text-transform: uppercase }
-  .seg button + button { border-left: 1.5px solid var(--cizgi) }
-  .seg button:hover { background: #1B1B20 }
-  .seg button[aria-pressed="true"] { background: var(--beyaz); color: var(--karbon) }
-  .seg .sub { display: block; font-size: 11.5px; font-weight: 500; text-transform: none; color: var(--gri) }
-  .seg button[aria-pressed="true"] .sub { color: var(--karbon) }
-  .hint { margin-top: 14px; min-height: 66px; font-size: 12.5px; color: var(--gri) }
+  section { flex: 1; padding: 44px 0 24px }
+  h1 { font-size: 36px; font-weight: 700; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance }
+  .body { margin: 12px 0 26px; font-size: 18px; max-width: 54ch }
 
-  textarea { display: block; width: 100%; min-height: 104px; resize: vertical; padding: 12px 14px; font-size: 13px; line-height: 1.6; border: 1.5px solid var(--cizgi); background: var(--izgara), var(--karbon) }
-  .chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 12px 0; min-height: 50px }
-  .chip { padding: 2px 9px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; border: 1.5px solid var(--turuncu); color: var(--turuncu) }
-  .chip.sert { background: var(--turuncu); color: var(--karbon) }
-  .chip.bos { border-color: var(--cizgi2); color: var(--gri) }
-  .out {
-    min-height: 48px; padding: 12px 16px 14px 44px; border: 1.5px solid var(--cizgi); color: var(--karbon); font-size: 13px; line-height: 30px; white-space: pre-wrap; overflow-wrap: anywhere;
-    background: radial-gradient(circle, #09090B 3.2px, transparent 3.6px) 0 0 / 28px 20px repeat-y, linear-gradient(90deg, transparent 28px, #B9B9C1 28px 29.5px, transparent 29.5px), var(--beyaz);
-  }
-  /* Sansür şeridi: genişliği örttüğü değer kadar. Üstüne gelince panjur açılır.
-     Siyah ad ve yer, turuncu tek başına kimlik belirleyen numara. */
-  .ort {
-    position: relative; display: inline-block; vertical-align: middle; max-width: 100%; height: 22px; overflow: hidden;
-    padding: 0 7px; font-size: 11.5px; font-weight: 700; line-height: 22px; white-space: nowrap; cursor: help;
-    background: #09090B; color: #FFFFFF; animation: bas .2s steps(6);
-  }
-  .ort.sert { background: #FF4F00; color: #09090B }
-  .ort::before { content: attr(data-ham) / ''; display: block; height: 0; visibility: hidden }
-  .ort::after {
-    content: attr(data-ham) / ''; position: absolute; inset: 0; padding: 0 5.5px; line-height: 19px;
-    background: #FFFFFF; color: #09090B; border: 1.5px solid #09090B;
-    mask: var(--kanat) 0 0 / 100% 0 no-repeat, var(--kanat) 0 25% / 100% 0 no-repeat, var(--kanat) 0 50% / 100% 0 no-repeat, var(--kanat) 0 75% / 100% 0 no-repeat, var(--kanat) 0 100% / 100% 0 no-repeat;
-    transition: mask-size .22s steps(6);
-  }
-  .ort:hover::after { mask-size: 100% 23% }
-  @keyframes bas { from { clip-path: inset(0 100% 0 0) } }
-  /* Yazarken çıktı her tuşta yeniden basılıyor; şeritler oynamasın. */
-  body:has(textarea:focus) .ort { animation: none }
-  .note { margin-top: 20px; padding-top: 14px; border-top: 1.5px solid var(--cizgi2); font-size: 12px; color: var(--gri) }
-  ul { list-style: none; border: 1.5px solid var(--cizgi) }
-  li { display: block; padding: 12px 16px 12px 44px; position: relative; font-size: 13.5px; color: var(--gri) }
-  li + li { border-top: 1.5px solid var(--cizgi) }
-  li::before { content: '+' / ''; position: absolute; left: 0; top: 0; bottom: 0; width: 30px; display: grid; place-items: center; font-weight: 800; color: var(--turuncu); border-right: 1.5px solid var(--cizgi) }
-  li b { color: var(--beyaz); font-weight: 800 }
-  kbd { padding: 1px 7px; border: 1.5px solid var(--cizgi); border-radius: 2px; background: var(--karbon); color: var(--beyaz); font: 700 12px var(--mono) }
+  .seg { display: grid; gap: 6px }
+  .seg button { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 54px; padding: 13px 18px; border: 1px solid var(--cizgi); border-radius: 9px; font-size: 18px; line-height: 1.4 }
+  .seg button:hover { background: var(--secili) }
+  .seg button[aria-pressed="true"] { border-color: var(--murekkep); background: var(--ortu); color: var(--ortuyazi); font-weight: 600; box-shadow: inset 0 -2px 0 var(--murekkep) }
+  .seg .sub { font-size: 15.5px; font-weight: 400; color: var(--kursun) }
+  .seg button[aria-pressed="true"] .sub { color: var(--ortuyazi) }
+  .hint { margin-top: 16px; min-height: 72px; font-size: 16px; color: var(--kursun) }
 
-  .foot { display: flex; align-items: stretch; min-height: 62px; border-top: 1.5px solid var(--cizgi); background: var(--izgara), var(--karbon) }
+  textarea { display: block; width: 100%; min-height: 104px; resize: vertical; padding: 12px 15px; line-height: 1.5; border: 1px solid var(--kenar); border-radius: 9px; background: var(--kagit) }
+  .chips { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 2px 8px; min-height: 44px; font-size: 15px; color: var(--kursun) }
+  .out { min-height: 52px; padding: 13px 16px 15px; border-radius: 9px; background: var(--masa); font-size: 17px; line-height: 33px; white-space: pre-wrap; overflow-wrap: anywhere }
+  .note { margin-top: 18px; font-size: 15px; color: var(--kursun) }
+  ul { list-style: none; border-top: 1px solid var(--cizgi) }
+  li { padding: 15px 0; border-bottom: 1px solid var(--cizgi); font-size: 17px }
+  li b { font-weight: 700 }
+  kbd { padding: 1px 8px 2px; border: 1px solid var(--kenar); border-bottom-width: 2px; border-radius: 5px; font: inherit; font-size: .92em }
+
+  .foot { display: flex; align-items: center; gap: 6px }
+  .foot .link { margin-left: -12px; min-height: 46px; font-size: 16px }
   .spacer { flex: 1 }
-  .btn, .link { padding: 0 26px; border: 0; background: var(--karbon); font-size: 13px; font-weight: 700; text-transform: uppercase }
-  .link { border-right: 1.5px solid var(--cizgi) }
-  .btn { border-left: 1.5px solid var(--cizgi) }
-  .btn:hover, .link:hover { background: #1B1B20 }
-  .btn.primary { min-width: 230px; background: var(--beyaz); color: var(--karbon); font-size: 15px; font-weight: 800; padding-bottom: 6px; box-shadow: inset 0 -6px 0 #9A9AA3 }
-  .btn.primary:hover { background: #E4E4E8 }
-  .btn.primary:active { box-shadow: inset 0 -2px 0 #9A9AA3; padding-bottom: 2px }
-  @media (max-width: 620px) { .seri { display: none } .pips { margin-left: auto } section { padding: 24px 18px } .btn.primary { min-width: 0 } }
-
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+  .btn.ana { min-width: 150px; min-height: 50px }
+  @media (max-width: 860px) {
+    body { padding: 0; place-items: stretch; background: var(--kagit) }
+    main::before { content: none }
+    .kart { grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0 }
+    .resim { display: none }
+    .sag { padding: 24px 22px }
+    section { padding-top: 30px }
+    h1 { font-size: 29px }
+  }
 </style>
 </head>
 <body>
 <main>
-  <div class="top">
-    <span class="brand">Örtü</span>
-    <span class="seri" aria-hidden="true">ORTU // SEC-MOD v1.0</span>
-    <div class="pips" id="pips"></div>
-  </div>
+  <div class="kart">
+    <div class="resim">
+      <div class="zarf"><img class="acik" src="tablet.svg" alt=""><img class="kapali" src="zarf.svg" alt=""></div>
+      <p data-i18n="wel.tablet"></p>
+    </div>
+    <div class="sag">
+    <div class="ust">
+      <span class="marka"><svg class="simge" width="26" height="30" viewBox="0 0 20 23" aria-hidden="true"><circle cx="10" cy="14.4" r="6.6" fill="none" stroke="currentColor" stroke-width="3.2"/><rect x="1.8" y="1.2" width="16.4" height="4" rx="1.3" fill="currentColor"/></svg>Örtü</span>
+      <div class="pips" id="pips"></div>
+    </div>
 
-  <div class="card">
     <!-- 1 — dil -->
     <section data-step="1">
       <h1 data-i18n="wel.s1.title">Hangi dilde kullanacaksın?</h1>
@@ -153,7 +117,8 @@
       <button type="button" class="link" id="skip" data-i18n="wel.skip">Atla</button>
       <span class="spacer"></span>
       <button type="button" class="btn" id="back" data-i18n="wel.back" hidden>Geri</button>
-      <button type="button" class="btn primary" id="next" data-i18n="wel.next">Devam</button>
+      <button type="button" class="btn ana" id="next" data-i18n="wel.next">Devam</button>
+    </div>
     </div>
   </div>
 </main>

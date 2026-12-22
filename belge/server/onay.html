@@ -5,18 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Örtü</title>
+<link rel="stylesheet" href="dil.css">
 <link rel="stylesheet" href="belge.css">
 </head>
 <body>
-<header><h1>Örtü</h1><span class="ne" data-t="ne"></span><span class="ad" id="ad"></span></header>
+<header>
+  <svg class="simge" width="24" height="28" viewBox="0 0 20 23" aria-hidden="true"><circle cx="10" cy="14.4" r="6.6" fill="none" stroke="currentColor" stroke-width="3.2"/><rect x="1.8" y="1.2" width="16.4" height="4" rx="1.3" fill="currentColor"/></svg>
+  <strong>Örtü</strong>
+  <span class="ne" data-t="ne"></span>
+  <span class="ad" id="ad"></span>
+</header>
 
 <main id="sec">
+  <div class="kat">
   <div class="birak" id="birak">
-    <h2 data-t="birak"></h2>
-    <button class="btn ana" id="secDugme" data-t="sec"></button>
-    <input type="file" id="dosya" accept=".docx,.pdf,.txt,.md,.csv" hidden>
-    <p data-t="secNot"></p>
-    <div class="hata" id="hata" role="alert" hidden></div>
+    <img class="acik" src="tablet.svg" alt="">
+    <img class="kapali" src="zarf.svg" alt="">
+    <div>
+      <h2 data-t="birak"></h2>
+      <p data-t="secNot"></p>
+      <button class="btn ana" id="secDugme" data-t="sec"></button>
+      <input type="file" id="dosya" accept=".docx,.pdf,.txt,.md,.csv" hidden>
+      <div class="hata" id="hata" role="alert" hidden></div>
+      <p class="kunye" data-t="kunye"></p>
+    </div>
+  </div>
   </div>
 </main>
 
@@ -27,22 +40,22 @@
       <button id="gGercek" aria-pressed="false" data-t="gGercek"></button>
       <span data-t="ipucu"></span>
     </div>
-    <div id="metin"></div>
+    <div class="kat"><div id="metin"></div></div>
   </section>
   <aside>
-    <div><h2 id="sayi"></h2><p class="alt" data-t="listeNot"></p></div>
+    <div class="sayac"><h2 id="sayi" role="status"></h2><p class="aciklama" data-t="listeNot"></p></div>
     <ul id="liste"></ul>
     <form class="ekle" id="ekle"><input id="ekleDeger" autocomplete="off" spellcheck="false"><button class="btn" data-t="maskele"></button></form>
     <div id="uyarilar"></div>
+    <footer id="alt" hidden>
+      <p id="durum" role="status"></p>
+      <button class="btn ana" id="gonder" data-t="gonder"></button>
+      <button class="btn" id="vazgec" data-t="vazgec"></button>
+    </footer>
   </aside>
 </main>
-<footer id="alt" hidden>
-  <p id="durum"></p>
-  <button class="btn" id="vazgec" data-t="vazgec"></button>
-  <button class="btn ana" id="gonder" data-t="gonder"></button>
-</footer>
 
-<main id="bitti" hidden><div role="status"><h2 id="bittiBas"></h2><p id="bittiNot"></p></div></main>
+<main id="bitti" hidden><div><img src="zarf.svg" alt=""><div role="status"><h2 id="bittiBas"></h2><p id="bittiNot"></p></div></div></main>
 <div id="cubuk" hidden></div>
 
 <script src="belge-ekran.js"></script>

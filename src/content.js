@@ -414,7 +414,7 @@
         }
 
         ORTU_UI.showPanel({
-            text, findings, settings, labels, adlar, lang, onceki, reason: 'send',
+            text, findings, settings, labels, adlar, lang, onceki, reason: 'send', hedef: el,
             compliance: rep,
             onSettings: (patch) => saveSettings(patch),
             onConfirm: async (kept, s) => {
@@ -552,7 +552,7 @@
         }
 
         ORTU_UI.showPanel({
-            text, findings, settings, labels, adlar, lang, onceki, reason: 'paste',
+            text, findings, settings, labels, adlar, lang, onceki, reason: 'paste', hedef: el,
             compliance: rep,
             onSettings: (patch) => saveSettings(patch),
             onConfirm: async (kept, s) => {
@@ -618,9 +618,8 @@
         try { findings = analyze(text); } catch (_) { return; }
         if (!ortuShouldIntercept(text, findings, settings)) return ORTU_UI.hideBadge();
         const s = ortuSummarize(findings, labels);
-        const sert = findings.some((f) => ORTU_HARD_IDS.includes(f.entity));
-        ORTU_UI.showBadge(el, s.total + ' · ' + ortuGroupText(s.groups, 2),
-            () => maskField(el), sert ? 'sert' : null);
+        ORTU_UI.showBadge(el, T(s.total === 1 ? 'badge.bulundu.bir' : 'badge.bulundu.cok').replace('{n}', s.total)
+            + ortuGroupText(s.groups, 2), () => maskField(el));
     }
 
     window.addEventListener('input', (e) => {
@@ -649,7 +648,7 @@
         }
         const onceki = new Map(harita);
         ORTU_UI.showPanel({
-            text, findings, settings, labels, adlar, lang, onceki, reason: 'field',
+            text, findings, settings, labels, adlar, lang, onceki, reason: 'field', hedef: target,
             compliance: rep,
             onSettings: (patch) => saveSettings(patch),
             onConfirm: async (kept, s) => {

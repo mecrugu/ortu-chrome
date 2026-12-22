@@ -31,7 +31,7 @@ the real names on the same page. If you use the Claude desktop app,
 - **261 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v1.0.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v1.1.0. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -45,40 +45,33 @@ approach: two protection points, a pure decision layer and a closed shadow DOM.
 
 ## Two protection points
 
-There are two moments at which data can leave. Each is configured separately,
-and the band in the popup tells you at a glance which one is active.
+There are two moments at which data can leave. Each is configured separately, and
+the first sentence in the popup tells you which one is active on this site.
 
 ### 1. Send protection (the important one)
 
-When you press `Enter` or click the send button, the send stops and a single
-window shows you what will be masked:
+When you press `Enter` or click the send button, the send stops and a card is laid
+over your message:
 
 ```
- ⬤ Örtü  send check                                       ✕
+ 4 items will be masked, 1 stays open.          Show real text   List   ✕
 
-  5   3 Person, Turkish ID, IBAN +2
-      All will be masked            mask all · leave all open
+ My client [PERSON_1] (ID [TURKISH_ID_1]) lives at [ADDRESS_1].
+ IBAN [IBAN_1], phone 0532 123 45 67
 
- ☑  Ada Yılmaz
-    Person         ▬▬▬▬▬ 90%                         [PERSON_1]
- ☑  10000000146
-    Turkish ID     ▬▬▬▬▬ 95%                     [TURKISH_ID_1]
- ☑  Çınar Sokak No: 5 Düzce
-    Address        ▬▬▬▬▭ 85%                        [ADDRESS_1]
-
- ▾ Text that will be sent
-   My client [PERSON_1] (ID [TURKISH_ID_1]) lives at [ADDRESS_1].
-   IBAN [IBAN_1], phone [PHONE_1]
-
- Settings                   Send as is         Mask and send
+ Click a word to open or mask it.
+ Örtü can miss things, so read it too.
+                               Settings   Send as is   Mask and send
 ```
 
 The data above is fictional.
 
-The **text that will be sent** block is the final check: it shows exactly what
-reaches the AI. The moment you untick a row the block is recomputed, that value
-appears in a dashed orange frame and gets a **goes out in the clear** warning. So
-before sending you see both lists: what was found and what is going out.
+The text on the card is exactly what reaches the AI. Every word that was found is a
+button: hover and the cover lifts to show the real value underneath, click and that
+value is opened or masked again. A masked word has a blue stitch along its lower edge;
+a word that will go out as it is turns yellow and has no stitch. **List** shows the
+same values one per line and opens by itself for long texts. The card follows the
+site's light or dark appearance.
 
 **Why the moment of sending?** Text you type by hand passes through here and
 only here, and this is the instant the data actually leaves. The alternative was
@@ -88,25 +81,25 @@ leaves unchecked) and less intrusive (typing is never interrupted).
 
 | Mode | Behaviour |
 | --- | --- |
-| **Ask first** *(default)* | The send stops; you confirm in the panel. Safest. |
+| **Ask first** *(default)* | The send stops; you confirm on the card. Safest. |
 | **Automatic** | Masks and sends without asking, with a brief notice. |
 | **Off** | Sending is not touched. |
 
-The **Settings** button inside the panel opens the masking style **within the
-panel**; changes appear immediately in the preview. You never leave the page.
+The **Settings** button on the card opens the masking style **within the card**;
+changes appear in the text immediately. You never leave the page.
 
 ### 2. Paste protection
 
 The `paste` event is caught and the clipboard text is analysed **before it
-enters the page**. If there is personal data the paste stops and the same panel
+enters the page**. If there is personal data the paste stops and the same card
 opens. Modes: **Ask first** (default) · **Silent** (masks without asking, offers
 undo) · **Off**.
 
 ### Also
 
 - **Badge while typing.** Scans what you type in the background (600 ms debounce)
-  and shows a badge next to the field, like `⬤ 3 · Person, Turkish ID`. It never
-  touches the text. Click it to open the panel.
+  and shows a badge on the edge of the field, like `3 items: Person, Turkish ID`. It never
+  touches the text. Click it to open the card.
 - **Context menu.** Right-click a field for *Örtü: mask this field*, or selected
   text for *Örtü: decode tokens*. The same actions are on `Alt`+`Shift`+`M` and
   `Alt`+`Shift`+`D`.
@@ -138,7 +131,7 @@ From source:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # 206 tests across four suites, no dependencies
+npm test          # 213 tests across four suites, no dependencies
 ```
 
 In Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked**
@@ -198,7 +191,7 @@ Two modules, **both off by default**, each running entirely on your device:
   added by Regulation (EU) 2026/1744 in December 2026, 10 high-risk areas
   (Annex III), 3 transparency duties (Art. 50) and deployer obligations
   (Art. 26). 31 rules in total, matched through 495 cues across the three
-  languages. For a prohibited practice the panel will not offer a green
+  languages. For a prohibited practice the card will not offer a filled
   "continue" button.
 
 The assessments these produce are automated signals. **They are not legal
@@ -233,9 +226,10 @@ permission back.
   `sendBeacon` call. Outgoing connections from the extension's pages are also
   blocked with `connect-src 'none'`, which Chrome enforces.
 - The only third-party code is `vendor/pdfjs/`, for reading PDFs (Mozilla pdf.js
-  5.4.624, Apache-2.0, unmodified). It loads on the document page only. The
-  typeface, JetBrains Mono (SIL OFL 1.1), is bundled too; no font is downloaded
-  and no file is exposed to the sites you visit.
+  5.4.624, Apache-2.0, unmodified). It loads on the document page only. Two
+  typefaces, Atkinson Hyperlegible Next and Source Serif 4 (SIL OFL 1.1), are
+  bundled as Latin subsets; no font is downloaded and no file is exposed to the
+  sites you visit.
 - The token-to-value map lives in `chrome.storage.session`: **memory only**,
   never written to disk, cleared when the browser closes, and clearable from the
   popup.
@@ -260,8 +254,8 @@ Full policy, in three languages: <https://mecrugu.github.io/ortu-chrome/>
 - **Detection can be incomplete.** The engine is rule- and dictionary-based and
   uses no AI. The dictionaries are deliberately small and auditable; a name
   that isn't listed, with no cue word nearby, is not caught. **An identifier
-  that slips through still leaks** — read the panel list yourself. This warning
-  is shown to the user in the panel too.
+  that slips through still leaks**. Read the text on the card yourself. This warning
+  is shown on the card too.
 - **Masking is not anonymisation.** Tokenisation is pseudonymisation under the
   GDPR (Art. 4(5), Recital 26), so the output can still be personal data. Even
   with names masked, the facts themselves can make a person identifiable. This
@@ -320,7 +314,10 @@ src/i18n.js              Every user-visible string, in three languages
 src/policy.js            Pure decision logic: profiles, modes, migration, masking
 src/ui.js                Panel, badge, toast — isolated in a closed shadow DOM
 src/content.js           Send protection, paste protection, typing badge
-src/mono.woff2, yazi.js  Bundled typeface (yazi.js is generated from the font file)
+src/dil.css              Shared colours, type and word styles for the pages
+src/sans.woff2, yazi.js  Interface typeface (yazi.js is generated from the file)
+src/serif.woff2          Document typeface
+src/tablet.svg, zarf.svg Drawings after the tablets in clay envelopes from Kültepe
 src/background.js        Service worker: token map, menus, shortcuts, audit log
 src/popup.html/.js       Settings and the "Try it" box
 src/welcome.html/.js     First-run walkthrough
@@ -347,9 +344,9 @@ there is no build step. To grow the engine you add entries to the sets in
 ## Tests
 
 ```
-npm test              # 206 tests across four suites, no dependencies
+npm test              # 213 tests across four suites, no dependencies
 npm i -D jsdom
-npm run test:dom      # 55 DOM tests
+npm run test:dom      # 59 DOM tests
 ```
 
 **Unit tests** (`test.js`) — checksum validators (national ID, IBAN, Luhn, tax

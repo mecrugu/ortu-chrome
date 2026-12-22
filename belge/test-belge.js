@@ -189,7 +189,7 @@ test('sunucu dışarıya bağlanan hiçbir çağrı içermiyor', () => {
         // Sayfa betiği yalnızca kendi yerel sunucusuna, göreli yollarla konuşur.
         if (f === 'onay-sayfa.js') assert.ok(!/https?:|\/\/[a-z]|innerHTML|localStorage/.test(s.replace(/^\s*\/\/.*$/gm, '')), f);
         else if (f.endsWith('.js')) assert.ok(!/\bfetch\s*\(|https?\.(?:request|get)\s*\(|require\('(?:https|net|tls|dgram|dns|http2)'\)|WebSocket|XMLHttpRequest/.test(s), f);
-        else assert.ok(!/(?:src|href)\s*=\s*"(?!belge\.css|belge-ekran\.js|onay-sayfa\.js)|<style|<script>|https?:\/\//.test(s), f);
+        else assert.ok(!/(?:src|href)\s*=\s*"(?!dil\.css|belge\.css|tablet\.svg|zarf\.svg|belge-ekran\.js|onay-sayfa\.js)|<style|<script>|https?:\/\//.test(s), f);
     }
 });
 

@@ -41,6 +41,12 @@ const GIZLI = {
         await p.screenshot({ path: path.join(CIKTI, `sayfa-${dil}-2.png`) });
         const [ind] = await Promise.all([p.waitForEvent('download'), p.click('#indir')]);
         const yol = await ind.path(); const { metin } = await ortuBelgeOku('a.docx', new Uint8Array(fs.readFileSync(yol)));
+        const ekranda = await p.evaluate(() => [...document.querySelectorAll('#metin .kapak')].map((n) => n.textContent));
+        ok(dil + ': ekranda görülen yer tutucular dosyadakiyle aynı', ekranda.length > 6 && ekranda.every((j) => metin.includes(j)), ekranda.filter((j) => !metin.includes(j)));
+        // Kelimeye tıklamak o değerin geçtiği bütün yerleri açıyor, bir daha tıklamak örtüyor.
+        const ham0 = await p.locator('#metin .ort').first().getAttribute('data-ham'); await p.locator('#metin .ort').first().click(); await p.waitForSelector('#durum.acik');
+        ok(dil + ': kelimeye tıklayınca açılıyor', (await p.textContent('#metin')).includes(ham0) && await p.locator('#liste .acik').count() === 1); await p.locator('#metin .ort').first().click(); await p.waitForFunction(() => !document.querySelector('#durum.acik'));
+        ok(dil + ': bir daha tıklayınca örtülüyor', !(await p.textContent('#metin')).includes(ham0));
         ok(dil + ': indirilen Word dosyasında gerçek değer yok', GIZLI[dosya].every((g) => !metin.includes(g)), GIZLI[dosya].filter((g) => metin.includes(g)));
         ok(dil + ': dosya adı kişisel veri taşımıyor', /^(maskeli-belge|masked-document|documento-enmascarado)\.docx$/.test(ind.suggestedFilename()), ind.suggestedFilename());
         await p.click('#kopya'); await p.waitForTimeout(150); await p.screenshot({ path: path.join(CIKTI, `sayfa-${dil}-3.png`) });

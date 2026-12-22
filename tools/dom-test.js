@@ -337,7 +337,8 @@ test('gidecek metin önizlemesi canlı: işaret kalkınca gerçek değer görün
 
     assert.ok(preview(state).includes('10000000146'), 'açık bırakılan veri önizlemede görünmeli');
     assert.ok(tcRow.classList.contains('open'));
-    assert.match(q(state, '.sub').textContent, /açık gidecek/);
+    assert.match(q(state, '.ozet').textContent, /örtülü gidecek, 1 veri açık\.$/);
+    assert.equal(tcRow.querySelector('.hal').textContent, 'Açık');
     assert.ok(q(state, '.out').classList.contains('leaky'));
 });
 
@@ -346,10 +347,72 @@ test('tümünü açık bırak / tümünü maskele', () => {
     const ta = w.document.getElementById('ta');
     ta.value = KIRLI;
     enter(ta);
-    buttonByText(state, 'tümünü açık bırak').click();
+    buttonByText(state, 'Tümünü açık bırak').click();
     assert.equal(preview(state), KIRLI, 'hepsi açıkken metin aynen kalmalı');
-    buttonByText(state, 'tümünü maskele').click();
+    assert.match(q(state, '.ozet').textContent, /Hiçbir veri örtülü değil/);
+    buttonByText(state, 'Tümünü maskele').click();
     for (const s of SIRLAR) assert.ok(!preview(state).includes(s));
+});
+
+test('metindeki kelimeye tıklayınca açılır, bir daha tıklayınca örtülür', () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    const kelime = () => [...state.root.querySelectorAll('.out .ort')].find((n) => n.dataset.ham === '10000000146');
+    const once = preview(state), kutu = [...state.root.querySelectorAll('.row')]
+        .find((r) => r.querySelector('.val').textContent === '10000000146').querySelector('input');
+    assert.equal(kelime().getAttribute('aria-pressed'), 'true');
+    assert.match(kelime().getAttribute('aria-label'), /^10000000146, .+, Örtülü$/);
+    kelime().focus();
+    kelime().click();
+    assert.ok(preview(state).includes('10000000146'));
+    assert.equal(kelime().getAttribute('aria-pressed'), 'false');
+    assert.ok(!kutu.checked, 'liste metinle aynı şeyi göstermeli');
+    assert.equal(state.root.activeElement, kelime(), 'klavye odağı kelimede kalmalı');
+    kelime().click();
+    assert.equal(preview(state), once);
+    assert.ok(kutu.checked);
+});
+
+test('gerçek metni göstermek gidecek metni değiştirmez', async () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    const once = preview(state);
+    buttonByText(state, 'Gerçek metni göster').click();
+    assert.ok(q(state, '.out').classList.contains('gercek'));
+    assert.equal(preview(state), once, 'görünüm değişti, metin değişmedi');
+    assert.ok(buttonByText(state, 'Örtülü hâlini göster'));
+    buttonByText(state, 'Maskele ve gönder').click();
+    await wait(50);
+    for (const s of SIRLAR) assert.ok(!ta.value.includes(s), s);
+});
+
+test('liste isteyince açılır; kapalıyken Tab oraya uğramaz', () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    const tab = () => w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    const gezilen = () => { const g = new Set(); for (let i = 0; i < 60; i++) { tab(); g.add(state.root.activeElement); } return [...g]; };
+    assert.ok(!panel(state).classList.contains('liste'));
+    assert.ok(!gezilen().some((n) => n.closest('.yan')), 'görünmeyen listeye odak gitmemeli');
+    buttonByText(state, 'Liste').click();
+    assert.ok(panel(state).classList.contains('liste'));
+    assert.ok(gezilen().some((n) => n.closest('.yan')));
+});
+
+test('kart sitenin zeminine uyar: koyu sitede koyu', () => {
+    for (const [zemin, koyu] of [['rgb(33, 33, 33)', true], ['rgb(255, 255, 255)', false]]) {
+        const { w, state } = build();
+        w.document.body.style.backgroundColor = zemin;
+        const ta = w.document.getElementById('ta');
+        ta.value = KIRLI;
+        enter(ta);
+        assert.equal(q(state, '.backdrop').classList.contains('koyu'), koyu, zemin);
+    }
 });
 
 test('panel içi stil değişikliği önizlemeye anında yansır', () => {
@@ -414,7 +477,7 @@ test('sessiz mod sormadan maskeler ve geri al sunar', async () => {
     await wait(300);  // alana yazma artık asenkron: doğrula-ve-yeniden-dene
     assert.match(ta.value, /\[TC_KIMLIK_1\]/);
     assert.ok(q(state, '.toast'));
-    assert.ok(buttonByText(state, 'geri al'));
+    assert.ok(buttonByText(state, 'Geri al'));
 });
 
 test('yapıştırma kapalıyken karışılmaz', async () => {
@@ -761,7 +824,7 @@ test('geri al yalnızca yapıştırılan parçayı geri çevirir', async () => {
     paste(ta, 'ada.yilmaz@ornek.com');
     await wait(100);
     assert.equal(ta.value, 'Baş [EPOSTA_1] son');
-    buttonByText(state, 'geri al').click();
+    buttonByText(state, 'Geri al').click();
     await wait(300);
     assert.equal(ta.value, 'Baş ada.yilmaz@ornek.com son');
 });

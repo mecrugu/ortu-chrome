@@ -485,7 +485,8 @@ test('popup.js\'in aradığı her id popup.html\'de var', () => {
 test('popup [hidden] kuralını yazar stiliyle geri getiriyor', () => {
     // .row { display: flex } tarayıcının [hidden] kuralını eziyor; bu satır
     // olmadan gizlenmesi gereken alanlar her zaman görünür.
-    assert.match(read('src/popup.html'), /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+    assert.match(read('src/popup.html'), /<link rel="stylesheet" href="dil\.css">/);
+    assert.match(read('src/dil.css'), /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 });
 
 test('popup gerekli betikleri doğru sırada yüklüyor', () => {
@@ -688,6 +689,28 @@ test('maskeli metnin dilimleri birleşince metnin kendisi çıkar', () => {
     }
 });
 
+// ─── Örtü dili ───────────────────────────────────────────────────────────────
+//
+// Palet iki yerde duruyor: sayfaların ortak dosyası (dil.css) ve sitenin içinde
+// açılan kart (ui.js). Kart dosyayı yükleyemiyor, çünkü siteye dosya açılmıyor.
+
+const CSS_DOSYALARI = ['src/ui.js', 'src/dil.css', 'src/popup.html', 'src/welcome.html', 'src/belge.css'];
+const paletler = (dosya, on) => {
+    const css = read(dosya).replace(/\/\*[\s\S]*?\*\//g, '');
+    const [acik, koyu] = dosya === 'src/ui.js'
+        ? [css.match(/\.backdrop, \.badge, \.toast \{([^}]+)\}/)[1], css.match(/\n    \.koyu \{([^}]+)\}/)[1]]
+        : [css.match(/\n:root \{([^}]+)\}/)[1], css.match(/prefers-color-scheme: dark\) \{\s*:root \{([^}]+)\}/)[1]];
+    return [acik, koyu].map((b) => Object.fromEntries([...b.matchAll(/--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})\b/g)]
+        .map((m) => [m[1].replace(on, ''), m[2].toUpperCase()])));
+};
+
+test('kartın paleti sayfalarınkiyle aynı, açıkta da koyuda da', () => {
+    const [ua, uk] = paletler('src/ui.js', /^o-/), [da, dk] = paletler('src/dil.css', /^$/);
+    assert.deepEqual(ua, da);
+    assert.deepEqual(uk, dk);
+    assert.deepEqual(Object.keys(ua).sort(), Object.keys(uk).sort(), 'koyu palette eksik renk var');
+});
+
 test('arayüz renkleri okunur: metin/zemin kontrastı en az 4,5', () => {
     const isik = (h) => {
         const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
@@ -698,69 +721,69 @@ test('arayüz renkleri okunur: metin/zemin kontrastı en az 4,5', () => {
         const [x, y] = [isik(a), isik(b)].sort((m, n) => n - m);
         return (x + 0.05) / (y + 0.05);
     };
-    const oku = (dosya) => Object.fromEntries([...read(dosya)
-        .matchAll(/--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
-    const denetle = (dosya, ciftler) => {
-        const v = oku(dosya);
-        for (const [on, arka] of ciftler) {
-            assert.ok(v[on] && v[arka], dosya + ': tanımsız renk ' + on + '/' + arka);
-            assert.ok(oran(v[on], v[arka]) >= 4.5,
-                `${dosya}: ${on} / ${arka} = ${oran(v[on], v[arka]).toFixed(2)}`);
-        }
-    };
     // Metin yalnızca bu zeminlerin üstünde duruyor; hiçbiri yarı saydam değil.
-    const ciftler = (on) => [
-        ['beyaz', 'karbon'], ['gri', 'karbon'], ['turuncu', 'karbon'], ['yesil', 'karbon'],
-        ['karbon', 'beyaz'], ['karbon', 'turuncu'], ['karbon', 'yesil'], ['beyaz', 'sonuk'],
-    ].map((c) => c.map((r) => on + r));
-    denetle('src/ui.js', ciftler('o-'));
-    for (const d of ['src/popup.html', 'src/welcome.html', 'src/belge.css']) denetle(d, ciftler(''));
+    const ciftler = [
+        ['metin', 'kagit'], ['metin', 'masa'], ['metin', 'secili'], ['kursun', 'kagit'], ['kursun', 'masa'], ['kursun', 'secili'],
+        ['murekkep', 'kagit'], ['murekkep', 'masa'], ['murekkep', 'secili'], ['dugmeyazi', 'murekkep'], ['dugmeyazi', 'murekkep2'],
+        ['ortuyazi', 'ortu'], ['bloknotyazi', 'bloknot'], ['bloknotyazi', 'masa'], ['kalem', 'kagit'], ['kalem', 'kalemzemin'],
+    ];
+    for (const [ad, v] of paletler('src/dil.css', /^$/).map((v, i) => [i ? 'koyu' : 'açık', v])) {
+        for (const [on, arka] of ciftler) {
+            assert.ok(v[on] && v[arka], ad + ': tanımsız renk ' + on + '/' + arka);
+            assert.ok(oran(v[on], v[arka]) >= 4.5, `${ad}: ${on} / ${arka} = ${oran(v[on], v[arka]).toFixed(2)}`);
+        }
+    }
 });
 
-// Tasarım kuralları (1.0.0): keskin köşe, opak 1.5px çizgi, sert gölge. Kural
-// burada durmazsa ilk küçük düzeltmede yuvarlak köşe ve soluk kenar geri gelir.
-test('arayüz donanım kurallarına uyuyor: yuvarlak köşe, saydam kenar, bulanık gölge yok', () => {
-    for (const dosya of ['src/ui.js', 'src/popup.html', 'src/welcome.html', 'src/belge.css']) {
-        const css = read(dosya).replace(/\/\*[\s\S]*?\*\//g, '');
-        for (const m of css.matchAll(/border-radius:\s*([^;}]+)/g)) {
-            for (const px of m[1].trim().split(/[\s/]+/)) {
-                assert.ok(/^(0|2px|4px)$/.test(px), `${dosya}: border-radius ${m[1]}`);
-            }
-        }
-        for (const m of css.matchAll(/(?:border(?:-[a-z]+)*|outline(?:-color)?):\s*([^;}]+)/g)) {
-            assert.ok(!/rgba|hsla|transparent/.test(m[1]), `${dosya}: saydam çizgi ${m[0]}`);
-        }
+test('Örtü dilinin kuralları: bağıran harf, daktilo yazısı, bulanık gölge ve palet dışı renk yok', () => {
+    for (const dosya of CSS_DOSYALARI) {
+        const ham = read(dosya).replace(/\/\*[\s\S]*?\*\//g, '');
+        const css = dosya.endsWith('.html') ? ham.match(/<style>([\s\S]*?)<\/style>/)[1]
+            : dosya === 'src/ui.js' ? ham.match(/const CSS = `([\s\S]*?)`;/)[1] : ham;
+        // Büyük harfe çevirme Türkçe ve İngilizce karışınca "SETTİNGS" üretiyor.
+        assert.ok(!/text-transform/.test(css), dosya + ': büyük harf dönüşümü');
+        assert.ok(!/monospace|gradient\(|backdrop-filter|filter:/.test(css), dosya + ': dile ait olmayan süs');
         for (const m of css.matchAll(/box-shadow:\s*([^;}]+)/g)) {
-            if (m[1].trim() === 'none') continue;
-            // [inset] x y bulanıklık renk → bulanıklık 0 olmalı
-            assert.match(m[1].trim(), /^(inset )?(-?\d+(px)?) (-?\d+(px)?) 0 \S+$/, `${dosya}: bulanık gölge ${m[1]}`);
+            assert.match(m[1].trim(), /^inset 0 (0 0 1px|-2px 0) \S+$/, `${dosya}: gölge ${m[1]}`);
         }
-        assert.ok(!/backdrop-filter|filter:\s*blur/.test(css), dosya + ': buzlu cam');
+        // Renk yalnızca palet tanımında yazılıyor, kuralların içinde değil.
+        const kurallar = css.replace(/--[a-z0-9-]+:\s*[^;]+;/g, '');
+        assert.deepEqual(kurallar.match(/#[0-9A-Fa-f]{3,8}\b(?=[\s;,)}])/g) || [], [], dosya + ': palet dışı renk');
     }
 });
 
-test('cihaz etiketindeki sürüm eklentinin sürümüyle aynı', () => {
-    const [ana, ara] = JSON.parse(read('manifest.json')).version.split('.');
-    for (const dosya of ['src/ui.js', 'src/popup.html', 'src/welcome.html', 'src/belge.css']) {
-        const m = read(dosya).match(/ORTU \/\/ SEC-MOD v(\d+\.\d+)/);
-        assert.ok(m, dosya + ': etiket yok');
-        assert.equal(m[1], ana + '.' + ara, dosya);
+test('örtülü ile açık yalnızca renkle ayrılmıyor', () => {
+    // Renk görmeyen kullanıcı da neyin açık gideceğini görebilmeli.
+    for (const dosya of ['src/ui.js', 'src/dil.css']) {
+        const css = read(dosya);
+        const kural = (s) => css.slice(css.indexOf(s)).match(/\{([^}]+)\}/)[1];
+        assert.match(kural('.kapak {'), /box-shadow: inset 0 -2px 0/, dosya + ': dikiş çizgisi');
+        assert.ok(!/box-shadow/.test(kural('.ort.acik {')), dosya + ': açık kelimede dikiş olmamalı');
     }
 });
 
-test('STATUS etiketi süs değil: koruma kapalıyken ARMED yazmıyor', () => {
+test('popup her koruma durumunu tanıyor; korunmuyorken sıradan görünmüyor', () => {
     const css = read('src/popup.html');
-    for (const [sinif, yazi] of [['kismi', 'PARTIAL'], ['kapali', 'DISARMED'], ['disarida', 'NO LINK']]) {
-        assert.match(css, new RegExp('\\.durum\\.' + sinif + " #status \\.dot::before \\{ content: 'STATUS: " + yazi));
-    }
-    // Popup'a gelebilen her durum ya "tam" ya da yukarıdakilerden biri.
+    // Popup'a gelebilen her durum ya "tam" ya da burada ayrıca gösterilenlerden biri.
     const seviyeler = new Set([...read('src/policy.js').matchAll(/level: '(\w+)'/g)].map((m) => m[1]));
     assert.deepEqual([...seviyeler].sort(), ['disarida', 'kapali', 'kismi', 'tam']);
+    for (const s of ['disarida', 'kapali', 'kismi']) assert.match(css, new RegExp('\\.durum\\.' + s + '\\b'), s);
 });
 
-test('bariyer yükselirken gelen tıklama karar vermiyor', () => {
-    // Bariyer gönder düğmesinin durduğu yere geliyor; çift tıklamanın ikinci
-    // tıkı bir tuşa ya da şaltere düşmemeli.
+test('zarflı tablet: resimler yerelde, dış adres ve betik taşımıyor', () => {
+    for (const f of ['src/tablet.svg', 'src/zarf.svg']) {
+        const svg = read(f).replace('http://www.w3.org/2000/svg', '');
+        assert.ok(!/https?:|<script|href=|on\w+=/.test(svg), f);
+        assert.match(svg, /prefers-color-scheme:dark/, f + ': koyu görünümü yok');
+    }
+    for (const f of ['src/welcome.html', 'src/belge.html', 'belge/server/onay.html']) {
+        for (const r of ['tablet.svg', 'zarf.svg']) assert.ok(read(f).includes(r), f + ': ' + r);
+    }
+});
+
+test('kart açılırken gelen tıklama karar vermiyor', () => {
+    // Kart gönder düğmesinin durduğu yere geliyor; çift tıklamanın ikinci tıkı
+    // bir düğmeye ya da kelimeye düşmemeli.
     const css = read('src/ui.js');
     assert.match(css, /\.panel > \* \{ animation: kilitli \.5s step-end \}/);
     assert.match(css, /@keyframes kilitli \{ from \{ pointer-events: none \} \}/);
@@ -769,9 +792,9 @@ test('bariyer yükselirken gelen tıklama karar vermiyor', () => {
 
 test('gömülü yazı tipi dosyanın aynısı, siteye açılmıyor ve lisansı yanında', () => {
     const veri = read('src/yazi.js').match(/ORTU_YAZI_VERI = '([A-Za-z0-9+/=]+)'/)[1];
-    assert.ok(Buffer.from(veri, 'base64').equals(fs.readFileSync(path.join(__dirname, 'src/mono.woff2'))),
+    assert.ok(Buffer.from(veri, 'base64').equals(fs.readFileSync(path.join(__dirname, 'src/sans.woff2'))),
         'node tools/make-font.js çalıştır');
-    assert.match(read('src/mono-OFL.txt'), /SIL OPEN FONT LICENSE Version 1\.1/i);
+    for (const f of ['src/sans-OFL.txt', 'src/serif-OFL.txt']) assert.match(read(f), /SIL OPEN FONT LICENSE Version 1\.1/i);
     assert.equal(JSON.parse(read('manifest.json')).web_accessible_resources, undefined);
 });
 

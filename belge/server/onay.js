@@ -19,7 +19,11 @@ const SRC = [path.join(__dirname, '..', 'src'), path.join(__dirname, '..', '..',
 const DOSYALAR = {
     '': ['text/html', path.join(__dirname, 'onay.html')],
     'belge.css': ['text/css', path.join(SRC, 'belge.css')],
-    'mono.woff2': ['font/woff2', path.join(SRC, 'mono.woff2')],
+    'dil.css': ['text/css', path.join(SRC, 'dil.css')],
+    'sans.woff2': ['font/woff2', path.join(SRC, 'sans.woff2')],
+    'serif.woff2': ['font/woff2', path.join(SRC, 'serif.woff2')],
+    'tablet.svg': ['image/svg+xml', path.join(SRC, 'tablet.svg')],
+    'zarf.svg': ['image/svg+xml', path.join(SRC, 'zarf.svg')],
     'belge-ekran.js': ['text/javascript', path.join(SRC, 'belge-ekran.js')],
     'onay-sayfa.js': ['text/javascript', path.join(__dirname, 'onay-sayfa.js')],
 };
@@ -99,7 +103,7 @@ async function onayAc(oturum, { ac = tarayicidaAc } = {}) {
             if (req.method === 'GET' && Object.hasOwn(DOSYALAR, yol)) {
                 const [tur, , icerik] = DOSYALAR[yol];
                 return yaz(200, tur.startsWith('font/') ? tur : tur + '; charset=utf-8', icerik, {
-                    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+                    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
                 });
             }
             // Özel başlık başka bir sayfadan ön onaysız gönderilemiyor.

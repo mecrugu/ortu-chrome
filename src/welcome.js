@@ -31,7 +31,7 @@
 
     function metinleriYaz() {
         document.documentElement.lang = lang;
-        document.title = 'Örtü — ' + T('wel.title');
+        document.title = 'Örtü: ' + T('wel.title');
         for (const n of document.querySelectorAll('[data-i18n]')) {
             n.textContent = T(n.getAttribute('data-i18n'));
         }
@@ -108,10 +108,9 @@
             return;
         }
         const ozet = ortuSummarize(bulgular, L);
-        const sert = new Set(ozet.items.filter((i) => ORTU_HARD_IDS.includes(i.entity)).map((i) => i.label));
         for (const g of ozet.groups) {
             const c = document.createElement('span');
-            c.className = sert.has(g.label) ? 'chip sert' : 'chip';
+            c.className = 'chip';
             c.textContent = (g.count > 1 ? g.count + ' ' : '') + g.label;
             chips.appendChild(c);
         }
@@ -120,9 +119,12 @@
         $('out').replaceChildren(...maskeli.parcalar.map((p) => {
             if (p.tur !== 'maske') return document.createTextNode(p.metin);
             const n = document.createElement('span');
-            n.className = ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort';
-            n.textContent = p.metin;
-            n.dataset.ham = ham.get(p.index) || p.metin;   // panjur açılınca görünen
+            n.className = 'ort';
+            n.dataset.ham = ham.get(p.index) || p.metin;   // üstüne gelince görünen
+            const kapak = document.createElement('span');
+            kapak.className = 'kapak';
+            kapak.textContent = p.metin;
+            n.appendChild(kapak);
             return n;
         }));
     }
@@ -130,6 +132,7 @@
     // ─── Adımlar ─────────────────────────────────────────────────────────────
 
     function ciz() {
+        document.body.dataset.adim = adim;   // son adımda soldaki zarf kapanıyor
         for (const s of document.querySelectorAll('section[data-step]')) {
             s.hidden = Number(s.dataset.step) !== adim;
         }

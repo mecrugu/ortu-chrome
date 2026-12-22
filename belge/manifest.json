@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "ortu-belge",
   "display_name": "Örtü Belge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Work on Word, PDF and text files in Claude with personal data masked on your computer. You approve what is sent. / Belgeyi bilgisayarında maskeler; Claude yalnızca onayladığın metni görür.",
   "long_description": "Ask Claude to read a document with Örtü. A private page opens in your browser; drop the file there, check what will be masked, add anything that was missed, and approve. Claude receives only the masked text. When the answer is ready, Claude can save it as a file and the real names are put back on your computer.\n\nThe page is served only on this computer. The extension makes no network requests, keeps no logs of your data and forgets the real values when Claude closes.\n\nLimits: detection uses rules and dictionaries and will miss things, so read the text before you approve. Scanned PDFs without text cannot be read. Masked text can still be personal data under the GDPR.",
   "author": { "name": "Ugur Cem Biricik", "url": "https://github.com/mecrugu" },

@@ -6,9 +6,11 @@
 // veriyi okumasını gerçekten engelliyor. Bu sadece kozmetik bir yalıtım değil,
 // gizlilik sınırının kendisi.
 //
-// Tasarım kararı: panel ekranın ALTINDAN kalkan bir bariyer; mesaj kutusunu
-// mühürler. Alta yapışmanın bilinen tehlikesi (gönder düğmesinin üstüne binip
-// ikinci tıkla kararı da aldırmak) stil bölümünde iki önlemle kapatıldı.
+// Tasarım kararı: panel, mesaj kutusunun üstüne serilen ikinci bir kat ve
+// arayüzü mesajın kendisi. Bulunan her kelime bir düğme; üstüne gelince örtü
+// kalkıp gerçek değer görünüyor, tıklayınca açılıyor ya da örtülüyor. Gönder
+// düğmesinin üstüne binmenin bilinen tehlikesi (ikinci tıkla kararı da
+// aldırmak) stil bölümündeki yarım saniyelik kilitle kapatıldı.
 
 const ORTU_UI = (() => {
     let host = null, root = null;
@@ -21,343 +23,213 @@ const ORTU_UI = (() => {
     let panelEl = null, badgeEl = null, toastEl = null;
     let escHandler = null;
     let panelOdakla = null;
+    let yerlesimBirak = null;
     let oncekiOdak = null;
+    let listeTercihi = null;   // kullanıcı listeyi açıp kapattıysa bu sayfada hatırlanıyor
 
     const CSS = `
     :host { all: initial; }
-    * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; scrollbar-width: thin; scrollbar-color: #FFFFFF #09090B }
+    * { box-sizing: border-box; margin: 0; padding: 0 }
 
-    /* Endüstriyel kriptografi modülü. Renkler host'a değil iç öğelere
-       yazılıyor: host sayfanın DOM'unda durur ve sayfanın kendi CSS'i oradaki
-       değişkenleri ezebilir. İçerideki öğelere ulaşamaz.
+    /* Örtü dili. Renkler host'a değil iç öğelere yazılıyor: host sayfanın
+       DOM'unda durur ve sayfanın kendi CSS'i oradaki değişkenleri ezebilir.
+       İçerideki öğelere ulaşamaz.
        İki renk, iki anlam:
-         turuncu  yakalandı, durduruldu ya da açık gidecek
-         yeşil    kilitlendi
-       Gerisi karbon ve saf beyaz. Köşeler keskin, çizgiler 1.5px ve opak,
-       gölge yalnızca sert ofset. Bu kuralları test.js denetliyor. */
+         mürekkep mavisi  örtülü (ıslak imzanın rengi)
+         bloknot sarısı   açık gidecek
+       Ayrım yalnızca renkte değil: örtülü kelimenin altında dikiş çizgisi var,
+       açık kelimede yok. Kırmızı kalem yalnızca yasak uygulama ve hata için.
+       Kontrast ve biçim kurallarını test.js denetliyor. */
     .backdrop, .badge, .toast {
-      --o-karbon: #09090B; --o-beyaz: #FFFFFF; --o-gri: #A9A9B2;
-      --o-turuncu: #FF4F00; --o-yesil: #00FF66;
-      --o-cizgi: #FFFFFF; --o-cizgi2: #6F6F7A; --o-sonuk: #33333A;
-      --o-mono: "Ortu Mono", "JetBrains Mono", "Space Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-      /* Nokta ızgara: devre kartı dokusu. */
-      --o-izgara: radial-gradient(circle, #2B2B31 1px, transparent 1.3px) 0 0 / 9px 9px;
-      /* Uyarı şeridi. */
-      --o-serit: repeating-linear-gradient(-45deg, #FF4F00 0 11px, #09090B 11px 22px);
-      /* Simge: üç satır yazı, ortadaki sansürlü. Ağdan resim yüklenmiyor,
-         bazı sitelerin güvenlik kuralı onları engelliyor. */
-      --o-kilit: path(evenodd, "M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5H10v7H0V5zM3.7 5h2.6V3.6a1.3 1.3 0 0 0-2.6 0zM4.2 7v3h1.6V7z");
-      font-family: var(--o-mono); font-feature-settings: "calt" 0; -webkit-font-smoothing: antialiased;
+      --o-kagit: #FFFFFF; --o-masa: #F3F4F7; --o-metin: #1D2130; --o-kursun: #5A6172;
+      --o-cizgi: #E3E5EC; --o-kenar: #B9C0E0; --o-altkat: #C9CFEE; --o-secili: #EDEFF9;
+      --o-murekkep: #2E3A86; --o-murekkep2: #232D6B; --o-dugmeyazi: #FFFFFF;
+      --o-ortu: #E1E5F6; --o-ortuyazi: #27316F; --o-bloknot: #FFEFB0; --o-bloknotyazi: #574100;
+      --o-kalem: #A12622; --o-kalemzemin: #FBE7E4;
+      --o-sis: rgba(243, 244, 247, .72);
+      --o-yazi: "Ortu Sans", "Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font: 400 16px/1.5 var(--o-yazi); color: var(--o-metin); color-scheme: light;
+      -webkit-font-smoothing: antialiased; text-align: left; letter-spacing: normal;
+      scrollbar-width: thin; scrollbar-color: var(--o-kenar) transparent;
+    }
+    /* Sitenin zemini koyuysa kart da koyu (bkz. siteKoyu). */
+    .koyu {
+      --o-kagit: #262932; --o-masa: #1F2129; --o-metin: #ECEDF2; --o-kursun: #A9AEBD;
+      --o-cizgi: #3A3E4A; --o-kenar: #4A5077; --o-altkat: #3B4478; --o-secili: #32364A;
+      --o-murekkep: #BCC5F8; --o-murekkep2: #D2D8FB; --o-dugmeyazi: #171B33;
+      --o-ortu: #3B4478; --o-ortuyazi: #E6E9FB; --o-bloknot: #51440F; --o-bloknotyazi: #FFE79A;
+      --o-kalem: #FFB3A7; --o-kalemzemin: #4A2320;
+      --o-sis: rgba(18, 20, 26, .62);
       color-scheme: dark;
     }
 
-    /* Arkadaki sayfa yarım ton baskıya dönüyor: orada, ama artık çalışmıyor. */
-    .backdrop {
-      position: fixed; inset: 0; z-index: 2147483646;
-      background: radial-gradient(circle, #09090B 1.2px, transparent 1.45px) 0 0 / 4px 4px, rgba(9, 9, 11, .5);
-      display: grid; align-items: end;
-      animation: belir .16s steps(4);
-    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit }
+    :focus-visible { outline: 2px solid var(--o-murekkep); outline-offset: 2px }
+    .simge { flex: none; display: block; color: var(--o-murekkep) }
+
+    /* Arkadaki sayfa soluyor ama duruyor: karar, konuşmanın içinde veriliyor. */
+    .backdrop { position: fixed; inset: 0; z-index: 2147483646; background: var(--o-sis); animation: belir .12s ease-out }
     @keyframes belir { from { opacity: 0 } }
 
-    /* ── Güvenlik bariyeri ──
-       Ekranın altından kalkıp mesaj kutusunu mühürlüyor. Alta yapışan bir
-       panelin bilinen tehlikesi gönder düğmesinin üstüne binmesi: düğmeye çift
-       tıklayan, ikinci tıkla kararı da vermiş oluyordu. İki önlem var. Bariyer
-       ilk yarım saniye tıklama almıyor (yükselirken imlecin altından geçen
-       şalterler dahil) ve sayfanın gönder düğmesinin durduğu sağ alt bölgede
-       yalnızca "Maskele" var; "Olduğu gibi" solda. */
-    .panel {
-      width: 100%; max-height: min(86vh, 720px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-      display: grid; grid-template-columns: minmax(0, 1fr);
-      background: var(--o-izgara), var(--o-karbon); color: var(--o-beyaz);
-      border-top: 1.5px solid var(--o-cizgi);
-      font: 500 13px/1.5 var(--o-mono);
-      animation: kalk .3s linear(0, .3 18%, .72 42%, 1 64%, .982 74%, 1 84%, .996 92%, 1);
-    }
-    @keyframes kalk { from { transform: translateY(100%) } }
+    /* ── Kart ──
+       Mesaj kutusunun üstüne serilen ikinci kat; altından ucu görünen renkli
+       katman bunu söylüyor. Yerini yerlestir() veriyor. Kart gönder düğmesinin
+       üstüne binebildiği için ilk yarım saniye tıklama almıyor: düğmeye çift
+       tıklayan, ikinci tıkla kararı da vermiş oluyordu. */
+    .panel { position: fixed; left: 50%; bottom: 28px; width: min(800px, calc(100vw - 24px)); transform: translateX(-50%); user-select: none }
+    .out, .val { user-select: text }
+    .panel.liste { width: min(980px, calc(100vw - 24px)) }
+    .panel::before { content: ''; position: absolute; left: 13px; right: 13px; bottom: -9px; height: 48px; border-radius: 0 0 16px 16px; background: var(--o-altkat) }
     .panel > * { animation: kilitli .5s step-end }
     @keyframes kilitli { from { pointer-events: none } }
-    .panel::before { content: ''; height: 14px; background: var(--o-serit); border-bottom: 1.5px solid var(--o-cizgi) }
-    .panel.yasak::before { height: 30px }
-
-    .head {
-      display: flex; align-items: stretch; min-height: 48px; border-bottom: 1.5px solid var(--o-cizgi);
-      position: sticky; top: 0; z-index: 3; background: var(--o-izgara), var(--o-karbon);
-      text-transform: uppercase;
+    .kart {
+      position: relative; display: flex; flex-direction: column; max-height: min(calc(100vh - 40px), 760px); overflow: auto; overscroll-behavior: contain;
+      background: var(--o-kagit); border: 1px solid var(--o-kenar); border-radius: 16px;
     }
-    .head > * { order: 1; display: flex; align-items: center }
-    .head .dot {
-      flex: none; width: 48px; border-right: 1.5px solid var(--o-cizgi);
-      background:
-        linear-gradient(#09090B 0 0) 13px 13px / 22px 3px no-repeat,
-        linear-gradient(#09090B 0 0) 9px 50% / 30px 8px no-repeat,
-        linear-gradient(#09090B 0 0) 13px calc(100% - 13px) / 14px 3px no-repeat,
-        var(--o-turuncu);
+    .panel.yasak .kart { border-color: var(--o-kalem) }
+
+    .head { flex: none; display: flex; align-items: center; gap: 4px; padding: 13px 13px 7px 24px }
+    .head .simge { margin-right: 9px }
+    .ozet { flex: 1; min-width: 0; font-size: 17px; line-height: 1.35 }
+    .ozet b { font-weight: 700 }
+    .link { min-height: 38px; padding: 0 12px; border-radius: 8px; font-size: 15px; color: var(--o-murekkep); white-space: nowrap }
+    .link:hover, .link[aria-pressed="true"], .link[aria-expanded="true"] { background: var(--o-secili) }
+    .x { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; color: var(--o-kursun) }
+    .x:hover { background: var(--o-secili); color: var(--o-metin) }
+
+    /* Mesajın kendisi. Bulunan her kelime bir düğme. */
+    .govde { flex: 0 1 auto; min-height: 84px; display: grid; grid-template-columns: minmax(0, 1fr) }
+    .out {
+      min-height: 0; max-height: min(46vh, 420px); overflow: auto; overscroll-behavior: contain; padding: 4px 24px 18px;
+      font-size: 17.5px; line-height: 36px; white-space: pre-wrap; overflow-wrap: anywhere;
     }
-    .brand { font-size: 21px; font-weight: 800; letter-spacing: -.02em; padding: 0 16px; border-right: 1.5px solid var(--o-cizgi); background: var(--o-karbon) }
-    .why { font-size: 12px; font-weight: 700; padding: 0 16px; border-right: 1.5px solid var(--o-cizgi); background: var(--o-karbon) }
-    .head::before, .head::after {
-      display: flex; align-items: center; padding: 0 16px; font-size: 11px; font-weight: 700; white-space: nowrap;
-      border-left: 1.5px solid var(--o-cizgi); background: var(--o-karbon);
-    }
-    .head::before { content: 'STATUS: HOLD' / ''; order: 2; margin-left: auto; color: var(--o-karbon); background: var(--o-turuncu) }
-    .head::after { content: 'ORTU // SEC-MOD v1.0' / ''; order: 3; text-transform: none }
-    .panel.yasak .head::before { content: 'STATUS: HALT' / '' }
-    .panel[data-tur="decode"] .head::before { content: 'STATUS: OPEN' / ''; background: var(--o-beyaz) }
-    .x {
-      order: 4; flex: none; width: 48px; justify-content: center; border: 0; border-left: 1.5px solid var(--o-cizgi);
-      background: var(--o-karbon); color: var(--o-beyaz); font: 800 15px var(--o-mono); cursor: pointer;
-    }
-    .x:hover { background: var(--o-beyaz); color: var(--o-karbon) }
-
-    /* Sol bölme: sayaç */
-    .strip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; border-bottom: 1.5px solid var(--o-cizgi) }
-    /* Nokta vuruşlu gösterge: rakam, turuncu LED ızgarasının içinden kesiliyor. */
-    .count {
-      font-size: 112px; line-height: .9; font-weight: 800; letter-spacing: -.06em; padding: 6px 18px 10px 16px;
-      background: radial-gradient(circle at 50% 50%, var(--o-turuncu) 1.95px, transparent 2.2px) 0 0 / 4.6px 4.6px;
-      -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums;
-    }
-    .types { font-size: 13px; font-weight: 700; text-transform: uppercase; padding-right: 14px }
-    .sub { display: inline-block; margin: 8px 14px 0 0; padding: 4px 9px; font-size: 11px; font-weight: 800; text-transform: uppercase; background: var(--o-yesil); color: var(--o-karbon) }
-    .strip.leaky .sub { background: var(--o-turuncu) }
-    .bulk { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; border-top: 1.5px solid var(--o-cizgi) }
-    .link { background: var(--o-karbon); border: 0; color: var(--o-beyaz); font: 700 11px/1.35 var(--o-mono); text-transform: uppercase; cursor: pointer; padding: 11px 12px; text-align: left }
-    .link:hover { background: var(--o-beyaz); color: var(--o-karbon) }
-    .bulk .link + .link { border-left: 1.5px solid var(--o-cizgi) }
-
-    /* Orta bölme: yakalananların çizelgesi */
-    .body { min-height: 0; background: var(--o-izgara), var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi) }
-    .row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 154px; cursor: pointer; background: var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi2) }
-    .row:hover { background: #1B1B20 }
-    .row > div { padding: 9px 14px; border-left: 1.5px solid var(--o-cizgi2); border-right: 1.5px solid var(--o-cizgi2); min-width: 0 }
-    .val { font-size: 14px; font-weight: 700; overflow-wrap: anywhere }
-    .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 9px; font-size: 11px; color: var(--o-gri); text-transform: uppercase }
-    .row.sert .meta > span:first-child { color: var(--o-turuncu); font-weight: 700 }
-    .bar { display: inline-flex; gap: 2px }
-    .bar i { width: 6px; height: 9px; background: var(--o-sonuk) }
-    .bar i.on { background: var(--o-beyaz) }
-    .warn { color: var(--o-turuncu); font-weight: 800 }
-    .tag { display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.3 }
-    .tag::before { content: ''; flex: none; width: 10px; height: 12px; background: var(--o-yesil); clip-path: var(--o-kilit) }
-    .row.open .val { color: var(--o-turuncu) }
-    .row.open .tag { font-size: 0; background: var(--o-serit) }
-    .row.open .tag::before { content: none }
-
-    /* Mekanik şalter: I kilitli, O açık. */
-    .row input {
-      appearance: none; place-self: center; width: 46px; height: 26px; cursor: pointer;
-      display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--o-cizgi); border-radius: 2px; background: var(--o-karbon);
-      font: 800 12px/1 var(--o-mono); color: var(--o-gri);
-    }
-    .row input::before, .row input::after { display: grid; place-items: center }
-    .row input::before { content: 'I' / '' }
-    .row input::after { content: 'O' / '' }
-    .row input:checked::before { background: var(--o-yesil); color: var(--o-karbon); box-shadow: inset 0 -4px 0 #00A844 }
-    .row input:not(:checked)::after { background: var(--o-turuncu); color: var(--o-karbon); box-shadow: inset 0 -4px 0 #A83400 }
-
-    .cnote { padding: 12px 16px; font-size: 11.5px; line-height: 1.55; color: var(--o-gri); background: var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi) }
-
-    /* Bölme başlıkları */
-    summary {
-      display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; cursor: pointer; list-style: none;
-      position: sticky; top: 0; z-index: 1; background: var(--o-karbon); color: var(--o-beyaz); border-bottom: 1.5px solid var(--o-cizgi);
-      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
-    }
-    summary::-webkit-details-marker { display: none }
-    summary::before { content: '[+]' / ''; color: var(--o-turuncu) }
-    details[open] > summary::before { content: '[-]' / '' }
-    summary:hover { background: #1B1B20 }
-
-    /* Uyum: madde numarası + metin çizelgesi */
-    .comp { min-height: 0; background: var(--o-karbon); border-bottom: 1.5px solid var(--o-cizgi) }
-    .comp .lvl { margin-left: auto; padding: 3px 9px; font-size: 11px; font-weight: 800; border: 1.5px solid var(--o-cizgi) }
-    .comp .lvl.yuksek { border-color: var(--o-turuncu); color: var(--o-turuncu) }
-    .comp .lvl.kritik, .comp .lvl.yasak { border-color: var(--o-turuncu); background: var(--o-turuncu); color: var(--o-karbon) }
-    .comp:not([open]) > summary { border-bottom: 0 }
-    .cgroup h5 { padding: 8px 14px; font: 800 11px var(--o-mono); text-transform: uppercase; background: var(--o-beyaz); color: var(--o-karbon) }
-    .citem { display: grid; grid-template-columns: 116px minmax(0, 1fr); border-bottom: 1.5px solid var(--o-cizgi2); font-size: 12px }
-    .cart { padding: 10px 14px; font-weight: 700; border-right: 1.5px solid var(--o-cizgi2) }
-    .cart.hot { background: var(--o-turuncu); color: var(--o-karbon) }
-    .ctxt { padding: 10px 14px; color: var(--o-gri) }
-    .ctxt b { color: var(--o-beyaz); font-weight: 700 }
-    .ev { display: block; margin-top: 3px; font-size: 11px }
-    .comp .cnote { border-bottom: 0 }
-
-    /* Sağ bölme: sürekli form çıktısı. Gidecek metin beyaz kağıtta duruyor ki
-       siyah şerit gerçekten sansür gibi okunsun. */
-    .preview { min-height: 0; border-bottom: 1.5px solid var(--o-cizgi) }
-    .preview[open] {
-      background:
-        radial-gradient(circle, #09090B 3.4px, transparent 3.8px) 0 36px / 26px 20px repeat-y local,
-        linear-gradient(90deg, transparent 26px, #B9B9C1 26px 27.5px, transparent 27.5px) local,
-        var(--o-beyaz);
-      scrollbar-color: #09090B #FFFFFF; color-scheme: light;
-    }
-    .preview:not([open]) > summary { border-bottom: 0 }
-    .out { padding: 14px 18px 22px 42px; color: var(--o-karbon); font-size: 13px; font-weight: 500; line-height: 30px; white-space: pre-wrap; overflow-wrap: anywhere }
-
-    /* ── Sansür şeridi ──
-       Genişliği örttüğü değer kadar: gerçek bir karartılmış belgede olduğu
-       gibi. Üstüne gelince beş kanatlı panjur açılıp değeri gösteriyor.
-       Siyah şerit ad ve yer, turuncu şerit tek başına kimlik belirleyen numara. */
     .ort {
-      position: relative; display: inline-block; vertical-align: middle; max-width: 100%; height: 23px; overflow: hidden;
-      padding: 0 8px; font-size: 12px; font-weight: 700; line-height: 23px; white-space: nowrap; cursor: help;
-      background: var(--o-karbon); color: var(--o-beyaz);
-      animation: bas .2s steps(6);
+      display: inline-grid; max-width: 100%; vertical-align: baseline; border-radius: 4px; line-height: 27px; font-size: inherit; white-space: nowrap;
     }
-    .ort.sert { background: var(--o-turuncu); color: var(--o-karbon) }
-    .ort::before { content: attr(data-ham) / ''; display: block; height: 0; visibility: hidden }
-    .ort::after {
-      content: attr(data-ham) / ''; position: absolute; inset: 0; padding: 0 6.5px; line-height: 20px;
-      background: var(--o-beyaz); color: var(--o-karbon); border: 1.5px solid var(--o-karbon);
-      --kanat: linear-gradient(#000 0 0);
-      mask: var(--kanat) 0 0 / 100% 0 no-repeat, var(--kanat) 0 25% / 100% 0 no-repeat, var(--kanat) 0 50% / 100% 0 no-repeat, var(--kanat) 0 75% / 100% 0 no-repeat, var(--kanat) 0 100% / 100% 0 no-repeat;
-      transition: mask-size .22s steps(6);
+    /* Altta gerçek değer (metne dahil değil, seçilip kopyalanamaz), üstte örtü.
+       Örtünün genişliği örttüğü değer kadar. */
+    .ort::before { content: attr(data-ham) / ''; grid-area: 1 / 1; min-width: 0; padding: 0 7px; overflow: hidden; text-overflow: ellipsis }
+    .kapak {
+      grid-area: 1 / 1; min-width: 0; padding: 0 7px; overflow: hidden; text-overflow: ellipsis; border-radius: 4px;
+      background: var(--o-ortu); color: var(--o-ortuyazi); box-shadow: inset 0 -2px 0 var(--o-murekkep);
+      clip-path: inset(0 0 0 0); transition: clip-path .16s ease-out;
     }
-    .ort:hover::after { mask-size: 100% 23% }
-    @keyframes bas { from { clip-path: inset(0 100% 0 0) } }
-    .panel:has(.body input:focus) .ort { animation: none }
-    .out .acik { font-weight: 800; padding: 1px 5px; border: 1.5px dashed var(--o-turuncu) }
-    .out.leaky { box-shadow: inset 0 7px 0 var(--o-turuncu) }
+    .ort:not(.sakin):hover .kapak, .ort:focus-visible .kapak, .out.gercek .kapak { clip-path: inset(0 0 85% 0 round 2px); background: var(--o-murekkep); color: transparent }
+    .ort.acik { display: inline; padding: 2px 7px; white-space: normal; background: var(--o-bloknot); color: var(--o-bloknotyazi); -webkit-box-decoration-break: clone; box-decoration-break: clone }
+    .ort.acik::before { content: none }
+    .ort.acik:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px }
+    .ort.parla { outline: 2px solid var(--o-murekkep); outline-offset: 1px }
 
-    /* Panel içi ayarlar */
-    .opts { display: none; border-bottom: 1.5px solid var(--o-cizgi); background: var(--o-karbon) }
-    .opts.show { display: flex; align-items: stretch; flex-wrap: wrap }
-    .opts h4 { display: flex; align-items: center; padding: 0 16px; font: 700 11.5px var(--o-mono); text-transform: uppercase }
-    .chips { display: flex }
-    .chip { min-height: 42px; padding: 0 16px; border: 0; border-left: 1.5px solid var(--o-cizgi); background: var(--o-karbon); color: var(--o-beyaz); font: 700 12px var(--o-mono); cursor: pointer }
-    .chip:last-child { border-right: 1.5px solid var(--o-cizgi) }
-    .chip:hover { background: #1B1B20 }
-    .chip[aria-pressed="true"] { background: var(--o-beyaz); color: var(--o-karbon) }
-
-    /* Karar tuşları */
-    .foot { display: flex; flex-wrap: wrap; align-items: stretch; position: sticky; bottom: 0; z-index: 3; background: var(--o-karbon) }
-    .btn {
-      min-height: 58px; padding: 0 22px; border: 0; background: var(--o-karbon); color: var(--o-beyaz);
-      font: 700 12.5px/1.25 var(--o-mono); text-transform: uppercase; cursor: pointer;
+    /* Liste: isteyince açılıyor, uzun metinde kendiliğinden */
+    .yan { display: none }
+    .panel.liste .yan { display: flex; flex-direction: column; min-height: 0; margin: 2px 0 14px; border-left: 1px solid var(--o-cizgi) }
+    .body { min-height: 0; max-height: min(40vh, 370px); overflow: auto; overscroll-behavior: contain; padding: 0 12px }
+    .row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 13px; min-height: 44px; padding: 5px 12px; border-radius: 8px; cursor: pointer; line-height: 1.3 }
+    .row:hover { background: var(--o-secili) }
+    .val { font-size: 16px; overflow-wrap: anywhere }
+    .meta { font-size: 13.5px; color: var(--o-kursun); overflow-wrap: anywhere }
+    .hal { font-size: 14.5px; color: var(--o-kursun) }
+    .row.open .hal { color: var(--o-bloknotyazi); background: var(--o-bloknot); border-radius: 4px; padding: 1px 7px }
+    .row input {
+      appearance: none; width: 18px; height: 18px; cursor: pointer; border-radius: 4px; border: 1.5px solid var(--o-bloknotyazi); background: var(--o-bloknot);
+      display: grid; place-items: center;
     }
-    .btn:hover { background: var(--o-beyaz); color: var(--o-karbon) }
-    .btn:active { transform: translateY(3px) }
-    .foot .btn { flex: 1 1 auto }
-    .foot .ghost { order: 1 }
-    .foot .btn:not(.ghost, .primary) { order: 2; border-left: 1.5px solid var(--o-cizgi) }
-    .foot .spacer { order: 3; display: none }
-    .foot .primary {
-      order: 0; flex: 1 0 100%; display: flex; align-items: center; justify-content: center; gap: 14px; border-bottom: 1.5px solid var(--o-cizgi);
-      background: var(--o-yesil); color: var(--o-karbon); font-size: 15px; font-weight: 800; box-shadow: inset 0 -6px 0 #00A844; padding-bottom: 6px;
+    .row input:checked { border-color: var(--o-murekkep); background: var(--o-murekkep) }
+    .row input:checked::before { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid var(--o-dugmeyazi); border-width: 0 0 2px 2px; transform: rotate(-45deg) }
+    .bulk { display: flex; flex-wrap: wrap; padding: 4px 12px 0 }
+
+    /* Uyum değerlendirmesi */
+    .comp { flex: 0 1 auto; margin: 0 1px; border-top: 1px solid var(--o-cizgi); max-height: 40vh; overflow: auto; overscroll-behavior: contain }
+    summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 24px; cursor: pointer; list-style: none; font-weight: 600; position: sticky; top: 0; background: var(--o-kagit) }
+    summary::-webkit-details-marker { display: none }
+    summary::after { content: ''; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--o-kursun); border-width: 0 2px 2px 0; transform: rotate(45deg) }
+    details[open] > summary::after { margin-top: 4px; transform: rotate(225deg) }
+    summary:hover { background: var(--o-secili) }
+    summary:focus-visible { outline-offset: -3px }
+    .lvl { padding: 1px 9px; border-radius: 4px; font-size: 14px; font-weight: 600; background: var(--o-ortu); color: var(--o-ortuyazi) }
+    .lvl.yuksek { background: var(--o-bloknot); color: var(--o-bloknotyazi) }
+    .lvl.kritik, .lvl.yasak { background: var(--o-kalemzemin); color: var(--o-kalem) }
+    .cgroup { padding: 0 24px 6px }
+    .cgroup h5 { font: 600 15px/1.4 var(--o-yazi); color: var(--o-kursun); padding: 4px 0 }
+    .citem { display: grid; grid-template-columns: 106px minmax(0, 1fr); gap: 14px; padding: 9px 0; border-top: 1px solid var(--o-cizgi); font-size: 15px; line-height: 1.45 }
+    .cart { font-weight: 600; font-variant-numeric: tabular-nums }
+    .cart.hot { color: var(--o-kalem) }
+    .ctxt b { font-weight: 600 }
+    .ev { display: block; margin-top: 2px; font-size: 14px; color: var(--o-kursun) }
+    .comp > .cnote { padding: 4px 24px 14px; font-size: 14px }
+    /* Yasak uygulamada uyarı metinden önce okunuyor. */
+    .panel.yasak .comp { order: 1; border-top: 0 }
+    .panel.yasak .govde { order: 2; border-top: 1px solid var(--o-cizgi); padding-top: 8px }
+    .panel.yasak .opts, .panel.yasak .foot { order: 3 }
+
+    .opts { display: none; flex: none; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--o-cizgi) }
+    .opts.show { display: flex }
+    .opts h4 { font: 400 15px/1.4 var(--o-yazi); color: var(--o-kursun) }
+    .chips { display: flex; gap: 4px }
+    .chip { min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 15px }
+    .chip:hover { background: var(--o-secili) }
+    .chip[aria-pressed="true"] { background: var(--o-ortu); color: var(--o-ortuyazi); font-weight: 600 }
+
+    .foot { flex: none; display: flex; align-items: center; gap: 6px; padding: 12px 14px 13px 24px; border-top: 1px solid var(--o-cizgi); position: sticky; bottom: 0; background: var(--o-kagit) }
+    .cnote { color: var(--o-kursun); font-size: 14.5px; line-height: 1.4 }
+    .foot .cnote { flex: 1; min-width: 0; white-space: pre-line }
+    .spacer { flex: 1 }
+    .btn { flex: none; min-height: 46px; padding: 0 16px; border-radius: 9px; font-size: 16px; text-align: center }
+    .btn:hover { background: var(--o-secili) }
+    .btn.ghost { color: var(--o-murekkep); font-size: 15px; padding: 0 12px }
+    .btn.primary { padding: 0 22px; background: var(--o-murekkep); color: var(--o-dugmeyazi); font-weight: 600 }
+    .btn.primary:hover { background: var(--o-murekkep2) }
+
+    /* Geniş kartta liste metnin yanında, darsa altında */
+    @media (min-width: 760px) {
+      .panel.liste .govde { grid-template-columns: minmax(0, 1fr) minmax(290px, 38%) }
     }
-    .foot .primary::before { content: ''; width: 10px; height: 12px; background: var(--o-karbon); clip-path: var(--o-kilit); transform: scale(1.5) }
-    .foot .primary:hover { background: #5CFF9D; color: var(--o-karbon) }
-    .foot .primary:active { box-shadow: inset 0 -2px 0 #00A844; transform: none; padding-bottom: 2px }
-    /* Maskelenen bir şey yokken yeşil "kilitlendi" anlamı yanlış olur. */
-    .panel.bos .primary, .panel[data-tur="decode"] .primary { background: var(--o-beyaz); box-shadow: inset 0 -6px 0 #9A9AA3 }
-    .panel.bos .primary::before, .panel[data-tur="decode"] .primary::before { content: none }
-
-    :focus-visible { outline: 2px solid currentColor; outline-offset: -7px }
-    .row input:focus-visible { outline: 2px solid var(--o-beyaz); outline-offset: 3px }
-
-    @media (max-width: 879px) {
-      .head::after { content: none }
-      .row { grid-template-columns: 62px minmax(0, 1fr) }
-      .row > div { border-right: 0 }
-      .tag { grid-column: 1 / -1; padding: 6px 14px; border-top: 1.5px solid var(--o-cizgi2); min-height: 30px }
-      summary { position: static }
-      .preview[open] { background-attachment: scroll }
-    }
-    @media (max-width: 560px) { .why, .head::before { border: 0 } .head::before { padding: 0 10px } .why { display: none } }
-
-    /* Geniş ekran: üç bölmeli ızgara. Yeşil tuş kağıdın altında, onunla aynı
-       genişlikte: bastığın şey gördüğün metin. */
-    @media (min-width: 880px) {
-      .panel {
-        grid-template-columns: 238px minmax(0, 1.12fr) minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr auto auto auto auto;
-      }
-      .panel::before, .head, .opts, .foot { grid-column: 1 / -1 }
-      .panel::before { grid-row: 1 } .head { grid-row: 2 } .opts { grid-row: 6 } .foot { grid-row: 7 }
-      .strip { grid-area: 3 / 1 / 6; display: flex; flex-direction: column; align-items: stretch; border-right: 1.5px solid var(--o-cizgi) }
-      .strip > div:not(.bulk) { padding: 0 0 14px 16px }
-      .count { font-size: 140px; padding: 14px 14px 6px }
-      .bulk { margin-top: auto; grid-template-columns: 1fr }
-      .bulk .link + .link { border-left: 0; border-top: 1.5px solid var(--o-cizgi) }
-      .body { grid-area: 3 / 2 / 6; overflow-y: auto }
-      .comp { grid-area: 4 / 2 / 6; overflow-y: auto; max-height: 36vh }
-      .panel:has(> .comp) .body { grid-row: 3 / 4; min-height: 118px }
-      .preview { grid-area: 3 / 3 / 5; overflow-y: auto; min-height: 118px; border-left: 1.5px solid var(--o-cizgi) }
-      /* Not, karar tuşunun hemen üstünde: okunması gereken yer orası. */
-      .panel > .cnote { grid-area: 5 / 3; border-left: 1.5px solid var(--o-cizgi) }
-      .panel.bos .comp { grid-area: 3 / 1 / 6 / 3; max-height: none }
-      .panel.bos .preview { grid-row: 3 / 6 }
-      .panel.bos:not(:has(> .comp)) .preview { grid-column: 1 / -1; border-left: 0 }
-      .foot { display: grid; grid-template-columns: subgrid }
-      .foot .ghost { grid-area: 1 / 1; border-right: 1.5px solid var(--o-cizgi) }
-      .foot .btn:not(.ghost, .primary) { grid-area: 1 / 2; justify-self: start; border-left: 0; border-right: 1.5px solid var(--o-cizgi) }
-      .foot .btn.primary, .panel.yasak .foot .btn:last-child { grid-area: 1 / 3; justify-self: stretch; border: 0; border-left: 1.5px solid var(--o-cizgi) }
-      /* Boş göz: nokta ızgara ve dört köşede artı. */
-      .foot .spacer {
-        display: block; grid-area: 1 / 2; order: -1;
-        --a: linear-gradient(#FFFFFF 0 0) no-repeat;
-        background:
-          linear-gradient(#FFFFFF 0 0) calc(100% - 14px) 14px / 9px 1.5px no-repeat, linear-gradient(#FFFFFF 0 0) calc(100% - 17.75px) 10.25px / 1.5px 9px no-repeat,
-          linear-gradient(#FFFFFF 0 0) calc(100% - 14px) calc(100% - 14px) / 9px 1.5px no-repeat, linear-gradient(#FFFFFF 0 0) calc(100% - 17.75px) calc(100% - 10.25px) / 1.5px 9px no-repeat,
-          var(--o-izgara);
-      }
-      .panel[data-tur="decode"] .foot .spacer { grid-column: 1 / 3 }
+    @media (max-width: 759px) {
+      .panel.liste .yan { border-left: 0; border-top: 1px solid var(--o-cizgi); margin-top: 0; padding-top: 6px }
+      .panel.liste .out { max-height: 30vh }
+      .foot { flex-wrap: wrap }
+      .foot .cnote { flex: 1 0 100% }
+      .foot .spacer { display: none }
+      .foot .primary { flex: 1 1 auto }
+      .head { flex-wrap: wrap; padding-left: 18px }
+      .ozet { flex: 1 0 calc(100% - 100px) }
+      .head .link { order: 1 }
+      .head .gercekTus, .foot .ghost { margin-left: -12px }
+      .out { padding-inline: 18px }
+      .foot, summary, .cgroup, .opts { padding-left: 18px }
+      .citem { grid-template-columns: minmax(0, 1fr); gap: 2px }
     }
 
-    /* Rozet: alana vidalanmış etiket, tıklanınca bariyeri kaldırır */
+    /* Rozet: kutunun kenarına iliştirilmiş örtülü bir kelime */
     .badge {
-      position: absolute; z-index: 2147483645;
-      display: inline-flex; align-items: stretch; height: 26px; padding: 0; cursor: pointer;
-      background: var(--o-karbon); color: var(--o-beyaz); border: 1.5px solid var(--o-cizgi); box-shadow: 3px 3px 0 #000;
-      font: 700 11px/1 var(--o-mono); text-transform: uppercase; animation: belir .16s steps(3);
+      position: absolute; z-index: 2147483645; display: inline-flex; align-items: center; gap: 7px; height: 27px; padding: 0 10px 0 8px;
+      border-radius: 5px; background: var(--o-ortu); color: var(--o-ortuyazi); box-shadow: inset 0 -2px 0 var(--o-murekkep);
+      font: 500 14px/1 var(--o-yazi); white-space: nowrap; animation: belir .12s ease-out;
     }
-    .badge .dot, .toast .dot {
-      flex: none; width: 26px;
-      background:
-        linear-gradient(#09090B 0 0) 6px 5px / 12px 2px no-repeat, linear-gradient(#09090B 0 0) 4px 50% / 17px 5px no-repeat,
-        linear-gradient(#09090B 0 0) 6px calc(100% - 5px) / 8px 2px no-repeat, var(--o-turuncu);
-    }
-    .badge > span:last-child { align-self: center; padding: 0 10px; white-space: nowrap }
-    .badge:hover { background: var(--o-beyaz); color: var(--o-karbon) }
-    /* Koruma kapalıyken: aynı yer, belirgin biçimde sönük. Bir şey
-       bulunduğu izlenimi vermemeli, yalnızca kapalılığı bildirmeli. */
-    .badge.off { color: var(--o-gri); border-color: var(--o-cizgi2); box-shadow: none }
-    .badge.off:hover { background: var(--o-karbon); color: var(--o-beyaz) }
-    .badge.off .dot { background: repeating-linear-gradient(-45deg, #6F6F7A 0 3px, #09090B 3px 6px) }
+    .badge:hover { background: var(--o-altkat) }
+    /* Koruma kapalıyken: aynı yer, dikişsiz ve sönük. Bir şey bulunduğu
+       izlenimi vermemeli, yalnızca kapalılığı bildirmeli. */
+    .badge.off { background: var(--o-masa); color: var(--o-kursun); box-shadow: inset 0 0 0 1px var(--o-cizgi) }
+    .badge.off .simge { color: var(--o-kursun) }
+    .badge.off:hover { color: var(--o-metin) }
 
     .toast {
-      position: fixed; right: 18px; bottom: 18px; z-index: 2147483647;
-      display: flex; align-items: stretch; min-height: 44px; max-width: min(460px, calc(100vw - 36px));
-      background: var(--o-karbon); color: var(--o-beyaz); border: 1.5px solid var(--o-cizgi); box-shadow: 4px 4px 0 #000;
-      font: 700 12.5px/1.45 var(--o-mono); animation: gir .2s steps(5);
+      position: fixed; right: 20px; bottom: 28px; z-index: 2147483647; display: flex; align-items: center; gap: 12px;
+      min-height: 50px; max-width: min(460px, calc(100vw - 40px)); padding: 8px 10px 8px 16px;
+      background: var(--o-kagit); border: 1px solid var(--o-kenar); border-radius: 12px; font-size: 15.5px; line-height: 1.4; animation: belir .12s ease-out;
     }
-    @keyframes gir { from { clip-path: inset(0 0 0 100%) } }
-    /* Bariyer açıkken karar tuşunun üstüne binmesin. */
-    .toast:has(~ .backdrop), .backdrop ~ .toast { bottom: auto; top: 18px }
-    .toast .dot { width: 44px; background: linear-gradient(#09090B 0 0) 0 0 / 0 0 no-repeat, var(--o-yesil); display: grid; place-items: center }
-    .toast .dot::before { content: ''; width: 10px; height: 12px; background: var(--o-karbon); clip-path: var(--o-kilit); transform: scale(1.5) }
-    .toast.hata .dot { background: var(--o-serit) }
-    .toast.hata .dot::before { content: none }
-    .toast > span:not(.dot) { padding: 11px 16px; align-self: center }
-    .toast .link { flex: none; display: grid; place-items: center; border-left: 1.5px solid var(--o-cizgi); padding: 0 16px }
-
-    @media (min-width: 880px) and (max-width: 1079px) {
-      .panel { grid-template-columns: 196px minmax(0, 1.32fr) minmax(0, 1fr) }
-      .row { grid-template-columns: 60px minmax(0, 1fr) 132px }
-      .row > div { padding: 9px 11px }
-      .tag { padding: 0 9px; gap: 7px; font-size: 11px }
-    }
-    @media (min-width: 880px) and (max-height: 760px) { .count { font-size: 92px } .panel { max-height: 92vh } }
+    .toast::before { content: ''; position: absolute; z-index: -1; left: 10px; right: 10px; bottom: -8px; height: 24px; border-radius: 0 0 12px 12px; background: var(--o-altkat) }
+    .toast::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 11px; background: var(--o-kagit) }
+    .toast > span { padding: 4px 6px 4px 0 }
+    .toast.hata { border-color: var(--o-kalem) }
+    .toast.hata .simge { color: var(--o-kalem) }
+    /* Kart açıkken karar düğmesinin üstüne binmesin. */
+    .toast:has(~ .backdrop), .backdrop ~ .toast { bottom: auto; top: 20px }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 1ms !important; transition: none !important }
       .panel > * { animation-duration: .5s !important }
     }
-  
 `;
 
     function ensure() {
@@ -382,6 +254,79 @@ const ORTU_UI = (() => {
         if (cls) n.className = cls;
         if (text != null) n.textContent = text;
         return n;
+    }
+
+    // Örtülü Ö: iki noktanın yerinde bir örtü. Ağdan resim yüklenmiyor, bazı
+    // sitelerin güvenlik kuralı onları engelliyor.
+    function simge(boy) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const yap = (ad, oz) => {
+            const n = document.createElementNS(NS, ad);
+            for (const [k, v] of Object.entries(oz)) n.setAttribute(k, v);
+            return n;
+        };
+        const s = yap('svg', { class: 'simge', viewBox: '0 0 20 23', height: boy, width: boy * 20 / 23, 'aria-hidden': 'true' });
+        s.append(
+            yap('circle', { cx: 10, cy: 14.4, r: 6.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 3.2 }),
+            yap('rect', { x: 1.8, y: 1.2, width: 16.4, height: 4, rx: 1.3, fill: 'currentColor' }));
+        return s;
+    }
+
+    function carpi() {
+        const s = simge(16);
+        s.replaceChildren();
+        s.setAttribute('viewBox', '0 0 16 16');
+        s.setAttribute('width', '16');
+        s.removeAttribute('class');
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        for (const [k, v] of [['d', 'M3 3l10 10M13 3L3 13'], ['stroke', 'currentColor'], ['stroke-width', '2'], ['stroke-linecap', 'round']]) p.setAttribute(k, v);
+        s.appendChild(p);
+        return s;
+    }
+
+    // ── Sitenin zemini ve mesaj kutusu ───────────────────────────────────────
+
+    // Renk 0 (siyah) ile 1 (beyaz) arasında ne kadar açık? Saydam ya da
+    // okunamayan renk null. Siteler renkleri oklch gibi biçimlerde de veriyor.
+    function aciklik(renk) {
+        const m = /^(rgba?|oklch|oklab|lch|lab|color)\(([^)]*)\)/.exec(renk || '');
+        if (!m) return null;
+        const parca = m[2].split(/[\s,/]+/).filter(Boolean);
+        const [tur, sayi] = m[1] === 'color' ? [parca[0], parca.slice(1)] : [m[1], parca];
+        const n = sayi.map((x) => (x.endsWith('%') ? parseFloat(x) / 100 : parseFloat(x)));
+        if (n.length > 3 && n[3] < 0.5) return null;
+        if (tur.startsWith('ok')) return n[0];
+        if (tur === 'lab' || tur === 'lch') return sayi[0].endsWith('%') ? n[0] : n[0] / 100;
+        const bol = tur.startsWith('rgb') ? 255 : 1;
+        return (0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2]) / bol;
+    }
+
+    // Kart, sitenin o anki görünümüne uyuyor: işletim sisteminin değil, sitenin.
+    function siteKoyu(hedef) {
+        try {
+            for (let k = hedef || document.body; k; k = k.parentElement) {
+                const a = aciklik(getComputedStyle(k).backgroundColor);
+                if (a != null) return a < 0.45;
+            }
+            const sema = getComputedStyle(document.documentElement).colorScheme || '';
+            if (!/dark/.test(sema)) return false;
+            return !/light/.test(sema) || matchMedia('(prefers-color-scheme: dark)').matches;
+        } catch (_) { return false; }
+    }
+
+    // Metin alanı çoğu sitede mesaj kutusunun yalnızca içi. Kutuyu bulmak için
+    // dışa doğru, boyu ya da eni belirgin büyüyene kadar yürünüyor.
+    function mesajKutusu(hedef) {
+        if (!hedef || !hedef.getBoundingClientRect) return null;
+        const ilk = hedef.getBoundingClientRect();
+        if (ilk.width < 120 || ilk.height < 8) return null;
+        let kutu = ilk, enAz = Math.min(ilk.height, innerHeight * 0.5);
+        for (let k = hedef.parentElement; k && k !== document.body; k = k.parentElement) {
+            const s = k.getBoundingClientRect();
+            if (s.height > enAz + 150 || s.width > ilk.width * 1.4 + 60 || s.width > innerWidth - 6) break;
+            if (s.height > 8) { kutu = s; enAz = Math.min(enAz, s.height); }
+        }
+        return kutu.bottom > 60 && kutu.top < innerHeight ? kutu : null;
     }
 
     // ── Uyum bölümü ──────────────────────────────────────────────────────────
@@ -516,23 +461,13 @@ const ORTU_UI = (() => {
         panel.appendChild(box);
     }
 
-    function scoreBar(score) {
-        const bar = el('span', 'bar');
-        const filled = Math.max(1, Math.round((score || 0) * 5));
-        for (let i = 0; i < 5; i++) {
-            const seg = el('i');
-            if (i < filled) seg.className = 'on';
-            bar.appendChild(seg);
-        }
-        return bar;
-    }
-
     // ── Panel ────────────────────────────────────────────────────────────────
 
     /**
      * @param {{
      *   text:string, findings:Array, settings:Object, labels:Object,
-     *   reason:'paste'|'send'|'field', onceki?:Map<string,string>,
+     *   reason:'paste'|'send'|'field'|'decode', onceki?:Map<string,string>,
+     *   hedef?:Element (metin alanı; kart onun kutusunun üstüne oturur),
      *   onConfirm:(kept:Set<number>, settings:Object)=>void,
      *   onRaw?:()=>void, onCancel?:()=>void, onSettings?:(patch:Object)=>void
      * }} opts
@@ -549,13 +484,17 @@ const ORTU_UI = (() => {
         const kept = new Set();   // AÇIK bırakılacak bulgular
 
         const back = el('div', 'backdrop');
-        // Host'taki `all: initial` dili de sıfırlıyor; büyük harf "GIDECEK" oluyordu.
+        // Host'taki `all: initial` dili de sıfırlıyor; ekran okuyucu ve tire
+        // bölme kuralları için iç öğelerde ayrıca veriliyor.
         back.lang = LANG;
+        if (siteKoyu(opts.hedef)) back.classList.add('koyu');
         const panel = el('div', 'panel');
         panel.setAttribute('role', 'dialog');
         panel.dataset.tur = opts.reason || '';   // yalnızca görünüm için
         panel.setAttribute('aria-modal', 'true');
         panel.setAttribute('aria-label', T('ui.dialogLabel'));
+        const kart = el('div', 'kart');
+        panel.appendChild(kart);
 
         // Çözme görünümü maskeleme değil, okuma işidir: liste, "maskesiz gönder"
         // ve stil ayarı burada anlamsız, gizleniyor.
@@ -565,110 +504,113 @@ const ORTU_UI = (() => {
             return metin === anahtar ? ORTU_STYLES[key].label : metin;
         };
         const yuzde = (n) => (LANG === 'tr' ? '%' + n : n + (LANG === 'es' ? ' %' : '%'));
+        // Tekil ve çoğul ayrı anahtarlarda: "1 item", "4 items".
+        const adetli = (k, n) => T(k + (n === 1 ? '.bir' : '.cok')).replace('{n}', n);
 
-        // Başlık
+        const summary = ortuSummarize(opts.findings, labels);
+        const total = summary.total;
+        const tur = new Map(summary.items.map((it) => [it.index, it.label]));
+
+        // Başlık bir cümle: ne olacağını sayıyla söylüyor.
         const head = el('div', 'head');
-        head.append(el('span', 'dot'), el('strong', 'brand', 'Örtü'));
-        head.appendChild(el('span', 'why',
-            isDecode ? T('ui.reason.decode')
-                : opts.reason === 'paste' ? T('ui.reason.paste')
-                    : opts.reason === 'field' ? T('ui.reason.field') : T('ui.reason.send')));
-        const close = el('button', 'x', '✕');
+        const ozet = el('div', 'ozet');
+        ozet.setAttribute('role', 'status');
+        const gercekTus = el('button', 'link gercekTus', T('ui.gercek'));
+        const listeTus = el('button', 'link listeTus', T('ui.liste'));
+        const close = el('button', 'x');
+        close.appendChild(carpi());
         close.setAttribute('aria-label', T('ui.close'));
         close.onclick = () => { closePanel(); opts.onCancel && opts.onCancel(); };
+        head.append(simge(23), ozet);
+        if (total) head.append(gercekTus, listeTus);
         head.appendChild(close);
-        panel.appendChild(head);
+        kart.appendChild(head);
 
-        // Özet şerit
-        const summary = ortuSummarize(opts.findings, labels);
-        if (!summary.total) panel.classList.add('bos');
-        const strip = el('div', 'strip');
-        strip.appendChild(el('span', 'count', String(summary.total)));
-        const types = el('div');
-        types.appendChild(el('div', 'types', ortuGroupText(summary.groups, 3)));
-        const sub = el('div', 'sub', T('ui.allMasked'));
-        types.appendChild(sub);
-        strip.appendChild(types);
-        const bulk = el('div', 'bulk');
-        const allMask = el('button', 'link', T('ui.maskAll'));
-        const allOpen = el('button', 'link', T('ui.openAll'));
-        bulk.append(allMask, allOpen);
-        strip.appendChild(bulk);
-        panel.appendChild(strip);
-        if (!summary.total) strip.style.display = 'none';
+        function ozetYaz() {
+            const acik = kept.size, ortulu = total - acik;
+            if (!total) {
+                ozet.replaceChildren(el('b', null, T(isDecode ? 'ui.outDecoded' : 'ui.n.uyari')));
+                return;
+            }
+            const yon = opts.reason === 'send' ? 'send' : 'diger';
+            ozet.replaceChildren(...(
+                !ortulu ? [el('b', null, T('ui.n.hicbiri'))]
+                    : !acik && total > 1 ? [el('b', null, T('ui.n.hepsi.' + yon).replace('{n}', total)), '.']
+                        : [el('b', null, adetli('ui.n.' + yon, ortulu)),
+                            acik ? ', ' + adetli('ui.n.acik', acik) + '.' : '.']));
+        }
 
-        // Bulgu listesi
+        // Mesajın kendisi ve yanında isteyince açılan liste
+        const govde = el('div', 'govde');
+        const out = el('div', 'out');
+        const yan = el('div', 'yan');
         const body = el('div', 'body');
         const rows = new Map();
         for (const item of summary.items) {
-            const row = el('label', ORTU_HARD_IDS.includes(item.entity) ? 'row sert' : 'row');
+            const row = el('label', 'row');
             const cb = el('input');
             cb.type = 'checkbox';
             cb.checked = true;
-            cb.setAttribute('aria-label', item.label + T('ui.maskThis'));
+            cb.setAttribute('aria-label', item.value + ', ' + item.label + T('ui.maskThis'));
             const mid = el('div');
             mid.appendChild(el('div', 'val', item.value));
-            const meta = el('div', 'meta');
-            meta.appendChild(el('span', null, item.label));
-            if (item.score != null) {
-                meta.appendChild(scoreBar(item.score));
-                meta.appendChild(el('span', null, yuzde(Math.round(item.score * 100))));
-            }
-            const leak = el('span', 'warn', T('ui.willLeak'));
-            leak.style.display = 'none';
-            meta.appendChild(leak);
-            mid.appendChild(meta);
-            // Sağdaki şerit türün kod adını değil, değerin YERİNE GEÇECEK metni
-            // gösterir; render() dolduruyor.
+            // Türün yanında, değerin YERİNE GEÇECEK metin; render() dolduruyor.
+            const meta = el('div', 'meta', item.label + ' ');
             const tag = el('span', 'tag');
-            row.append(cb, mid, tag);
+            meta.appendChild(tag);
+            if (item.score != null) meta.title = T('ui.eminlik') + yuzde(Math.round(item.score * 100));
+            mid.appendChild(meta);
+            const hal = el('span', 'hal');
+            row.append(cb, mid, hal);
             body.appendChild(row);
-            rows.set(item.index, { row, cb, leak, tag });
-
-            cb.onchange = () => {
-                if (cb.checked) kept.delete(item.index); else kept.add(item.index);
-                row.classList.toggle('open', !cb.checked);
-                leak.style.display = cb.checked ? 'none' : '';
-                render();
-            };
+            rows.set(item.index, { row, cb, tag, hal });
+            cb.onchange = () => { degistir(item.index, !cb.checked); render(); };
+            row.onmouseenter = () => parla(item.index, true);
+            row.onmouseleave = () => parla(item.index, false);
         }
-        panel.appendChild(body);
-        if (!summary.total) body.style.display = 'none';
+        const bulk = el('div', 'bulk');
+        const allMask = el('button', 'link', T('ui.maskAll'));
+        const allOpen = el('button', 'link', T('ui.openAll'));
+        allMask.onclick = () => { for (const i of rows.keys()) degistir(i, false); render(); };
+        allOpen.onclick = () => { for (const i of rows.keys()) degistir(i, true); render(); };
+        bulk.append(allMask, allOpen);
+        yan.append(body, bulk);
+        govde.appendChild(out);
+        if (total) govde.appendChild(yan);
+        kart.appendChild(govde);
 
-        allMask.onclick = () => {
-            kept.clear();
-            for (const { row, cb, leak } of rows.values()) {
-                cb.checked = true; row.classList.remove('open'); leak.style.display = 'none';
-            }
-            render();
+        function degistir(index, acik) {
+            if (acik) kept.add(index); else kept.delete(index);
+            const { row, cb, hal } = rows.get(index);
+            cb.checked = !acik;
+            row.classList.toggle('open', acik);
+            hal.textContent = T(acik ? 'ui.acik' : 'ui.ortulu');
+        }
+        for (const i of rows.keys()) degistir(i, false);
+
+        function parla(index, ac) {
+            for (const n of out.querySelectorAll('.ort')) if (n.dataset.i === String(index)) n.classList.toggle('parla', ac);
+        }
+
+        const listeAc = (ac) => {
+            panel.classList.toggle('liste', ac);
+            listeTus.setAttribute('aria-expanded', String(ac));
+            yerlestir();
         };
-        allOpen.onclick = () => {
-            for (const [i, { row, cb, leak }] of rows) {
-                kept.add(i); cb.checked = false; row.classList.add('open'); leak.style.display = '';
-            }
-            render();
+        listeTus.onclick = () => {
+            listeTercihi = !panel.classList.contains('liste');
+            listeAc(listeTercihi);
+        };
+        gercekTus.setAttribute('aria-pressed', 'false');
+        gercekTus.onclick = () => {
+            const ac = out.classList.toggle('gercek');
+            gercekTus.setAttribute('aria-pressed', String(ac));
+            gercekTus.textContent = T(ac ? 'ui.ortuluHal' : 'ui.gercek');
         };
 
         // Uyum bölümü — yalnızca modüller açık ve bir bulgu varsa görünür.
         // Çözme görünümünde anlamsız olduğu için atlanıyor.
-        if (!isDecode && opts.compliance) buildCompliance(panel, opts.compliance);
-
-        // Eksiksizlik uyarısı. Kullanıcının karar verdiği an burası: panelde
-        // listelenenler "yakalanabilenler"dir, "metindeki her kişisel veri"
-        // değil. Bu cümle olmadan liste, olmadığı bir şeyi vaat ediyor.
-        // Çözme görünümünde anlamsız olduğu için atlanıyor.
-        // Yalnızca uyum uyarısı için açılan panelde ise ortada bir liste yok.
-        if (!isDecode && summary.total) panel.appendChild(el('div', 'cnote', T('panel.note')));
-
-        // Gidecek metin — son kontrol
-        const preview = el('details', 'preview');
-        preview.open = true;
-        const sum = el('summary', null,
-            isDecode ? T('ui.outDecoded')
-                : opts.reason === 'paste' ? T('ui.outPaste') : T('ui.outSend'));
-        const out = el('div', 'out');
-        preview.append(sum, out);
-        panel.appendChild(preview);
+        if (!isDecode && opts.compliance) buildCompliance(kart, opts.compliance);
 
         // Panel içi ayarlar
         const opts_ = el('div', 'opts');
@@ -687,17 +629,21 @@ const ORTU_UI = (() => {
             chips.appendChild(chip);
         }
         opts_.appendChild(chips);
-        panel.appendChild(opts_);
+        kart.appendChild(opts_);
 
         // Alt sıra
         const foot = el('div', 'foot');
         const gear = el('button', 'btn ghost', T('ui.settings'));
-        gear.onclick = () => opts_.classList.toggle('show');
+        gear.setAttribute('aria-expanded', 'false');
+        gear.onclick = () => {
+            gear.setAttribute('aria-expanded', String(opts_.classList.toggle('show')));
+            yerlestir();
+        };
         // Maskelenecek hiçbir şey yokken panel yalnızca uyum uyarısı için
         // açılmıştır. "Maskele ve gönder" demek yanıltıcı olurdu: maskelenecek
         // veri yok, kullanıcıdan beklenen karar "bu yükümlülüğü görerek devam
         // ediyor muyum" sorusudur.
-        const onlyCompliance = !isDecode && !summary.total;
+        const onlyCompliance = !isDecode && !total;
 
         const raw = el('button', 'btn', T('ui.sendRaw'));
         if (opts.reason === 'paste') raw.textContent = T('ui.pasteRaw');
@@ -710,7 +656,7 @@ const ORTU_UI = (() => {
             isDecode ? T('ui.copyToClipboard')
                 : onlyCompliance ? T('ui.proceed')
                     : opts.reason === 'paste' ? T('ui.maskPaste') : T('ui.maskSend'));
-        // Yasak uygulamada yeşil "onay" rengi yanlış mesaj veriyor: devam etmek
+        // Yasak uygulamada dolu "onay" düğmesi yanlış mesaj veriyor: devam etmek
         // tavsiye edilen yol değil. Düğme nötrleştiriliyor.
         const yasak = !!(opts.compliance && opts.compliance.aiAct && opts.compliance.aiAct.prohibited.length);
         if (yasak) {
@@ -726,32 +672,53 @@ const ORTU_UI = (() => {
             // seçim olmalı, kazara basılan ikinci bir düğme bulunmasın.
             foot.append(el('span', 'spacer'), go);
         } else {
-            foot.append(gear, el('span', 'spacer'), raw, go);
+            // Eksiksizlik uyarısı karar düğmesinin yanında: karttakiler
+            // yakalanabilenler, metindeki her kişisel veri değil.
+            foot.append(total ? el('div', 'cnote', T('ui.ipucu') + '\n' + T('ui.yakalamaz')) : el('span', 'spacer'));
+            if (total) foot.append(gear);
+            foot.append(raw, go);
         }
-        panel.appendChild(foot);
+        kart.appendChild(foot);
 
         const hamDeger = new Map(opts.findings.map((f) => [f.index, f.value]));
+        function kelime(p, sira) {
+            const acik = p.tur === 'acik';
+            const n = el('button', acik ? 'ort acik' : 'ort');
+            const ham = acik ? p.metin : hamDeger.get(p.index) || p.metin;
+            n.type = 'button';
+            n.dataset.i = p.index;
+            n.dataset.ham = ham;                       // örtü kalkınca görünen
+            n.setAttribute('aria-pressed', String(!acik));
+            n.setAttribute('aria-label', [ham, tur.get(p.index), T(acik ? 'ui.acik' : 'ui.ortulu')].filter(Boolean).join(', '));
+            // Metin yalnızca giden hâli taşıyor; gerçek değer ::before'da.
+            if (acik) n.textContent = p.metin; else n.appendChild(el('span', 'kapak', p.metin));
+            n.onclick = () => {
+                degistir(p.index, !acik);
+                const odakta = root.activeElement === n;
+                render();
+                const yeni = out.querySelectorAll('.ort')[sira];
+                if (!yeni) return;
+                // İmleç hâlâ üstünde: örtünün kapandığı görülsün, hemen kalkmasın.
+                yeni.classList.add('sakin');
+                yeni.addEventListener('mouseleave', () => yeni.classList.remove('sakin'), { once: true });
+                if (odakta) yeni.focus();
+            };
+            return n;
+        }
         function render() {
             const masked = ortuMask(opts.text, opts.findings,
                 { style: settings.style, kept, labels, adlar: opts.adlar, onceki: opts.onceki });
-            // Dilimler giden metnin kendisi; yalnızca renklendiriliyorlar.
+            // Dilimler giden metnin kendisi; yalnızca düğmeye çevriliyorlar.
             // Birleşimleri masked.text'e eşit, testle de sabit.
-            out.replaceChildren(...masked.parcalar.map((p) => {
-                if (p.tur === 'duz') return document.createTextNode(p.metin);
-                if (p.tur === 'acik') return el('span', 'acik', p.metin);
-                const serit = el('span', ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort', p.metin);
-                serit.dataset.ham = hamDeger.get(p.index) || p.metin;   // panjur açılınca görünen
-                return serit;
-            }));
+            let sira = 0;
+            out.replaceChildren(...masked.parcalar.map((p) =>
+                (p.tur === 'duz' ? document.createTextNode(p.metin) : kelime(p, sira++))));
             for (const p of masked.parcalar) {
                 const satir = p.tur === 'maske' && rows.get(p.index);
                 if (satir) satir.tag.textContent = p.metin;
             }
             out.classList.toggle('leaky', kept.size > 0);
-            strip.classList.toggle('leaky', kept.size > 0);
-            sub.textContent = kept.size === 0
-                ? T('ui.allMasked')
-                : kept.size + T('ui.someOpen');
+            ozetYaz();
         }
         render();
 
@@ -762,10 +729,31 @@ const ORTU_UI = (() => {
         r.appendChild(back);
         panelEl = back;
 
+        // Kartın altı mesaj kutusunun altına denk geliyor, yukarı doğru büyüyor.
+        // Kutu ekranın ortasındaysa ve yer yetmiyorsa kart aşağı kayıyor.
+        function yerlestir() {
+            const kutu = panelEl === back ? mesajKutusu(opts.hedef) : null;
+            if (!kutu) return;
+            const en = Math.round(Math.min(innerWidth - 24, Math.max(kutu.width + 12, panel.classList.contains('liste') ? 980 : 720)));
+            const sol = Math.round(Math.min(innerWidth - en - 12, Math.max(12, kutu.left + kutu.width / 2 - en / 2)));
+            Object.assign(panel.style, { width: en + 'px', left: sol + 'px', transform: 'none' });
+            const boy = kart.offsetHeight;
+            const alt = Math.min(innerHeight - kutu.bottom - 4, innerHeight - boy - 14);
+            panel.style.bottom = Math.round(Math.max(18, alt)) + 'px';
+        }
+        listeAc(!!total && (listeTercihi != null ? listeTercihi : total > 8));
+        window.addEventListener('resize', yerlestir);
+        yerlesimBirak = () => window.removeEventListener('resize', yerlestir);
+        const comp = kart.querySelector('.comp');
+        if (comp) comp.addEventListener('toggle', yerlestir);
+        // Uzun metinde ilk bulgu görünür olsun; kullanıcı aramasın.
+        const ilk = out.querySelector('.ort');
+        if (ilk && ilk.offsetTop - out.offsetTop > out.clientHeight - 60) out.scrollTop = ilk.offsetTop - out.offsetTop - 60;
+
         // Tab panelin içinde döner. Odak sayfaya kaçarsa kullanıcı, panel hâlâ
         // karar beklerken editöre yazıp Enter'a basabiliyordu.
         const duraklar = () => [...panel.querySelectorAll('button, input, summary')]
-            .filter((n) => !n.closest('.opts:not(.show)'));
+            .filter((n) => !n.closest('.opts:not(.show)') && !n.closest('.panel:not(.liste) .yan'));
 
         escHandler = (e) => {
             if (e.key === 'Escape') {
@@ -801,6 +789,7 @@ const ORTU_UI = (() => {
         if (!panelEl) return;
         panelEl.remove();
         panelEl = null;
+        if (yerlesimBirak) { yerlesimBirak(); yerlesimBirak = null; }
         panelOdakla = null;
         // Odak geldiği yere döner: vazgeçen kullanıcı yazmaya devam edebilsin.
         if (oncekiOdak && oncekiOdak.isConnected && oncekiOdak.focus) oncekiOdak.focus();
@@ -818,13 +807,14 @@ const ORTU_UI = (() => {
         if (!target || !target.getBoundingClientRect) return;
         const r = ensure();
         const rect = target.getBoundingClientRect();
-        const b = el('button', tur === 'kapali' ? 'badge off' : tur === 'sert' ? 'badge sert' : 'badge');
+        const b = el('button', tur === 'kapali' ? 'badge off' : 'badge');
         b.type = 'button';
         b.lang = LANG;
-        b.append(el('span', 'dot'), el('span', null, text));
+        if (siteKoyu(target)) b.classList.add('koyu');
+        b.append(simge(15), el('span', null, text));
         b.style.position = 'fixed';
         b.style.left = Math.max(8, rect.left) + 'px';
-        b.style.top = Math.max(8, rect.top - 30) + 'px';
+        b.style.top = Math.max(8, rect.top - 32) + 'px';
         // mousedown'ı iptal etmek şart: aksi halde tıklama önce metin alanını
         // bulanıklaştırıyor, content.js blur'da rozeti kaldırıyor ve click hiç
         // ateşlenmiyordu. Rozet görünüyor ama tıklanamıyordu.
@@ -846,7 +836,8 @@ const ORTU_UI = (() => {
         const t = el('div', tur === 'hata' ? 'toast hata' : 'toast');
         t.setAttribute('role', tur === 'hata' ? 'alert' : 'status');
         t.lang = LANG;
-        t.append(el('span', 'dot'), el('span', null, message));
+        if (siteKoyu(null)) t.classList.add('koyu');
+        t.append(simge(21), el('span', null, message));
         if (actionLabel) {
             const a = el('button', 'link', actionLabel);
             a.onclick = () => { t.remove(); toastEl = null; onAction && onAction(); };

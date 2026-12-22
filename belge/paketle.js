@@ -16,7 +16,7 @@ const dosyalar = [
     ...['index.js', 'bagla.js', 'onay.js', 'onay.html', 'onay-sayfa.js', 'motor.js', 'oku.js', 'yaz.js'].map((f) => ['server/' + f, path.join(B, 'server', f)]),
     ...['dictionaries.js', 'patterns.js', 'tokenize.js', 'detect.js',
         'belge-zip.js', 'belge-oku.js', 'belge-maske.js', 'belge-yaz.js'].map((f) => ['engine/' + f, path.join(KOK, 'engine', f)]),
-    ...['policy.js', 'i18n.js', 'belge-ekran.js', 'belge.css', 'mono.woff2', 'mono-OFL.txt'].map((f) => ['src/' + f, path.join(KOK, 'src', f)]),
+    ...['policy.js', 'i18n.js', 'belge-ekran.js', 'dil.css', 'belge.css', 'tablet.svg', 'zarf.svg', 'sans.woff2', 'sans-OFL.txt', 'serif.woff2', 'serif-OFL.txt'].map((f) => ['src/' + f, path.join(KOK, 'src', f)]),
     ...['pdf.min.mjs', 'pdf.worker.min.mjs', 'LICENSE'].map((f) => ['vendor/pdfjs/' + f, path.join(KOK, 'vendor', 'pdfjs', f)]),
 ];
 const cikti = path.join(KOK, `ortu-belge-${surum}.mcpb`);

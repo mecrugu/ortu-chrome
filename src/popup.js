@@ -186,6 +186,8 @@ function paintSegments() {
                 : (ortuT(ns + '.' + k + '.label', lang) !== ns + '.' + k + '.label'
                     ? T(ns + '.' + k + '.label') : (def.label || k));
             b.setAttribute('aria-pressed', String(k === current));
+            // Seçili olan, satır kapalıyken de okunuyor.
+            if (k === current) document.querySelector(`[data-deger="${field}"]`).textContent = b.textContent;
         }
         if (box._hint) {
             const key = ns + '.' + current + '.hint';
@@ -211,9 +213,12 @@ function paint() {
     for (const key of ['gdprMode', 'aiActMode', 'professional', 'auditLog']) {
         $(key).checked = settings[key] === true;
     }
+    // Kapalı satırda hangi taramaların açık olduğu yazıyor.
+    $('uyumDeger').textContent = [settings.gdprMode && 'GDPR', settings.aiActMode && 'AI Act'].filter(Boolean).join(', ')
+        || T('send.kapali.label');
     // "Mesleki kullanım" yalnızca AI Act taraması açıkken anlam taşıyor.
     $('professional').disabled = !settings.aiActMode;
-    $('profHint').style.opacity = settings.aiActMode ? '' : '.75';
+    $('profHint').hidden = !settings.aiActMode;
     $('auditTools').hidden = !settings.auditLog;
     $('siteOn').checked = host ? ortuSiteEnabled({ ...settings, enabled: true }, host) : false;
 
@@ -248,10 +253,7 @@ function runTry() {
     } else {
         // Etiketler seçili dilden gelmeli; ORTU_LABELS Türkçe sabit.
         const s = ortuSummarize(findings, ortuLabels(lang));
-        const sert = new Set(s.items.filter((i) => ORTU_HARD_IDS.includes(i.entity)).map((i) => i.label));
-        for (const g of s.groups) {
-            found.appendChild(chip((g.count > 1 ? g.count + ' ' : '') + g.label, sert.has(g.label) ? 'sert' : ''));
-        }
+        for (const g of s.groups) found.appendChild(chip((g.count > 1 ? g.count + ' ' : '') + g.label));
         out.replaceChildren(...seritler(ortuMask(text, findings, { style: settings.style, labels: ortuLabels(lang), adlar: ortuTokenNames(lang) }), findings));
     }
 
@@ -267,15 +269,19 @@ function runTry() {
     }
 }
 
-// Maskeli metnin dilimleri; içerik giden metnin aynısı, yalnızca renkli.
+// Maskeli metnin dilimleri; içerik giden metnin aynısı. Gerçek değer ::before'da,
+// üstüne gelince görünüyor.
 function seritler(masked, findings) {
     const ham = new Map(findings.map((f) => [f.index, f.value]));
     return masked.parcalar.map((p) => {
         if (p.tur !== 'maske') return document.createTextNode(p.metin);
         const n = document.createElement('span');
-        n.className = ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort';
-        n.textContent = p.metin;
-        n.dataset.ham = ham.get(p.index) || p.metin;   // panjur açılınca görünen
+        n.className = 'ort';
+        n.dataset.ham = ham.get(p.index) || p.metin;
+        const kapak = document.createElement('span');
+        kapak.className = 'kapak';
+        kapak.textContent = p.metin;
+        n.appendChild(kapak);
         return n;
     });
 }

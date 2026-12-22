@@ -11,11 +11,13 @@
 
     const METIN = {
       tr: {
-        ne: 'belge kontrolü', birak: 'Belgeyi buraya bırak', sec: 'Bilgisayardan seç',
+        ne: 'Belge kontrolü', birak: 'Belgeni bırak, zarfına girsin', sec: 'Bilgisayardan seç',
         gMaske: 'Yapay zekanın göreceği', gGercek: 'Gerçek metin', ipucu: 'Kaçan bir şey varsa metinde seç',
-        listeNot: 'İşaretini kaldırdığın değer açık gider.', maskele: 'Maskele', ekleYer: 'Kaçan bir değer yaz',
+        kunye: 'Resimdeki, Kültepe’de bulunan zarflı tabletlerden esinle çizildi. Dört bin yıl önce Anadolu’da tutanaklar da böyle örtülürdü.',
+        listeNot: 'Kelimeye ya da listeye tıkla, aç ya da ört.', maskele: 'Maskele', ekleYer: 'Kaçan bir değer yaz',
         vazgec: 'Vazgeç', yukleniyor: 'Okunuyor…',
-        sayi: (n) => n === 0 ? 'Maskelenecek bir şey bulunamadı' : `${n} değer maskelenecek`,
+        sayi: (n, a) => !n && !a ? 'Maskelenecek bir şey bulunamadı' : !n ? 'Hiçbir değer örtülü değil' : `${n} değer örtülü` + (a ? `, ${a} değer açık` : ''),
+        acikMi: 'Açık', basliklar: { kisi: 'Kişiler', kurum: 'Kurumlar', yer: 'Adresler ve yerler', numara: 'Numaralar', diger: 'Diğer' },
         yer: (n) => n === 1 ? '1 yerde' : `${n} yerde`,
         durum: 'Örtü her şeyi yakalamaz. Göndermeden önce metne göz at.',
         acik: (n) => `${n} değer açık gidecek.`, yok: 'Metni okuyup eksikleri kendin ekleyebilirsin.',
@@ -24,11 +26,13 @@
         hata: { uzanti: 'Bu dosya türü okunamıyor. Word (.docx), PDF, txt, md ya da csv dene. Eski .doc dosyasını Word’de .docx olarak kaydet.', taranmis: 'Bu PDF’te metin yok, yalnızca görüntü var. Önce metin tanımadan (OCR) geçirmen gerekiyor.', sifreli: 'Dosya parolalı. Parolasını kaldırıp yeniden dene.', bos: 'Belgede okunabilir metin yok.', buyuk: 'Dosya 40 MB sınırını aşıyor.', uzun: 'Belge çok uzun. Bölüp yeniden dene.', pdfjs: 'Bu kurulumda PDF okunamıyor. Belgeyi .docx olarak dene.', okunamadi: 'Dosya okunamadı, bozuk olabilir.' },
       },
       en: {
-        ne: 'document check', birak: 'Drop the document here', sec: 'Choose a file',
+        ne: 'Document check', birak: 'Drop your document into its envelope', sec: 'Choose a file',
         gMaske: 'What the AI will see', gGercek: 'Real text', ipucu: 'Select anything that was missed',
-        listeNot: 'Values you untick are sent as they are.', maskele: 'Mask', ekleYer: 'Type a missed value',
+        kunye: 'Drawn after the clay tablets in clay envelopes found at Kültepe. Four thousand years ago, court records in Anatolia were covered like this too.',
+        listeNot: 'Click a word or a row to open or mask it.', maskele: 'Mask', ekleYer: 'Type a missed value',
         vazgec: 'Cancel', yukleniyor: 'Reading…',
-        sayi: (n) => n === 0 ? 'Nothing found to mask' : n === 1 ? '1 value will be masked' : `${n} values will be masked`,
+        sayi: (n, a) => !n && !a ? 'Nothing found to mask' : !n ? 'Nothing is masked' : `${n} ${n === 1 ? 'value' : 'values'} masked` + (a ? `, ${a} open` : ''),
+        acikMi: 'Open', basliklar: { kisi: 'People', kurum: 'Organisations', yer: 'Addresses and places', numara: 'Numbers', diger: 'Other' },
         yer: (n) => n === 1 ? 'in 1 place' : `in ${n} places`,
         durum: 'Örtü does not catch everything. Look over the text before you send it.',
         acik: (n) => n === 1 ? '1 value will be sent unmasked.' : `${n} values will be sent unmasked.`, yok: 'Read the text and add anything that is missing.',
@@ -37,11 +41,13 @@
         hata: { uzanti: 'This file type can’t be read. Try Word (.docx), PDF, txt, md or csv. Save an old .doc file as .docx in Word first.', taranmis: 'This PDF has no text, only images. It needs text recognition (OCR) first.', sifreli: 'The file has a password. Remove it and try again.', bos: 'The document has no readable text.', buyuk: 'The file is over the 40 MB limit.', uzun: 'The document is too long. Split it and try again.', pdfjs: 'PDFs can’t be read in this installation. Try the document as .docx.', okunamadi: 'The file could not be read. It may be damaged.' },
       },
       es: {
-        ne: 'control del documento', birak: 'Suelta aquí el documento', sec: 'Elegir un archivo',
+        ne: 'Control del documento', birak: 'Suelta el documento en su sobre', sec: 'Elegir un archivo',
         gMaske: 'Lo que verá la IA', gGercek: 'Texto real', ipucu: 'Selecciona lo que se haya escapado',
-        listeNot: 'Los valores que desmarques se envían tal cual.', maskele: 'Enmascarar', ekleYer: 'Escribe un valor que falte',
+        kunye: 'Inspirado en las tablillas con sobre de arcilla halladas en Kültepe. Hace cuatro mil años, en Anatolia las actas judiciales también se cubrían así.',
+        listeNot: 'Haz clic en una palabra o en la lista para mostrarla u ocultarla.', maskele: 'Enmascarar', ekleYer: 'Escribe un valor que falte',
         vazgec: 'Cancelar', yukleniyor: 'Leyendo…',
-        sayi: (n) => n === 0 ? 'No se ha encontrado nada que enmascarar' : n === 1 ? 'Se enmascarará 1 valor' : `Se enmascararán ${n} valores`,
+        sayi: (n, a) => !n && !a ? 'No se ha encontrado nada que enmascarar' : !n ? 'No hay nada enmascarado' : (n === 1 ? '1 valor enmascarado' : `${n} valores enmascarados`) + (a ? `, ${a} ${a === 1 ? 'visible' : 'visibles'}` : ''),
+        acikMi: 'Visible', basliklar: { kisi: 'Personas', kurum: 'Organizaciones', yer: 'Direcciones y lugares', numara: 'Números', diger: 'Otros' },
         yer: (n) => n === 1 ? 'en 1 lugar' : `en ${n} lugares`,
         durum: 'Örtü no lo detecta todo. Revisa el texto antes de enviarlo.',
         acik: (n) => n === 1 ? '1 valor se enviará sin enmascarar.' : `${n} valores se enviarán sin enmascarar.`, yok: 'Lee el texto y añade lo que falte.',
@@ -81,31 +87,47 @@
             $('ad').textContent = veri.ad;
             const tur = new Map(veri.gruplar.map((g) => [g.id, g]));
             const p = document.createDocumentFragment();
+            let sira = 0, satirda = p, satirBasi = true, birikmis = '';
+            const dok = () => { if (birikmis) satirda.append(birikmis); birikmis = ''; };
             for (const d of veri.parcalar) {
-                if (!d.g) { p.append(d.m); continue; }
-                const g = tur.get(d.g);
-                const s = el('span', { className: 'm' + (d.j ? g.agir ? ' agir' : '' : ' acik'), textContent: d.j && !gercek ? d.j : d.m });
-                s.title = d.j ? (gercek ? d.j : d.m) : '';
-                s.dataset.g = d.g;
-                p.append(s);
+                if (d.g) { dok(); satirda.append(kelime(d, tur.get(d.g), sira++)); satirBasi = false; continue; }
+                // Başlık satırları ("# 1. Taraflar") kalın. Metin aynen kalıyor,
+                // yalnızca sarılıyor; düz metin tek parça kalıyor ki seçilebilsin.
+                for (const parca of d.m.split(/(\n)/)) {
+                    const bas = satirBasi && /^#{1,6} (?=\S|$)/.exec(parca);
+                    if (bas) {
+                        dok();
+                        satirda = el('strong', {}, el('i', { textContent: bas[0] }));
+                        p.append(satirda);
+                    }
+                    if (parca === '\n' && satirda !== p) { dok(); satirda = p; }
+                    birikmis += bas ? parca.slice(bas[0].length) : parca;
+                    if (parca) satirBasi = parca === '\n';
+                }
             }
+            dok();
             $('metin').replaceChildren(p);
             $('metin').classList.toggle('gercek', gercek);
             $('gMaske').setAttribute('aria-pressed', String(!gercek));
             $('gGercek').setAttribute('aria-pressed', String(gercek));
 
             const maskeli = veri.gruplar.filter((g) => !g.acik).length, ac = veri.gruplar.length - maskeli;
-            $('sayi').textContent = T.sayi(maskeli);
-            const liste = veri.gruplar.map((g) => {
+            $('sayi').textContent = T.sayi(maskeli, ac);
+            const satir = (g) => {
                 const k = el('input', { type: 'checkbox', checked: !g.acik });
                 k.onchange = () => { if (k.checked) acik.delete(g.id); else acik.add(g.id); guncelle(g.id); };
-                const alt = [g.etiket || T.turler.DIGER, T.yer(g.adet)].join(' · ') + (g.yazilis.length ? ' · ' + g.yazilis.join(', ') : '');
+                const alt = (g.etiket || T.turler.DIGER) + (g.yazilis.length ? ': ' + g.yazilis.join(', ') : '');
                 const li = el('li', { className: g.acik ? 'acik' : '' },
-                    el('label', {}, k, el('span', {}, el('b', { textContent: g.ana }), el('small', { textContent: alt }))));
+                    el('label', {}, k, el('span', {}, el('b', { textContent: g.ana }), el('small', { textContent: alt })),
+                        el('i', { textContent: g.acik ? T.acikMi : T.yer(g.adet) })));
                 li.dataset.g = g.id;
                 li.onmouseenter = () => parla(g.id, true);
                 li.onmouseleave = () => parla(g.id, false);
                 return li;
+            };
+            const liste = Object.keys(T.basliklar).flatMap((b) => {
+                const l = veri.gruplar.filter((g) => baslik(g) === b);
+                return l.length ? [el('li', { className: 'bas', textContent: T.basliklar[b] }), ...l.map(satir)] : [];
             });
             $('liste').replaceChildren(...(liste.length ? liste : [el('li', { className: 'bos', textContent: T.yok })]));
             $('uyarilar').replaceChildren(...veri.uyarilar.map((u) => {
@@ -118,8 +140,35 @@
             cizildi(veri);
         }
 
+        const baslik = (g) => g.tur === 'KISI' ? 'kisi' : g.tur === 'KURUM' ? 'kurum' : /^(ADRES|YER)$/.test(g.tur) ? 'yer'
+            : (g.agir && g.tur !== 'SAGLIK') || g.tur === 'DOSYA_NO' ? 'numara' : 'diger';
+
+        // Bulunan her kelime bir düğme; tıklayınca o değerin geçtiği bütün yerler
+        // açılıyor ya da örtülüyor. Düğmenin metni giden hâli, gerçek değer
+        // ::before'da: üstüne gelince görünüyor, metinle birlikte kopyalanmıyor.
+        function kelime(d, g, sira) {
+            const n = el('button', { type: 'button', className: d.j ? 'ort' : 'ort acik' });
+            n.dataset.g = d.g;
+            n.dataset.ham = d.m;
+            n.setAttribute('aria-pressed', String(!!d.j));
+            n.setAttribute('aria-label', [d.m, g.etiket || T.turler.DIGER, d.j || T.acikMi].join(', '));
+            n.append(d.j ? el('span', { className: 'kapak', textContent: d.j }) : d.m);
+            n.onclick = async () => {
+                const odakta = document.activeElement === n;
+                if (d.j) acik.add(d.g); else acik.delete(d.g);
+                await guncelle();
+                const yeni = $('metin').querySelectorAll('.ort')[sira];
+                if (!yeni) return;
+                // İmleç hâlâ üstünde: örtünün kapandığı görülsün, hemen kalkmasın.
+                yeni.classList.add('sakin');
+                yeni.addEventListener('mouseleave', () => yeni.classList.remove('sakin'), { once: true });
+                if (odakta) yeni.focus({ preventScroll: true });
+            };
+            return n;
+        }
+
         function parla(id, ac) {
-            for (const s of $('metin').querySelectorAll('.m')) if (s.dataset.g === id) s.classList.toggle('parla', ac);
+            for (const s of $('metin').querySelectorAll('.ort')) if (s.dataset.g === id) s.classList.toggle('parla', ac);
         }
 
         async function guncelle(odak) {
@@ -185,7 +234,7 @@
             if (c.contains(document.activeElement)) return;
             const d = s.toString().replace(/\s+/g, ' ').trim();
             if (!veri || s.rangeCount === 0 || d.length < 2 || d.length > 200 || !$('metin').contains(s.anchorNode) ||
-                s.anchorNode !== s.focusNode || s.anchorNode.parentNode !== $('metin')) { c.hidden = true; return; }
+                s.anchorNode !== s.focusNode || s.anchorNode.nodeType !== 3 || s.anchorNode.parentNode.closest('.ort')) { c.hidden = true; return; }
             c.replaceChildren(el('span', { textContent: T.secili }), ...Object.keys(T.turler).map((t) =>
                 el('button', { type: 'button', textContent: T.turler[t], onmousedown: (e) => e.preventDefault(), onclick: () => maskele(d, t) })));
             const k = s.getRangeAt(0).getBoundingClientRect();

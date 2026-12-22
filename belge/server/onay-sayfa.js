@@ -54,6 +54,7 @@
         ekran.temizle();
         $('sec').hidden = true;
         $('bittiBas').textContent = ekran.T[durum]; $('bittiNot').textContent = ekran.T[durum + 'Not'];
+        $('bitti').dataset.durum = durum;   // zarf yalnızca gerçekten gittiyse kapalı çiziliyor
         $('bitti').hidden = false;
     }
 

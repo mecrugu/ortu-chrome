@@ -1,7 +1,13 @@
 # Değişiklik günlüğü
 
-Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-1.0.0.md`, `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-1.1.0.md`, `CHANGELOG-1.0.0.md`, `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
 `CHANGELOG-0.6.0.md`, `CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 1.1.0 — Örtü dili
+
+Yeni tasarım dili: onay ekranı mesajın üstüne serilen bir kart, arayüzü mesajın
+kendisi. Boş belge sayfasını ve karşılamayı Kültepe'nin zarflı tableti açıyor.
+Maskeleme mantığı değişmedi. Ayrıntı: `CHANGELOG-1.1.0.md`.
 
 ## 1.0.0 — kriptografi modülü
 

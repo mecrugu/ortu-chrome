@@ -17,14 +17,14 @@
         tr: {
             tMaske: 'Belge maskele', tCevap: 'Cevabı geri çevir',
             secNot: 'Word, PDF, txt, md ya da csv. Belge bu bilgisayardan çıkmaz. Maskeli kopyayı indirip istediğin yapay zekaya yüklersin.',
-            baska: 'Başka belge', kopya: 'Metni kopyala', indir: 'Maskeli Word dosyasını indir', maskeliAd: 'maskeli-belge',
+            baska: 'Başka belge', kopya: 'Metni kopyala', indir: 'Maskeli Word’ü indir', maskeliAd: 'maskeli-belge',
             indi: 'Maskeli dosya indi. Yapay zekaya özgün belgeyi değil, bunu yükle.',
             kopyalandi: 'Maskeli metin kopyalandı. Yapay zekaya bunu yapıştır.',
             cevapBas: 'Yapay zekanın cevabını buraya yapıştır', cevapYer: '[KISI_…] gibi yer tutucular gerçek değerlere çevrilir.',
             sonucBas: 'Gerçek değerlerle', sKopya: 'Kopyala', sIndir: 'Word dosyası indir', cevapAd: 'cevap',
             cevrildi: (n) => `${n} yer gerçek değere çevrildi.`, yok: 'Bu metinde yer tutucu yok.',
             bilinmeyen: (l) => `Karşılığı bulunamadı: ${l}. Gerçek değerler tarayıcı kapanınca silinir; belgeyi yeniden maskeleyip yeni kopyayla devam et.`,
-            kopyaOldu: 'Kopyalandı.', indiOldu: 'Dosya indi. İçinde gerçek veriler var.', baslik: 'Örtü — belge maskele',
+            kopyaOldu: 'Kopyalandı.', indiOldu: 'Dosya indi. İçinde gerçek veriler var.', baslik: 'Örtü: belge maskele',
         },
         en: {
             tMaske: 'Mask a document', tCevap: 'Restore an answer',
@@ -36,7 +36,7 @@
             sonucBas: 'With the real values', sKopya: 'Copy', sIndir: 'Download Word file', cevapAd: 'answer',
             cevrildi: (n) => n === 1 ? '1 placeholder restored.' : `${n} placeholders restored.`, yok: 'There are no placeholders in this text.',
             bilinmeyen: (l) => `No value found for ${l}. Real values are erased when the browser closes; mask the document again and continue with the new copy.`,
-            kopyaOldu: 'Copied.', indiOldu: 'The file is downloaded. It contains the real data.', baslik: 'Örtü — mask a document',
+            kopyaOldu: 'Copied.', indiOldu: 'The file is downloaded. It contains the real data.', baslik: 'Örtü: mask a document',
         },
         es: {
             tMaske: 'Enmascarar documento', tCevap: 'Restaurar respuesta',
@@ -48,7 +48,7 @@
             sonucBas: 'Con los valores reales', sKopya: 'Copiar', sIndir: 'Descargar Word', cevapAd: 'respuesta',
             cevrildi: (n) => n === 1 ? '1 marcador restaurado.' : `${n} marcadores restaurados.`, yok: 'Este texto no tiene marcadores.',
             bilinmeyen: (l) => `No se encuentra el valor de ${l}. Los valores reales se borran al cerrar el navegador; vuelve a enmascarar el documento y sigue con la copia nueva.`,
-            kopyaOldu: 'Copiado.', indiOldu: 'El archivo se ha descargado. Contiene los datos reales.', baslik: 'Örtü — enmascarar documento',
+            kopyaOldu: 'Copiado.', indiOldu: 'El archivo se ha descargado. Contiene los datos reales.', baslik: 'Örtü: enmascarar documento',
         },
     };
 
@@ -67,7 +67,16 @@
         return p;
     };
 
-    let belge = null, oturum = await oturumOku();
+    let belge = null, oturum = null, kayitli = false;
+    // Kayıtlı oturum varsa o kullanılıyor. Yoksa: bellekteki hiç kaydedilmemişse
+    // aynen kalıyor (ekranda görülen yer tutucular dosyadakiyle aynı olsun diye),
+    // kaydedilip sonra popup'tan silinmişse yenisi açılıyor.
+    async function oturumTazele() {
+        const v = (await chrome.storage.session.get('belgeOturum')).belgeOturum;
+        if (v || kayitli || !oturum) oturum = OrtuBelgeOturum.yukle(v);
+        kayitli = !!v;
+    }
+    await oturumTazele();
     const maske = (o, s) => o.maskele(belge.metin, ortuBelgeBul(belge.metin, s.ekler, settings), dil, new Set(s.acik));
     // Önizleme kopya üzerinde: indirilmeyen belgenin adları haritaya girmez.
     const goster = (s) => ortuBelgeGorunum(maske(oturum.kopya(), s), { ...belge, ekler: s.ekler, dil });
@@ -79,7 +88,7 @@
                 if (f.size > EN_BUYUK) throw new Error('buyuk');
                 const b = await ortuBelgeOku(f.name, new Uint8Array(await f.arrayBuffer()), pdfjsYukle);
                 belge = { metin: b.metin, uyarilar: b.uyarilar, ad: f.name };
-                oturum = await oturumOku();
+                await oturumTazele();
                 return goster({ acik: [], ekler: [] });
             },
             async secim(s) { return goster(s); },
@@ -92,10 +101,11 @@
     // ─── Maskeli kopya ───────────────────────────────────────────────────────
 
     async function onayla() {
-        oturum = await oturumOku();
+        await oturumTazele();
         const m = maske(oturum, ekran.secimler());
         // belgeHarita: sohbet sayfasında seçip çözerken service worker bunu ekliyor.
         await chrome.storage.session.set({ belgeOturum: oturum.veri(), belgeHarita: [...oturum.harita()] });
+        kayitli = true;
         const n = m.gruplar.filter((g) => !g.acik).reduce((t, g) => t + g.adet, 0);
         chrome.runtime.sendMessage({ type: 'ortu:count', n }, () => void chrome.runtime.lastError);
         return m.metin;
@@ -127,7 +137,7 @@
         for (const x of c.parcalar) {
             if (!x.d) { p.append(x.m); continue; }
             const s = document.createElement('span');
-            s.className = 'm'; s.textContent = x.m;
+            s.className = 'ort acik'; s.textContent = x.m;
             p.append(s);
         }
         $('sonuc').replaceChildren(p);

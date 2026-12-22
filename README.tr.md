@@ -31,7 +31,7 @@ aynı işi sohbetten ayrılmadan yapar.
 - **261 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v1.0.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v1.1.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -43,40 +43,32 @@ yaklaşım: iki koruma noktası, saf karar katmanı ve kapalı shadow DOM.
 
 ## İki koruma noktası
 
-Verinin dışarı çıkabileceği iki an var. İkisi ayrı ayrı ayarlanır, popup'taki
-şerit hangisinin açık olduğunu tek bakışta söyler.
+Verinin dışarı çıkabileceği iki an var. İkisi ayrı ayrı ayarlanır; popup açılınca
+ilk cümle, bu sitede hangisinin açık olduğunu söyler.
 
 ### 1. Gönderim koruması (en önemlisi)
 
-`Enter`'a bastığında veya gönder düğmesine tıkladığında gönderim durur ve ne
-maskeleneceğini gösteren tek bir pencere açılır:
+`Enter`'a bastığında veya gönder düğmesine tıkladığında gönderim durur ve mesajının
+üstüne bir kart serilir:
 
 ```
- ⬤ Örtü  gönderim kontrolü                                ✕
+ 4 veri örtülü gidecek, 1 veri açık.        Gerçek metni göster   Liste   ✕
 
-  5   3 Kişi, TC Kimlik, IBAN +2
-      Tümü maskelenecek        tümünü maskele · tümünü açık bırak
+ Müvekkilim [KISI_1] (TC [TC_KIMLIK_1]), [ADRES_1] adresinde oturuyor.
+ IBAN [IBAN_1], tel 0532 123 45 67
 
- ☑  Ada Yılmaz
-    Kişi        ▬▬▬▬▬ %90                             [KISI_1]
- ☑  10000000146
-    TC Kimlik   ▬▬▬▬▬ %95                        [TC_KIMLIK_1]
- ☑  Çınar Sokak No: 5 Düzce
-    Adres       ▬▬▬▬▭ %85                            [ADRES_1]
-
- ▾ Gidecek metin
-   Müvekkilim [KISI_1] (TC [TC_KIMLIK_1]), [ADRES_1] adresinde
-   oturuyor. IBAN [IBAN_1], tel [TELEFON_1]
-
- Ayarlar                    Olduğu gibi gönder Maskele ve gönder
+ Kelimeye tıkla, aç ya da ört.
+ Örtü her şeyi yakalamaz, sen de oku.
+                        Ayarlar   Olduğu gibi gönder   Maskele ve gönder
 ```
 
 Yukarıdaki veriler kurgusaldır.
 
-**Gidecek metin** bloğu son kontroldür: yapay zekâya tam olarak ne ulaşacağını
-gösterir. Bir satırın işaretini kaldırdığın anda blok yeniden hesaplanır, o veri
-turuncu kesik çerçeveyle görünür ve **açık gidecek** uyarısı alır. Yani göndermeden
-önce hem "ne bulundu" hem "ne gidiyor" listesini görürsün.
+Karttaki metin, yapay zekâya tam olarak ne ulaşacağıdır. Bulunan her kelime bir
+düğme: üstüne gelince örtü kalkar ve altındaki gerçek değer görünür, tıklayınca o
+değer açılır ya da yeniden örtülür. Örtülü kelimenin altında mavi bir dikiş çizgisi
+var; açık gidecek olan sarı ve çizgisizdir. **Liste** aynı değerleri alt alta gösterir,
+uzun metinde kendiliğinden açılır. Kart, sitenin açık ya da koyu görünümüne uyar.
 
 **Neden gönderim anı?** Elle yazdığın veri yalnızca buradan geçer ve veri tam o
 an gerçekten dışarı çıkar. Alternatifi, yazarken metni anında yeniden yazmaktı;
@@ -86,26 +78,26 @@ hem daha az müdahaleci (yazarken hiç karışılmaz).
 
 | Mod | Davranış |
 | --- | --- |
-| **Önce sor** *(varsayılan)* | Gönderim durur, panelde onaylarsın. En güvenli. |
+| **Önce sor** *(varsayılan)* | Gönderim durur, kartta onaylarsın. En güvenli. |
 | **Otomatik** | Sormadan maskeler ve gönderir, köşede kısa bildirim çıkar. |
 | **Kapalı** | Gönderime karışılmaz. |
 
-Paneldeki **Ayarlar** düğmesi maskeleme stilini **panelin içinde** açar;
-değişiklik "gidecek metin" önizlemesine anında yansır. Sayfadan ayrılmak
+Karttaki **Ayarlar** düğmesi maskeleme stilini **kartın içinde** açar;
+değişiklik metne anında yansır. Sayfadan ayrılmak
 gerekmiyor.
 
 ### 2. Yapıştırma koruması
 
 `paste` olayı yakalanır, panodaki metin **sayfaya girmeden** analiz edilir.
-Kişisel veri varsa yapıştırma durur ve aynı panel açılır.
+Kişisel veri varsa yapıştırma durur ve aynı kart açılır.
 Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
 çıkar) · **Kapalı**.
 
 ### Ayrıca
 
 - **Yazarken rozet.** Elle yazdığın metni arka planda tarar (600 ms gecikmeyle)
-  ve alanın yanında `⬤ 3 · Kişi, TC Kimlik` gibi bir rozet gösterir. Metne
-  dokunmaz. Tıklayınca panel açılır.
+  ve alanın kenarında `3 veri: Kişi, TC Kimlik` gibi bir rozet gösterir. Metne
+  dokunmaz. Tıklayınca kart açılır.
 - **Sağ tık menüsü.** Bir alana sağ tıklayıp *Örtü: bu alanı maskele*, ya da
   seçili metne sağ tıklayıp *Örtü: token'ları çöz*. Aynı işler `Alt`+`Shift`+`M`
   ve `Alt`+`Shift`+`D` kısayollarıyla da yapılır.
@@ -137,7 +129,7 @@ Kaynaktan:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # dört takımda 206 test, bağımlılık yok
+npm test          # dört takımda 213 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -198,7 +190,7 @@ içinde çalışıyor:
   Tüzük (AB) 2026/1744 ile eklenen ikisi dahil), 10 yüksek riskli alan
   (Ek III), 3 şeffaflık yükümlülüğü (Art. 50) ve dağıtıcı yükümlülükleri
   (Art. 26). Toplam 31 kural, üç dilde 495 ipucuyla eşleşiyor. Yasaklı bir
-  uygulamada panel yeşil "devam et" düğmesi sunmaz.
+  uygulamada kart dolu "devam et" düğmesi sunmaz.
 
 Bu modüllerin ürettiği değerlendirmeler otomatik işaretlerdir. **Hukuki görüş
 değildir**, hukuki danışmanlık yerine geçmez ve herhangi bir mevzuata uygunluğu
@@ -230,8 +222,9 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
   olmadığını denetliyor. Eklentinin sayfalarında dışarı bağlantı ayrıca
   `connect-src 'none'` ile kapalı; bunu Chrome uygular.
 - Tek üçüncü taraf kod, PDF okumak için `vendor/pdfjs/` (Mozilla pdf.js 5.4.624,
-  Apache-2.0, değiştirilmeden). Yalnızca belge sayfasında yükleniyor. Yazı tipi
-  JetBrains Mono (SIL OFL 1.1) da pakette; hiçbir yazı tipi indirilmiyor ve
+  Apache-2.0, değiştirilmeden). Yalnızca belge sayfasında yükleniyor. İki yazı
+  tipi, Atkinson Hyperlegible Next ve Source Serif 4 (SIL OFL 1.1), Latin
+  harfleriyle sınırlanmış hâlde pakette; hiçbir yazı tipi indirilmiyor ve
   gezdiğin sitelere hiçbir dosya açılmıyor.
 - Token → gerçek değer haritası `chrome.storage.session` içinde tutulur:
   **yalnızca bellekte**, diske yazılmaz, tarayıcı kapanınca silinir, popup'tan
@@ -256,7 +249,7 @@ Politikanın tamamı, üç dilde: <https://mecrugu.github.io/ortu-chrome/>
 - **Tespit eksik kalabilir.** Motor kural ve sözlük tabanlı, yapay zeka
   kullanmıyor. Sözlükler bilerek küçük ve denetlenebilir tutuldu; listede
   olmayan bir ad, ipucu sözcüğü de yoksa yakalanmaz. **Kaçan bir
-  kimliklendirici yine sızar** — panel listesini kendin de gözden geçir.
+  kimliklendirici yine sızar**. Karttaki metni kendin de oku.
   Panelde bu uyarı kullanıcıya da gösteriliyor.
 - **Maskelemek anonimleştirmek değildir.** Jetonlama GDPR anlamında takma
   adlaştırmadır (Art. 4(5), Gerekçe 26), yani çıkan metin hâlâ kişisel veri
@@ -315,7 +308,10 @@ src/i18n.js              Kullanıcının gördüğü her metin, üç dilde
 src/policy.js            Saf karar mantığı: profiller, modlar, ayar göçü, maskeleme
 src/ui.js                Panel, rozet, bildirim — kapalı shadow DOM içinde yalıtılmış
 src/content.js           Gönderim koruması, yapıştırma koruması, yazarken rozet
-src/mono.woff2, yazi.js  Gömülü yazı tipi (yazi.js dosyadan üretilir)
+src/dil.css              Sayfaların ortak renk, yazı ve kelime görünümü
+src/sans.woff2, yazi.js  Arayüz yazı tipi (yazi.js dosyadan üretilir)
+src/serif.woff2          Belge yazı tipi
+src/tablet.svg, zarf.svg Kültepe'nin zarflı tabletlerinden esinle çizimler
 src/background.js        Service worker: token haritası, menü, kısayol, denetim kaydı
 src/popup.html/.js       Ayarlar ve "Dene" alanı
 src/welcome.html/.js     İlk açılış tanıtımı
@@ -341,9 +337,9 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # dört takımda 206 test, bağımlılık yok
+npm test              # dört takımda 213 test, bağımlılık yok
 npm i -D jsdom
-npm run test:dom      # 55 DOM testi
+npm run test:dom      # 59 DOM testi
 ```
 
 **Birim testleri** (`test.js`) — sağlama doğrulayıcıları (TC, IBAN, Luhn, VKN),
