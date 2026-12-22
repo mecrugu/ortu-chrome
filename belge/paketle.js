@@ -14,7 +14,7 @@ const dosyalar = [
     ['icon.png', path.join(B, 'icon.png')],
     ['README.md', path.join(B, 'README.md')],
     ['LICENSE', path.join(KOK, 'LICENSE')],
-    ...['index.js', 'onay.js', 'onay.html', 'maske.js', 'motor.js', 'oku.js', 'yaz.js', 'zip.js'].map((f) => ['server/' + f, path.join(B, 'server', f)]),
+    ...['index.js', 'bagla.js', 'onay.js', 'onay.html', 'maske.js', 'motor.js', 'oku.js', 'yaz.js', 'zip.js'].map((f) => ['server/' + f, path.join(B, 'server', f)]),
     ...['dictionaries.js', 'patterns.js', 'tokenize.js', 'detect.js'].map((f) => ['engine/' + f, path.join(KOK, 'engine', f)]),
     ...['policy.js', 'i18n.js'].map((f) => ['src/' + f, path.join(KOK, 'src', f)]),
     ...['pdf.min.mjs', 'pdf.worker.min.mjs'].map((f) => ['vendor/pdfjs/' + f, path.join(PDF, 'legacy', 'build', f)]),

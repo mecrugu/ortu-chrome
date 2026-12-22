@@ -13,7 +13,7 @@ const http = require('http');
 const { belgeOku } = require('./server/oku.js');
 const { Oturum, belgeBul } = require('./server/maske.js');
 const { dosyaYaz, dosyaAdi } = require('./server/yaz.js');
-const { parcala } = require('./server/index.js');
+const { parcala } = require('./server/bagla.js');
 
 const orn = (f) => fs.readFileSync(path.join(__dirname, 'ornekler', f));
 const maskele = async (f, dil = 'tr', o = new Oturum('BXT')) => {
@@ -189,6 +189,42 @@ test('sunucu dışarıya bağlanan hiçbir çağrı içermiyor', () => {
         const s = fs.readFileSync(path.join(__dirname, 'server', f), 'utf8');
         if (f.endsWith('.js')) assert.ok(!/\bfetch\s*\(|https?\.(?:request|get)\s*\(|require\('(?:https|net|tls|dgram|dns|http2)'\)|WebSocket|XMLHttpRequest/.test(s), f);
         else assert.ok(!/(?:src|href)\s*=|@import|url\(|innerHTML|localStorage|https?:\/\//.test(s), f);
+    }
+});
+
+test('giriş dosyası nasıl yüklenirse yüklensin sunucu başlıyor', async () => {
+    // Claude masaüstü sunucuyu kendi betiğinden import() ediyor; 0.1.0 orada
+    // require.main koşulu yüzünden hiç başlamıyordu.
+    const { spawn } = require('child_process');
+    const { pathToFileURL } = require('url');
+    const giris = path.join(process.env.ORTU_PAKET || __dirname, 'server', 'index.js');
+    for (const args of [[giris], ['-e', `require(${JSON.stringify(giris)})`], ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(giris).href)})`]]) {
+        const c = spawn(process.execPath, args, { stdio: ['pipe', 'pipe', 'ignore'] });
+        const y = await new Promise((ok, hata) => {
+            const t = setTimeout(() => { c.kill(); hata(new Error('cevap yok: ' + args[0])); }, 5000);
+            c.stdout.once('data', (d) => { clearTimeout(t); ok(String(d)); });
+            c.stdin.write('{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{}}}\n');
+        });
+        assert.match(y, /"serverInfo"/);
+        c.stdin.end();
+        await new Promise((r) => c.once('exit', r));
+    }
+});
+
+test('paket tek başına yetiyor: PDF, yanında hiçbir kütüphane yokken de okunuyor', () => {
+    const { execFileSync } = require('child_process');
+    const { zipOku } = require('./server/zip.js');
+    execFileSync(process.execPath, [path.join(__dirname, 'paketle.js')]);
+    const surum = require('./manifest.json').version;
+    const z = zipOku(fs.readFileSync(path.join(__dirname, '..', `ortu-belge-${surum}.mcpb`)));
+    // Geçici klasör: üst klasörlerde node_modules yok.
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ortu-paket-'));
+    for (const ad of z.adlar) { fs.mkdirSync(path.dirname(path.join(d, ad)), { recursive: true }); fs.writeFileSync(path.join(d, ad), z.oku(ad)); }
+    // İkinci tur: Electron yardımcı süreci gibi görünen ortam.
+    for (const on of ['', "Object.defineProperty(process,'versions',{value:{...process.versions,electron:'45.7.0'}});process.type='utility';"]) {
+        const c = execFileSync(process.execPath, ['-e', `${on}require(${JSON.stringify(path.join(d, 'server', 'oku.js'))}).belgeOku('a.pdf',require('fs').readFileSync(${JSON.stringify(path.join(__dirname, 'ornekler', 'arrendamiento.pdf'))})).then(b=>console.log(b.metin),e=>console.log('HATA',e.message))`],
+            { encoding: 'utf8', env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'ignore'] });
+        assert.match(c, /Vicenta Ramírez Ortega/);
     }
 });
 

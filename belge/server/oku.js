@@ -160,10 +160,25 @@ function pdfBirlestir(satir) {
     return out.join('\n');
 }
 
+// pdf.js yüklenirken çizim sınıflarını arıyor. Biz yalnızca metin okuyoruz;
+// gerçek bir çizim kütüphanesi (yerel ikili dosya) almamak için boş karşılıkları
+// veriliyor. Bunlar olmadan paket, yanında @napi-rs/canvas kurulu değilse
+// hiçbir PDF'i açamıyordu.
+function cizimKarsiliklari() {
+    globalThis.DOMMatrix ??= class DOMMatrix {
+        constructor(m) { [this.a, this.b, this.c, this.d, this.e, this.f] = Array.isArray(m) && m.length === 6 ? m : [1, 0, 0, 1, 0, 0]; }
+    };
+    globalThis.Path2D ??= class Path2D {};
+    globalThis.ImageData ??= class ImageData {};
+}
+
 async function pdfOku(buf) {
     if (!PDFJS) throw new Error('pdfjs');
+    cizimKarsiliklari();
     const pdfjs = await import(pathToFileURL(path.join(PDFJS, 'pdf.min.mjs')).href);
-    pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(PDFJS, 'pdf.worker.min.mjs')).href;
+    // Claude masaüstü sunucuyu Electron'un yardımcı sürecinde çalıştırıyor. pdf.js
+    // orayı tarayıcı sanıp Worker arıyor; işleyici hazır verilince aramıyor.
+    globalThis.pdfjsWorker ??= await import(pathToFileURL(path.join(PDFJS, 'pdf.worker.min.mjs')).href);
     const is = pdfjs.getDocument({
         data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true,
         useSystemFonts: false, stopAtErrors: false, verbosity: 0,

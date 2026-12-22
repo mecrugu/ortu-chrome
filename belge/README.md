@@ -6,11 +6,11 @@ Claude masaüstü uygulaması için yerel bir bağlayıcı. Word, PDF ve metin
 dosyalarını **bilgisayarında** maskeler; Claude yalnızca senin onayladığın
 maskeli metni görür. Tarayıcı eklentisiyle aynı tespit motorunu kullanır.
 
-> **Durum:** 0.1.0, ilk deneme sürümü.
+> **Durum:** 0.1.1, deneme sürümü. 0.1.0 Claude masaüstünde başlamıyordu, onu kurma.
 
 ## Kurulum
 
-`ortu-belge-0.1.0.mcpb` dosyasına çift tıkla, Claude açılınca **Install** de.
+`ortu-belge-0.1.1.mcpb` dosyasına çift tıkla, Claude açılınca **Install** de.
 Gerçek isimlerle hazırlanan belgelerin kaydedileceği klasörü seçebilirsin;
 seçmezsen İndirilenler kullanılır.
 
@@ -46,7 +46,7 @@ seçmezsen İndirilenler kullanılır.
 ```
 cd belge && npm i
 npm test          # resmi MCP istemcisiyle uçtan uca testler dahil
-npm run paket     # ../ortu-belge-0.1.0.mcpb
+npm run paket     # ../ortu-belge-0.1.1.mcpb
 ```
 
 Çalışma anındaki tek bağımlılık PDF okumak için `pdfjs-dist` (Apache-2.0).
@@ -60,7 +60,7 @@ A local connector for the Claude desktop app. It masks Word, PDF and text files
 **on your computer**; Claude only sees the masked text you approve. It uses the
 same detection engine as the browser extension.
 
-**Install:** double-click `ortu-belge-0.1.0.mcpb` and choose **Install** in
+**Install:** double-click `ortu-belge-0.1.1.mcpb` and choose **Install** in
 Claude. You can pick the folder where finished documents are saved.
 
 **Use:** ask Claude to read a document with Örtü. Don't attach the file to the
