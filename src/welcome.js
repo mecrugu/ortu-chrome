@@ -101,19 +101,28 @@
 
         if (!bulgular.length) {
             const c = document.createElement('span');
-            c.className = 'chip';
+            c.className = 'chip bos';
             c.textContent = T('popup.nothingCaught');
             chips.appendChild(c);
             $('out').textContent = metin;
             return;
         }
-        for (const g of ortuSummarize(bulgular, L).groups) {
+        const ozet = ortuSummarize(bulgular, L);
+        const sert = new Set(ozet.items.filter((i) => ORTU_HARD_IDS.includes(i.entity)).map((i) => i.label));
+        for (const g of ozet.groups) {
             const c = document.createElement('span');
-            c.className = 'chip';
+            c.className = sert.has(g.label) ? 'chip sert' : 'chip';
             c.textContent = (g.count > 1 ? g.count + ' ' : '') + g.label;
             chips.appendChild(c);
         }
-        $('out').textContent = ortuMask(metin, bulgular, { style: settings.style, labels: L }).text;
+        const maskeli = ortuMask(metin, bulgular, { style: settings.style, labels: L, adlar: ortuTokenNames(lang) });
+        $('out').replaceChildren(...maskeli.parcalar.map((p) => {
+            if (p.tur !== 'maske') return document.createTextNode(p.metin);
+            const n = document.createElement('span');
+            n.className = ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort';
+            n.textContent = p.metin;
+            return n;
+        }));
     }
 
     // ─── Adımlar ─────────────────────────────────────────────────────────────

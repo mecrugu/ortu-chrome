@@ -1,7 +1,13 @@
 # Değişiklik günlüğü
 
-Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.6.0.md`,
-`CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-0.7.0.md`,
+`CHANGELOG-0.6.0.md`, `CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 0.7.0 — yayın öncesi denetim ve yeni tasarım dili
+
+Panel açıkken ham metnin gidebildiği yol kapatıldı, token'lar mesajlar
+arasında karışmıyor, popup artık bulunduğun site için konuşuyor. Arayüz yeni
+palete geçti. Ayrıntı: `CHANGELOG-0.7.0.md`.
 
 ## 0.6.0 — sessiz kapalılık
 

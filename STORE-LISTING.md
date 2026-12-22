@@ -47,25 +47,28 @@ eşleşir.
 
 ## Veri kullanımı beyanları (Data usage disclosures)
 
-Geliştirici panelindeki **"What user data do you plan to collect?"**
-sorusunda **hiçbir kutu işaretlenmemelidir.** Örtü aşağıdaki kategorilerin
-hiçbirini toplamaz:
+> **Düzeltme (0.7.0).** Bu bölüm daha önce "hiçbir kutu işaretlenmemeli"
+> diyordu ve gerekçe olarak politikanın "collect" terimini cihazdan çıkarma
+> diye tanımladığını yazıyordu. Böyle bir tanım yok. Google'ın kendi SSS'si
+> (soru 3) tersini söylüyor: veri **yalnızca yerelde işlense ya da saklansa
+> bile** nasıl ele alındığı beyan edilmeli, ve paneldeki beyan ile eklentinin
+> davranışı arasındaki uyumsuzluk ihlal sayılıyor.
+> <https://developer.chrome.com/docs/webstore/program-policies/user-data-faq>
 
-- Kişisel olarak tanımlanabilir bilgi — **HAYIR**
-- Sağlık bilgisi — **HAYIR**
-- Finansal ve ödeme bilgisi — **HAYIR**
-- Kimlik doğrulama bilgisi — **HAYIR**
-- Kişisel iletişim bilgileri — **HAYIR**
-- Konum — **HAYIR**
-- Web geçmişi — **HAYIR**
-- Kullanıcı etkinliği — **HAYIR**
-- Web sitesi içeriği — **HAYIR**
+Örtü'nün işi bu verileri okuyup maskelemek olduğu için ihtiyatlı beyan,
+**yerelde işlediği** kategorileri işaretlemektir:
 
-> Not: Eklenti kullanıcının yazdığı metni işler, ancak bunu **toplamaz**:
-> metin yalnızca bellekte, yalnızca maskeleme işlemi süresince bulunur,
-> hiçbir yere iletilmez ve hiçbir yere kaydedilmez. Chrome Web Store
-> politikası "collect" terimini "cihazdan çıkarma veya kalıcı saklama"
-> olarak tanımladığı için bu kutular işaretlenmez.
+- [x] Kişisel olarak tanımlanabilir bilgi — ad, adres, e-posta, kimlik no
+- [x] Sağlık bilgisi — sağlık terimleri maskeleniyor
+- [x] Finansal ve ödeme bilgisi — IBAN, kart no
+- [x] Kişisel iletişim bilgileri — sohbet kutusuna yazılan metin okunuyor
+- [ ] Kimlik doğrulama bilgisi — şifre alanlarına hiç dokunulmuyor
+- [ ] Konum, web geçmişi, kullanıcı etkinliği — işlenmiyor
+- [ ] Web sitesi içeriği — sayfa içeriği okunmuyor, yalnızca yazılan metin
+
+Beyanın yanlış anlaşılmaması için mağaza açıklamasındaki gizlilik paragrafı
+(aşağıda) bu verinin cihazdan çıkmadığını açıkça söylüyor. Son karar,
+beyanı imzalayan geliştiricinindir.
 
 **Üç zorunlu onay kutusu** işaretlenmelidir:
 

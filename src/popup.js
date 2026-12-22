@@ -20,6 +20,9 @@ const ornek = () => T('popup.sample');
 
 let settings = { ...ORTU_DEFAULTS };
 let host = '';
+// Content script bu sitede yükleniyor mu? Yüklenmiyorsa site anahtarının ve
+// "korunuyor" yazısının hiçbir karşılığı yok.
+let kapsamda = true;
 
 init();
 
@@ -33,13 +36,11 @@ async function init() {
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     host = ortuHostOf(tab && tab.url);
-    $('siteName').textContent = host || '—';
-    $('siteOn').disabled = !host;
+    $('siteName').textContent = host;
+    kapsamda = await isCovered(host);
 
     buildSegments();
     paint();
-    // Eskiden çağrılmıyordu ve "bu siteyi ekle" satırı hiç görünmüyordu:
-    // allowlist dışındaki sitelerde eklentiyi açmanın yolu yoktu.
     refreshAddRow();
 
     $('enabled').onchange = () => save({ enabled: $('enabled').checked });
@@ -66,6 +67,7 @@ async function init() {
     $('fill').onclick = () => { $('try').value = ornek(); runTry(); };
     $('clearTry').onclick = () => { $('try').value = ''; runTry(); };
     $('addSite').onclick = addCurrentSite;
+    $('removeSite').onclick = removeCurrentSite;
     // Sayaç arka planda artıyor; popup açıkken de güncel kalsın.
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'local' && changes.maskedTotal) {
@@ -91,8 +93,13 @@ async function isCovered(h) {
     if (!h) return true;
     const list = chrome.runtime.getManifest().host_permissions || [];
     if (list.some(p => p.includes('://' + h + '/') || p.includes('://*.' + h + '/'))) return true;
+    return !!await ekKayit(h);
+}
+
+// Ek site izni alt alan adlarını da kapsıyor ("https://*.ornek.com/*").
+async function ekKayit(h) {
     const { extraSites = [] } = await chrome.storage.local.get('extraSites');
-    return extraSites.includes(h);
+    return extraSites.find((s) => h === s || h.endsWith('.' + s)) || null;
 }
 
 async function addCurrentSite() {
@@ -113,10 +120,25 @@ async function addCurrentSite() {
     });
 }
 
+// Ekleme gibi kaldırma da buradan yapılıyor: izin geri verilir, betiğin kaydı
+// silinir. PRIVACY.md bunu vaat ediyordu ama düğmesi yoktu.
+async function removeCurrentSite() {
+    const kayit = await ekKayit(host);
+    if (!kayit) return;
+    const { extraSites = [] } = await chrome.storage.local.get('extraSites');
+    await chrome.storage.local.set({ extraSites: extraSites.filter((h) => h !== kayit) });
+    await chrome.permissions.remove({ origins: ['https://*.' + kayit + '/*'] }).catch(() => false);
+    chrome.runtime.sendMessage({ type: 'ortu:register-sites' }, () => {
+        $('removeSite').textContent = T('popup.removed');
+    });
+}
+
 async function refreshAddRow() {
-    const covered = await isCovered(host);
-    $('addRow').hidden = covered;
+    $('addRow').hidden = kapsamda;
+    $('removeRow').hidden = !await ekKayit(host);
+    $('siteRow').hidden = !host || !kapsamda;
     $('addSite').textContent = T('popup.addSite');
+    $('removeSite').textContent = T('popup.removeSite');
 }
 
 function buildSegments() {
@@ -186,14 +208,15 @@ function paint() {
     }
     // "Mesleki kullanım" yalnızca AI Act taraması açıkken anlam taşıyor.
     $('professional').disabled = !settings.aiActMode;
-    $('profHint').style.opacity = settings.aiActMode ? '' : '.5';
+    $('profHint').style.opacity = settings.aiActMode ? '' : '.75';
     $('auditTools').hidden = !settings.auditLog;
     $('siteOn').checked = host ? ortuSiteEnabled({ ...settings, enabled: true }, host) : false;
 
-    const st = ortuProtectionSummary(settings);
-    $('status').textContent = st.key ? T(st.key) : st.text;
-    $('status').className = st.level === 'kapali' ? 'kapali' : '';
-    $('dot').className = 'dot' + (st.level === 'kapali' ? ' off' : '');
+    // Özet BU site için: genel ayar açıkken site kapalıysa "korunuyor" demek
+    // yanlış güven veriyordu.
+    const st = ortuProtectionSummary(settings, { host, kapsamda });
+    $('statusText').textContent = st.key ? T(st.key) : st.text;
+    $('durum').className = 'durum ' + st.level;
 
     runTry();
 }
@@ -216,12 +239,15 @@ function runTry() {
     const findings = ortuDetect(text, { enabled, threshold: settings.threshold });
 
     if (!findings.length) {
-        found.appendChild(chip(T('popup.nothingCaught')));
+        found.appendChild(chip(T('popup.nothingCaught'), 'bos'));
     } else {
         // Etiketler seçili dilden gelmeli; ORTU_LABELS Türkçe sabit.
         const s = ortuSummarize(findings, ortuLabels(lang));
-        for (const g of s.groups) found.appendChild(chip((g.count > 1 ? g.count + ' ' : '') + g.label));
-        out.textContent = ortuMask(text, findings, { style: settings.style, labels: ortuLabels(lang) }).text;
+        const sert = new Set(s.items.filter((i) => ORTU_HARD_IDS.includes(i.entity)).map((i) => i.label));
+        for (const g of s.groups) {
+            found.appendChild(chip((g.count > 1 ? g.count + ' ' : '') + g.label, sert.has(g.label) ? 'sert' : ''));
+        }
+        out.replaceChildren(...seritler(ortuMask(text, findings, { style: settings.style, labels: ortuLabels(lang), adlar: ortuTokenNames(lang) })));
     }
 
     // Daha geniş kapsam ne eklerdi?
@@ -236,9 +262,20 @@ function runTry() {
     }
 }
 
-function chip(text) {
+// Maskeli metnin dilimleri; içerik giden metnin aynısı, yalnızca renkli.
+function seritler(masked) {
+    return masked.parcalar.map((p) => {
+        if (p.tur !== 'maske') return document.createTextNode(p.metin);
+        const n = document.createElement('span');
+        n.className = ORTU_HARD_IDS.includes(p.entity) ? 'ort sert' : 'ort';
+        n.textContent = p.metin;
+        return n;
+    });
+}
+
+function chip(text, tur) {
     const c = document.createElement('span');
-    c.className = 'chip';
+    c.className = tur ? 'chip ' + tur : 'chip';
     c.textContent = text;
     return c;
 }

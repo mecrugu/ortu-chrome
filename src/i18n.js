@@ -58,6 +58,8 @@ tr: {
 
     // ── Koruma durumu ───────────────────────────────────────────────────
     'status.off': 'Örtü kapalı',
+    'status.siteOff': 'Örtü bu sitede kapalı. Burada hiçbir şey denetlenmiyor',
+    'status.notCovered': 'Bu site kapsam dışında. Burada hiçbir şey denetlenmiyor',
     'status.bothOff': 'İki koruma da kapalı. Hiçbir şey denetlenmiyor',
     'status.fullAuto': 'Yapıştırma ve gönderim korunuyor (gönderim otomatik)',
     'status.full': 'Yapıştırma ve gönderim korunuyor',
@@ -99,6 +101,7 @@ tr: {
     'popup.scope': 'Kapsam', 'popup.typingHints': 'Yazarken de uyar',
     'popup.siteOn': 'Bu sitede çalışsın', 'popup.addSite': 'Bu siteyi ekle (izin ister)',
     'popup.permissionDenied': 'İzin verilmedi', 'popup.added': 'Eklendi. Sayfayı yenile',
+    'popup.removeSite': 'Bu siteyi kaldır (izni geri al)', 'popup.removed': 'Kaldırıldı. Sayfayı yenile',
     'popup.style': 'Maskeleme stili',
     'popup.compliance': 'Uyum taraması',
     'popup.complianceHint': 'Metne dokunmaz, yalnızca hangi yükümlülüklerin doğabileceğini gösterir. Tarama tamamen yereldir.',
@@ -126,8 +129,9 @@ tr: {
     'wel.s4.pin': 'Örtü\'yü araç çubuğuna <b>sabitle</b> — durumu tek bakışta görür, ayarlara oradan ulaşırsın.',
     'wel.s4.settings': 'Kapsam, dil ve uyum taraması ayarları <b>popup</b> içinde; istediğin an değiştirebilirsin.',
     'wel.s4.limits': 'Örtü kural ve sözlük tabanlıdır, her kişisel veriyi yakalamayı garanti etmez. Göndermeden önce panelde çıkan listeyi gözden geçir.',
-    'panel.note': 'Bu liste Örtü\'nün yakalayabildikleridir, metindeki her kişisel veri değil. Göndermeden önce metni kendin de gözden geç.',
+    'panel.note': 'Bu liste Örtü\'nün yakalayabildikleridir, metindeki her kişisel veri değil. Göndermeden önce metni kendin de gözden geçir.',
     'toast.writeFailed': 'Maskeli metin alana yazılamadı — gönderim durduruldu.',
+    'toast.pasteFailed': 'Maskeli metin alana yazılamadı. Alan değiştirilmedi.',
     'toast.copyMasked': 'Maskeli hâlini kopyala',
     'badge.siteOff': 'Örtü bu sitede kapalı · aç',
     'badge.allOff': 'Örtü kapalı · aç',
@@ -146,11 +150,11 @@ tr: {
 
     // ── Uyum katmanı ────────────────────────────────────────────────────
     'comp.aiact': 'AB Yapay Zeka Yasası',
-    'comp.art10suffix': ' — yalnızca resmî makam gözetiminde işlenebilir.',
+    'comp.art10suffix': ' — yalnızca resmî makam denetiminde ya da hukukun izin verdiği hâllerde işlenebilir.',
     'comp.art9suffix': ' — özel nitelikli veri, işlenmesi kural olarak yasak.',
     'comp.chapterV': 'Bölüm V',
     'comp.deployer': 'Dağıtıcı yükümlülükleri',
-    'comp.deployerText': ' — insan gözetimi, kayıt tutma ve girdi verisinin amaca uygunluğu sizin sorumluluğunuzda.',
+    'comp.deployerText': ' — insan gözetimi, kayıt tutma ve girdi verisinin amaca uygunluğu sizin sorumluluğunuzda. Annex III için 2 Aralık 2027\'den itibaren uygulanır (Tüzük 2026/1744).',
     'comp.direct': ' doğrudan',
     'comp.evidence': '  · ipucu: ',
     'comp.gdpr': 'GDPR',
@@ -192,7 +196,7 @@ tr: {
     'comp.rule.deepfake.label': 'Derin sahte (deepfake) açıklaması',
     'comp.rule.education.hint': 'Okula kabul, sınav değerlendirme, öğrenme çıktısı tahmini veya sınavda gözetim yüksek riskli.',
     'comp.rule.education.label': 'Eğitim ve mesleki eğitim',
-    'comp.rule.emotion-work.hint': 'Çalışanların veya öğrencilerin duygularını yapay zekayla çıkarmak yasak.',
+    'comp.rule.emotion-work.hint': 'Çalışanların veya öğrencilerin duygularını yapay zekayla çıkarmak yasak; tıbbi ve güvenlik amaçlı kullanım istisna.',
     'comp.rule.emotion-work.label': 'İşyeri/eğitimde duygu tanıma',
     'comp.rule.employment.hint': 'İşe alım, aday eleme, terfi, fesih veya performans değerlendirmede yapay zeka kullanımı yüksek riskli.',
     'comp.rule.employment.label': 'İstihdam ve çalışan yönetimi',
@@ -220,7 +224,7 @@ tr: {
     'comp.rule.sexlife.label': 'Cinsel yaşam veya yönelim',
     'comp.rule.social-scoring.hint': 'Kişileri sosyal davranışa göre puanlayıp ilgisiz alanlarda dezavantaj yaratmak.',
     'comp.rule.social-scoring.label': 'Sosyal puanlama',
-    'comp.rule.synthetic-content.hint': 'Yapay zekayla üretilen metin, görsel, ses ve videonun makine okunur biçimde işaretlenmesi gerekir.',
+    'comp.rule.synthetic-content.hint': 'Makine okunur işaretleme sağlayıcının yükümlülüğüdür. Kamuyu ilgilendiren konularda metin yayımlıyorsan, insan denetiminden geçmedikçe ve biri editoryal sorumluluk üstlenmedikçe açıklama gerekir (Art. 50(4)).',
     'comp.rule.synthetic-content.label': 'Üretilen içeriğin işaretlenmesi',
     'comp.rule.union.label': 'Sendika üyeliği',
 
@@ -228,7 +232,7 @@ tr: {
 
 // ══════════════════════════════════════════════════════════════════════════
 en: {
-    'entity.KISI': 'Person', 'entity.TC_KIMLIK': 'National ID', 'entity.VERGI_NO': 'Tax ID',
+    'entity.KISI': 'Person', 'entity.TC_KIMLIK': 'Turkish ID', 'entity.VERGI_NO': 'Tax ID',
     'entity.PASAPORT': 'Passport', 'entity.TELEFON': 'Phone', 'entity.EPOSTA': 'Email',
     'entity.IBAN': 'IBAN', 'entity.KREDI_KARTI': 'Card No', 'entity.PLAKA': 'Plate',
     'entity.IP_ADRESI': 'IP address', 'entity.MAC_ADRESI': 'MAC address', 'entity.ADRES': 'Address',
@@ -253,12 +257,14 @@ en: {
     'send.otomatik.label': 'Mask automatically', 'send.otomatik.hint': 'Masks and sends without asking. Smooth, but you do not see what goes out beforehand.',
     'send.kapali.label': 'Off', 'send.kapali.hint': 'Sending is left alone. Anything you type by hand goes out unchecked.',
 
-    'style.token.label': '[KISI_1]', 'style.etiket.label': '<Person>', 'style.yildiz.label': '****',
+    'style.token.label': '[PERSON_1]', 'style.etiket.label': '<Person>', 'style.yildiz.label': '****',
     'style.token.hint': 'Reversible. You can turn the tokens in the reply back into the real values.',
     'style.etiket.hint': 'Readable, but cannot be reversed.',
     'style.yildiz.hint': 'The plainest. The AI sees that something is there but not what type.',
 
     'status.off': 'Örtü is off',
+    'status.siteOff': 'Örtü is off on this site. Nothing is being checked here',
+    'status.notCovered': 'This site is not covered. Nothing is being checked here',
     'status.bothOff': 'Both protections are off. Nothing is being checked',
     'status.fullAuto': 'Paste and send are protected (send is automatic)',
     'status.full': 'Paste and send are protected',
@@ -296,6 +302,7 @@ en: {
     'popup.scope': 'Scope', 'popup.typingHints': 'Warn while typing too',
     'popup.siteOn': 'Run on this site', 'popup.addSite': 'Add this site (asks permission)',
     'popup.permissionDenied': 'Permission denied', 'popup.added': 'Added. Reload the page',
+    'popup.removeSite': 'Remove this site (revokes access)', 'popup.removed': 'Removed. Reload the page',
     'popup.style': 'Masking style',
     'popup.compliance': 'Compliance scan',
     'popup.complianceHint': 'Does not touch the text; only shows which obligations may arise. The scan runs entirely on your device.',
@@ -325,6 +332,7 @@ en: {
     'wel.s4.limits': 'Örtü is rule- and dictionary-based and does not guarantee that every piece of personal data is caught. Read the list in the panel over before sending.',
     'panel.note': 'This list is what Örtü was able to find, not every piece of personal data in the text. Read it over yourself before sending.',
     'toast.writeFailed': 'The masked text could not be written into the field — sending was stopped.',
+    'toast.pasteFailed': 'The masked text could not be written into the field. Nothing was changed.',
     'toast.copyMasked': 'Copy the masked text',
     'badge.siteOff': 'Örtü is off on this site · turn on',
     'badge.allOff': 'Örtü is off · turn on',
@@ -340,11 +348,11 @@ en: {
 
     // ── Uyum katmanı ────────────────────────────────────────────────────
     'comp.aiact': 'EU AI Act',
-    'comp.art10suffix': ' — may only be processed under official authority.',
+    'comp.art10suffix': ' — may only be processed under the control of official authority or where Union or Member State law authorises it.',
     'comp.art9suffix': ' — special category data; processing is prohibited as a rule.',
     'comp.chapterV': 'Chapter V',
     'comp.deployer': 'Deployer obligations',
-    'comp.deployerText': ' — human oversight, record-keeping and the fitness of the input data are your responsibility.',
+    'comp.deployerText': ' — human oversight, record-keeping and the fitness of the input data are your responsibility. For Annex III these apply from 2 December 2027 (Regulation 2026/1744).',
     'comp.direct': ' direct',
     'comp.evidence': '  · cue: ',
     'comp.gdpr': 'GDPR',
@@ -386,7 +394,7 @@ en: {
     'comp.rule.deepfake.label': 'Deepfake disclosure',
     'comp.rule.education.hint': 'Admission, exam marking, predicting learning outcomes or proctoring is high risk.',
     'comp.rule.education.label': 'Education and vocational training',
-    'comp.rule.emotion-work.hint': 'Inferring the emotions of workers or students with AI is prohibited.',
+    'comp.rule.emotion-work.hint': 'Inferring the emotions of workers or students with AI is prohibited, except for medical or safety reasons.',
     'comp.rule.emotion-work.label': 'Emotion recognition at work or school',
     'comp.rule.employment.hint': 'Using AI in recruitment, candidate screening, promotion, termination or performance review is high risk.',
     'comp.rule.employment.label': 'Employment and worker management',
@@ -414,7 +422,7 @@ en: {
     'comp.rule.sexlife.label': 'Sex life or orientation',
     'comp.rule.social-scoring.hint': 'Scoring people by social behaviour and disadvantaging them in unrelated contexts.',
     'comp.rule.social-scoring.label': 'Social scoring',
-    'comp.rule.synthetic-content.hint': 'AI-generated text, images, audio and video must be marked in a machine-readable form.',
+    'comp.rule.synthetic-content.hint': 'Machine-readable marking is the provider\'s duty. If you publish text on matters of public interest, you must disclose it is AI-generated unless it was human-reviewed and someone holds editorial responsibility (Art. 50(4)).',
     'comp.rule.synthetic-content.label': 'Marking of generated content',
     'comp.rule.union.label': 'Trade union membership',
 
@@ -422,7 +430,7 @@ en: {
 
 // ══════════════════════════════════════════════════════════════════════════
 es: {
-    'entity.KISI': 'Persona', 'entity.TC_KIMLIK': 'DNI nacional', 'entity.VERGI_NO': 'NIF',
+    'entity.KISI': 'Persona', 'entity.TC_KIMLIK': 'DNI turco', 'entity.VERGI_NO': 'NIF',
     'entity.PASAPORT': 'Pasaporte', 'entity.TELEFON': 'Teléfono', 'entity.EPOSTA': 'Correo',
     'entity.IBAN': 'IBAN', 'entity.KREDI_KARTI': 'N.º de tarjeta', 'entity.PLAKA': 'Matrícula',
     'entity.IP_ADRESI': 'Dirección IP', 'entity.MAC_ADRESI': 'Dirección MAC', 'entity.ADRES': 'Dirección',
@@ -447,12 +455,14 @@ es: {
     'send.otomatik.label': 'Enmascarar automáticamente', 'send.otomatik.hint': 'Enmascara y envía sin preguntar. Es fluido, pero no ves de antemano lo que sale.',
     'send.kapali.label': 'Desactivado', 'send.kapali.hint': 'No interviene al enviar. Lo que escribas a mano sale sin revisar.',
 
-    'style.token.label': '[KISI_1]', 'style.etiket.label': '<Persona>', 'style.yildiz.label': '****',
+    'style.token.label': '[PERSONA_1]', 'style.etiket.label': '<Persona>', 'style.yildiz.label': '****',
     'style.token.hint': 'Reversible. Puedes devolver los tokens de la respuesta a sus valores reales.',
     'style.etiket.hint': 'Legible, pero no reversible.',
     'style.yildiz.hint': 'Lo más sencillo. La IA ve que hay algo, pero no de qué tipo.',
 
     'status.off': 'Örtü está desactivado',
+    'status.siteOff': 'Örtü está desactivado en este sitio. Aquí no se revisa nada',
+    'status.notCovered': 'Este sitio no está cubierto. Aquí no se revisa nada',
     'status.bothOff': 'Las dos protecciones están desactivadas. No se revisa nada',
     'status.fullAuto': 'Pegado y envío protegidos (envío automático)',
     'status.full': 'Pegado y envío protegidos',
@@ -490,6 +500,7 @@ es: {
     'popup.scope': 'Alcance', 'popup.typingHints': 'Avisar también al escribir',
     'popup.siteOn': 'Activo en este sitio', 'popup.addSite': 'Añadir este sitio (pide permiso)',
     'popup.permissionDenied': 'Permiso denegado', 'popup.added': 'Añadido. Recarga la página',
+    'popup.removeSite': 'Quitar este sitio (retira el permiso)', 'popup.removed': 'Quitado. Recarga la página',
     'popup.style': 'Estilo de enmascarado',
     'popup.compliance': 'Análisis de cumplimiento',
     'popup.complianceHint': 'No toca el texto; solo muestra qué obligaciones pueden surgir. El análisis se ejecuta íntegramente en tu dispositivo.',
@@ -519,6 +530,7 @@ es: {
     'wel.s4.limits': 'Örtü se basa en reglas y diccionarios y no garantiza detectar todos los datos personales. Revisa la lista del panel antes de enviar.',
     'panel.note': 'Esta lista es lo que Örtü ha podido encontrar, no todos los datos personales del texto. Revísalo tú mismo antes de enviar.',
     'toast.writeFailed': 'No se pudo escribir el texto enmascarado en el campo — se detuvo el envío.',
+    'toast.pasteFailed': 'No se pudo escribir el texto enmascarado en el campo. No se ha cambiado nada.',
     'toast.copyMasked': 'Copiar el texto enmascarado',
     'badge.siteOff': 'Örtü está desactivado en este sitio · activar',
     'badge.allOff': 'Örtü está desactivado · activar',
@@ -534,11 +546,11 @@ es: {
 
     // ── Uyum katmanı ────────────────────────────────────────────────────
     'comp.aiact': 'Reglamento de IA de la UE',
-    'comp.art10suffix': ' — solo puede tratarse bajo supervisión de una autoridad oficial.',
+    'comp.art10suffix': ' — solo puede tratarse bajo la supervisión de las autoridades públicas o cuando lo autorice el Derecho de la Unión o de un Estado miembro.',
     'comp.art9suffix': ' — categoría especial de datos; su tratamiento está prohibido como regla general.',
     'comp.chapterV': 'Capítulo V',
     'comp.deployer': 'Obligaciones del responsable del despliegue',
-    'comp.deployerText': ' — la supervisión humana, el registro y la idoneidad de los datos de entrada son responsabilidad tuya.',
+    'comp.deployerText': ' — la supervisión humana, el registro y la idoneidad de los datos de entrada son responsabilidad tuya. Para el anexo III se aplican desde el 2 de diciembre de 2027 (Reglamento 2026/1744).',
     'comp.direct': ' directo(s)',
     'comp.evidence': '  · indicio: ',
     'comp.gdpr': 'RGPD',
@@ -580,7 +592,7 @@ es: {
     'comp.rule.deepfake.label': 'Divulgación de ultrafalsificaciones',
     'comp.rule.education.hint': 'La admisión, la corrección de exámenes, la predicción de resultados de aprendizaje o la supervisión de exámenes son de alto riesgo.',
     'comp.rule.education.label': 'Educación y formación profesional',
-    'comp.rule.emotion-work.hint': 'Inferir las emociones de trabajadores o estudiantes con IA está prohibido.',
+    'comp.rule.emotion-work.hint': 'Inferir las emociones de trabajadores o estudiantes con IA está prohibido, salvo por motivos médicos o de seguridad.',
     'comp.rule.emotion-work.label': 'Reconocimiento de emociones en el trabajo o la escuela',
     'comp.rule.employment.hint': 'Usar IA en la contratación, el cribado de candidatos, los ascensos, los despidos o la evaluación del desempeño es de alto riesgo.',
     'comp.rule.employment.label': 'Empleo y gestión de trabajadores',
@@ -608,7 +620,7 @@ es: {
     'comp.rule.sexlife.label': 'Vida u orientación sexual',
     'comp.rule.social-scoring.hint': 'Puntuar a las personas por su comportamiento social y perjudicarlas en contextos no relacionados.',
     'comp.rule.social-scoring.label': 'Puntuación social',
-    'comp.rule.synthetic-content.hint': 'El texto, las imágenes, el audio y el vídeo generados por IA deben marcarse en un formato legible por máquina.',
+    'comp.rule.synthetic-content.hint': 'El marcado legible por máquina corresponde al proveedor. Si publicas texto sobre asuntos de interés público, debes indicar que lo generó una IA, salvo que haya habido revisión humana y alguien asuma la responsabilidad editorial (art. 50(4)).',
     'comp.rule.synthetic-content.label': 'Marcado del contenido generado',
     'comp.rule.union.label': 'Afiliación sindical',
 
@@ -651,6 +663,27 @@ function ortuLabels(lang) {
     return out;
 }
 
+// Token adları. Etiketlerden ayrı bir tablo: token yalnızca A-Z, 0-9 ve _
+// taşıyabilir (bazı modeller aksanlı yer tutucuyu bölüyor), etiket ise aksan ve
+// boşluk içeriyor. Türkçede türün kendi kodu kullanılır, tabloya gerek yok.
+const ORTU_TOKEN_ADLARI = {
+    en: {
+        KISI: 'PERSON', TC_KIMLIK: 'TURKISH_ID', VERGI_NO: 'TAX_ID', PASAPORT: 'PASSPORT',
+        TELEFON: 'PHONE', EPOSTA: 'EMAIL', KREDI_KARTI: 'CARD', PLAKA: 'PLATE',
+        IP_ADRESI: 'IP_ADDRESS', MAC_ADRESI: 'MAC_ADDRESS', ADRES: 'ADDRESS', YER: 'PLACE',
+        KURUM: 'ORGANISATION', SAGLIK: 'HEALTH', DOSYA_NO: 'CASE_NO', URL: 'LINK',
+        TARIH: 'DATE', TUTAR: 'AMOUNT', YAS: 'AGE', MESLEK: 'OCCUPATION',
+    },
+    es: {
+        KISI: 'PERSONA', TC_KIMLIK: 'DNI_TURCO', VERGI_NO: 'NIF', PASAPORT: 'PASAPORTE',
+        TELEFON: 'TELEFONO', EPOSTA: 'CORREO', KREDI_KARTI: 'TARJETA', PLAKA: 'MATRICULA',
+        IP_ADRESI: 'DIRECCION_IP', MAC_ADRESI: 'DIRECCION_MAC', ADRES: 'DIRECCION', YER: 'LUGAR',
+        KURUM: 'ORGANIZACION', SAGLIK: 'SALUD', DOSYA_NO: 'EXPEDIENTE', URL: 'ENLACE',
+        TARIH: 'FECHA', TUTAR: 'IMPORTE', YAS: 'EDAD', MESLEK: 'PROFESION',
+    },
+};
+const ortuTokenNames = (lang) => ORTU_TOKEN_ADLARI[lang] || {};
+
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { ORTU_LANGS, ORTU_STRINGS, ortuPickLang, ortuT, ortuLabels };
+    module.exports = { ORTU_LANGS, ORTU_STRINGS, ortuPickLang, ortuT, ortuLabels, ortuTokenNames };
 }

@@ -16,15 +16,15 @@ text will reach the AI. You can untick any item individually.
 - **24 data types** — national ID, IBAN, card, phone, email, passport, licence
   plate, Spanish DNI/NIE, UK NIN, US SSN (all checksum-validated); plus person,
   organisation, address, place, health data, case number.
-- **Reversible** — one click turns tokens like `[KISI_1]` in the reply back into
+- **Reversible** — one click turns tokens like `[PERSON_1]` in the reply back into
   the real values. The token map lives in memory only and is cleared when the
   browser closes.
 - **Optional compliance scanning** — 28 rules for the GDPR and the EU AI Act.
   Off by default.
-- **207 automated tests** — unit, DOM, invariant and fuzz suites, plus
-  end-to-end runs against real ProseMirror and Lexical editors.
+- **242 automated tests** — unit, DOM, invariant and fuzz suites, plus
+  end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v0.6.0. Not on the Chrome Web Store yet; installs as an unpacked
+> **Status:** v0.7.0. Not on the Chrome Web Store yet; installs as an unpacked
 > extension. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
@@ -49,19 +49,19 @@ window shows you what will be masked:
 ```
  ⬤ Örtü  send check                                       ✕
 
-  5   3 Person, National ID, IBAN +2
+  5   3 Person, Turkish ID, IBAN +2
       All will be masked            mask all · leave all open
 
  ☑  Ada Yılmaz
-    Person         ▬▬▬▬▬ 90%                               KISI
+    Person         ▬▬▬▬▬ 90%                         [PERSON_1]
  ☑  10000000146
-    National ID    ▬▬▬▬▬ 95%                          TC_KIMLIK
+    Turkish ID     ▬▬▬▬▬ 95%                     [TURKISH_ID_1]
  ☑  Çınar Sokak No: 5 Düzce
-    Address        ▬▬▬▬▭ 85%                              ADRES
+    Address        ▬▬▬▬▭ 85%                        [ADDRESS_1]
 
  ▾ Text that will be sent
-   My client [KISI_1] (ID [TC_KIMLIK_1]) lives at [ADRES_1].
-   IBAN [IBAN_1], phone [TELEFON_1]
+   My client [PERSON_1] (ID [TURKISH_ID_1]) lives at [ADDRESS_1].
+   IBAN [IBAN_1], phone [PHONE_1]
 
  Settings                   Send unmasked      Mask and send
 ```
@@ -70,7 +70,7 @@ The data above is fictional.
 
 The **text that will be sent** block is the final check: it shows exactly what
 reaches the AI. The moment you untick a row the block is recomputed, that value
-appears struck through and gets a red **will be sent in the clear** warning. So
+appears struck through and gets a **goes out in the clear** warning. So
 before sending you see both lists: what was found and what is going out.
 
 **Why the moment of sending?** Text you type by hand passes through here and
@@ -98,14 +98,15 @@ undo) · **Off**.
 ### Also
 
 - **Badge while typing.** Scans what you type in the background (600 ms debounce)
-  and shows a badge next to the field, like `⬤ 3 · Person, National ID`. It never
+  and shows a badge next to the field, like `⬤ 3 · Person, Turkish ID`. It never
   touches the text. Click it to open the panel.
 - **Context menu.** Right-click a field for *Örtü: mask this field*, or selected
   text for *Örtü: decode tokens*. The same actions are on `Alt`+`Shift`+`M` and
   `Alt`+`Shift`+`D`.
 - **Decoding the reply.** The default style produces reversible tokens
-  (`[KISI_1]`). Select the AI's reply and press `Alt`+`Shift`+`D` to get the real
-  values back. No data leaves, and the reply stays readable.
+  (`[PERSON_1]`). Select the AI's reply and press `Alt`+`Shift`+`D` to get the real
+  values back. No data leaves, and the reply stays readable. Numbering carries on
+  across messages, so two different people never share a token in one session.
 - **The "Try it" box.** Type text in the popup (or hit *Fill in sample text*). It
   shows what is caught under your current settings, the masked version, and what
   a wider scope would add. This is where "why didn't it mask that?" gets answered.
@@ -121,7 +122,7 @@ undo) · **Off**.
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # 175 tests across four suites, no dependencies
+npm test          # 188 tests across four suites, no dependencies
 ```
 
 In Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked**
@@ -143,7 +144,7 @@ Tests, tooling, changelogs and `docs/` stay out.
 | **On send** | Ask first · Automatic · Off | Ask first |
 | **On paste** | Ask first · Silent · Off | Ask first |
 | **Scope** | Narrow · Balanced · Everything | Balanced |
-| **Masking style** | `[KISI_1]` · `<Person>` · `****` | `[KISI_1]` |
+| **Masking style** | `[PERSON_1]` · `<Person>` · `****` | `[PERSON_1]` |
 | **Warn while typing** | on / off | on |
 | **GDPR scan** | on / off | off |
 | **EU AI Act scan** | on / off | off |
@@ -205,7 +206,8 @@ protect data as it moves to a **third-party AI**.
 
 To add another site, permission is requested at that moment and the content
 script is registered dynamically for that origin (`chrome.storage.local` →
-`extraSites`).
+`extraSites`). The same place in the popup removes the site again and hands the
+permission back.
 
 ## Privacy
 
@@ -274,7 +276,7 @@ Full policy, in three languages: <https://mecrugu.github.io/ortu-chrome/>
 - **File uploads are out of scope.** A document attached to the site as a file is
   not checked.
 - **There are real-editor tests, not real-site tests.** `tools/editor-test.js`
-  stands up real ProseMirror and Lexical instances, runs the extension inside
+  stands up real ProseMirror, Lexical and Quill instances, runs the extension inside
   them, and measures the editor's **internal model** rather than its DOM. But
   these are not the sites themselves: when ChatGPT or Claude changes its
   interface, send-button matching can still drift. The Enter path is primary, so
@@ -314,9 +316,9 @@ there is no build step. To grow the engine you add entries to the sets in
 ## Tests
 
 ```
-npm test              # 175 tests across four suites, no dependencies
+npm test              # 188 tests across four suites, no dependencies
 npm i -D jsdom
-npm run test:dom      # 32 DOM tests
+npm run test:dom      # 54 DOM tests
 ```
 
 **Unit tests** (`test.js`) — checksum validators (national ID, IBAN, Luhn, tax
@@ -348,7 +350,7 @@ for in the outgoing text, the preview, the DOM the page can read, persistent
 storage and the console.
 
 **Browser harnesses** (need Playwright) — `tools/editor-test.js` runs the
-extension inside real ProseMirror and Lexical editors; `tools/welcome-test.js`
+extension inside real ProseMirror, Lexical and Quill editors; `tools/welcome-test.js`
 walks the first-run flow and checks it does not reopen on reinstall.
 
 ## Licence

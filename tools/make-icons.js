@@ -14,9 +14,10 @@ const zlib = require('zlib');
 const OUT = path.join(__dirname, '..', 'icons');
 const SIZES = [16, 32, 48, 128];
 
-const INK = [18, 22, 28];
-const MINT = [95, 211, 176];
-const DIM = [38, 48, 65];
+// ui.js paletiyle aynı: --o-ink, --o-jade, --o-edge.
+const INK = [21, 22, 27];
+const MINT = [111, 195, 162];
+const DIM = [58, 62, 74];
 
 function crc32(buf) {
     let c, table = [];

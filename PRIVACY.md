@@ -1,7 +1,7 @@
 # Örtü — Gizlilik Politikası
 
-**Son güncelleme:** 21 Aralık 2026
-**Sürüm:** 0.6.0
+**Son güncelleme:** 22 Aralık 2026
+**Sürüm:** 0.7.0
 
 ## Kısa cevap
 
@@ -47,7 +47,9 @@ cihazınızdan çıkmaz.
 | Denetim kaydı (yalnızca açarsanız) | `chrome.storage.local` | Siz silene kadar, en fazla 2000 satır | Kurumsal uyum raporlaması için |
 
 **Token haritası diske yazılmaz.** `chrome.storage.session` yalnızca bellekte
-tutulur ve tarayıcı kapandığında kaybolur. Popup'taki "Token haritasını sil"
+tutulur ve tarayıcı kapandığında kaybolur. Bir kopyası, açık olan yapay zeka
+sekmesinin belleğinde (sayfanın erişemediği yalıtık alanda) durur ve sekme
+kapanınca silinir; numaralamanın mesajlar arasında sürmesi için gereklidir. Popup'taki "Token haritasını sil"
 düğmesiyle istediğiniz an elle de silebilirsiniz.
 
 **Denetim kaydı içerik barındırmaz.** Varsayılan olarak kapalıdır. Açarsanız

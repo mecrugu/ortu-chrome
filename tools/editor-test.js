@@ -12,6 +12,7 @@ const PAGE = fs.readFileSync(path.join(ED, 'page.html'), 'utf8');
 const EDITORS = [
   { origin: 'https://chatgpt.com/', file: 'pm.js',  ad: 'ChatGPT benzeri / ProseMirror' },
   { origin: 'https://claude.ai/',   file: 'lex.js', ad: 'Claude benzeri / Lexical' },
+  { origin: 'https://gemini.google.com/', file: 'quill.js', ad: 'Gemini benzeri / Quill' },
 ];
 const METIN = 'Mi cliente María García (DNI 12345678Z) vive en Calle Mallorca 182, Barcelona. Teléfono +34 612 345 678.';
 const GERCEK = /María García|12345678Z|612 345 678|Mallorca/;
@@ -40,7 +41,8 @@ async function sayfaAc(ctx, { origin, file }) {
     const u = r.request().url();
     if (u === origin || u === origin.slice(0, -1)) {
       return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8',
-        body: PAGE.replace('<script src="BUNDLE"></script>', `<script>${bundle}</script>`) });
+        // İşlev şart: Quill paketi "$&" gibi replace kalıpları içeriyor.
+        body: PAGE.replace('<script src="BUNDLE"></script>', () => `<script>${bundle}</script>`) });
     }
     return r.abort();
   });
@@ -101,7 +103,7 @@ async function sayfaAc(ctx, { origin, file }) {
     const dom   = await page.evaluate(() => document.querySelector('[contenteditable="true"]').innerText);
     const giden = await page.evaluate(() => window.__sent);
 
-    ok('maskeli metin editör MODELİNE işledi', /\[KISI_1\]|\[DNI_NIE_1\]/.test(model), JSON.stringify(model.slice(0, 60)));
+    ok('maskeli metin editör MODELİNE işledi', /\[PERSONA_1\]|\[DNI_NIE_1\]/.test(model), JSON.stringify(model.slice(0, 60)));
     ok('modelde gerçek veri kalmadı', !GERCEK.test(model));
     ok('DOM ile model tutarlı', dom.trim() === model.trim());
     ok('site maskeli metni aldı', giden !== null && !GERCEK.test(giden), JSON.stringify(String(giden).slice(0, 60)));
@@ -118,7 +120,7 @@ async function sayfaAc(ctx, { origin, file }) {
     await page.waitForTimeout(1600);
     const modelE = await page.evaluate(() => window.__model());
     const gidenE = await page.evaluate(() => window.__sent);
-    ok('[Enter] maskeli metin modele işledi', /\[KISI_1\]|\[DNI_NIE_1\]/.test(modelE), JSON.stringify(modelE.slice(0, 55)));
+    ok('[Enter] maskeli metin modele işledi', /\[PERSONA_1\]|\[DNI_NIE_1\]/.test(modelE), JSON.stringify(modelE.slice(0, 55)));
     ok('[Enter] site maskeli metni aldı', gidenE !== null && !GERCEK.test(gidenE), JSON.stringify(String(gidenE).slice(0, 55)));
     await page.close();
   }

@@ -22,12 +22,23 @@
     // yalnızca bu nesne yenileniyor.
     let lang = 'tr';
     let labels = ORTU_LABELS;
+    let adlar = {};              // token adları, bkz. ortuTokenNames
     const T = (k) => ortuT(k, lang);
     const host = ortuHostOf(location.href);
 
-    // Kendi tetiklediğimiz gönderimi tekrar yakalamamak için tek seferlik bayrak.
-    let bypass = false;
+    // Kullanıcının az önce karar verdiği metin. Kendi tetiklediğimiz gönderim
+    // (ve sitenin onun üzerine kendi düğmesine tıklaması) yeniden yakalanmasın
+    // diye gerekli. Eskiden bu 250 ms'lik kör bir pencereydi: o sırada yazılan
+    // BAŞKA bir metin de denetlenmeden geçiyordu. Artık izin metnin kendisine
+    // bağlı; metin farklıysa süre dolmamış olsa da denetlenir.
+    let onay = null;             // { metin, son }
     let lastTyped = null;
+    // Bu sitede bu oturumda verilmiş token'lar. Numaralama buradan sürer ki
+    // ikinci mesajdaki kişi yine [KISI_1] olmasın. Asıl kopya service
+    // worker'da (chrome.storage.session, yalnızca bellek).
+    let harita = new Map();
+    let haritaYaziliyor = 0;
+    let kapaliUyariVerildi = false;
     // Açık tür kümesi yalnızca ayar değişince yeniden kuruluyor. Eskiden her
     // çağrıda kuruluyordu ve yazarken tarama her 600 ms'de bir çalıştığı için
     // uzun metinde gereksiz iş çıkarıyordu.
@@ -43,11 +54,44 @@
     function applySettings(raw) {
         settings = ortuMigrate(raw);
         siteOn = ortuSiteEnabled(settings, host);
+        // Koruma açıldıysa "kapalı" uyarısı yeniden verilebilir olmalı: aynı
+        // sayfada sonradan tekrar kapatılırsa yine sessiz kalmasın.
+        if (active()) kapaliUyariVerildi = false;
         enabledCache = null;   // profil değişmiş olabilir
         lang = ortuPickLang(settings, navigator.language);
         labels = ortuLabels(lang);
+        adlar = ortuTokenNames(lang);
         ORTU_UI.setLang(lang);
     }
+
+    // Service worker'a mesaj. Eklenti güncellenince açık sekmelerdeki eski
+    // betiğin chrome.* bağlantısı kopuyor ve sendMessage istisna atıyor;
+    // yakalanmazsa maskeleme yarıda kalıp mesaj alanda asılı duruyordu.
+    function mesaj(m, cb) {
+        try {
+            chrome.runtime.sendMessage(m, (res) => {
+                void chrome.runtime.lastError;
+                if (cb) cb(res);
+            });
+        } catch (_) {
+            if (cb) cb(null);
+        }
+    }
+
+    // Token haritasını service worker'daki asılla eşitler. Aynı site başka bir
+    // sekmede de açık olabilir; sekmeye her dönüşte tazeleniyor.
+    function haritaTazele() {
+        if (haritaYaziliyor) return;
+        mesaj({ type: 'ortu:get-map', host }, (res) => {
+            if (haritaYaziliyor || !res || !Array.isArray(res.entries)) return;
+            harita = new Map(res.entries);
+        });
+    }
+    haritaTazele();
+    window.addEventListener('focus', haritaTazele);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') haritaTazele();
+    });
 
     // ── Alan yardımcıları ────────────────────────────────────────────────────
 
@@ -200,10 +244,11 @@
 
     // Yazma tutmadı: gönderim durur, metin kullanıcıda kalır, maskeli hâli
     // panoya alınabilir. Kullanıcı ne olduğunu bilmeli.
-    function writeFailed(masked) {
-        ORTU_UI.toast(T('toast.writeFailed'), T('toast.copyMasked'), () => {
-            navigator.clipboard && navigator.clipboard.writeText(masked);
-        });
+    function writeFailed(masked, yapistirma) {
+        ORTU_UI.toast(T(yapistirma ? 'toast.pasteFailed' : 'toast.writeFailed'),
+            T('toast.copyMasked'), () => {
+                navigator.clipboard && navigator.clipboard.writeText(masked);
+            }, 12000, 'hata');
     }
 
     // Gönder düğmesine tıklandığında hangi alanın denetleneceğini bulur.
@@ -229,7 +274,7 @@
         const selectors = [
             'button[data-testid*="send" i]',
             'button[aria-label*="gönder" i]',
-            'button[aria-label*="enviar" i]',
+            'button[aria-label*="envia" i]',
             'button[aria-label*="send" i]',
             'button[type="submit"]',
             '[role="button"][aria-label*="send" i]',
@@ -301,7 +346,7 @@
         if (!settings.auditLog || !rep) return;
         try {
             const rec = ortuComplianceRecord(rep, meta);
-            if (rec) chrome.runtime.sendMessage({ type: 'ortu:audit', rec }, () => void chrome.runtime.lastError);
+            if (rec) mesaj({ type: 'ortu:audit', rec });
         } catch (_) { /* kayıt başarısız olursa akış bozulmaz */ }
     }
 
@@ -309,16 +354,21 @@
     // yalnızca bellekte tutulur, diske yazılmaz.
     function storeMap(map) {
         if (!map || !map.size) return;
-        chrome.runtime.sendMessage(
-            { type: 'ortu:store-map', host, entries: [...map.entries()] },
-            () => void chrome.runtime.lastError,
-        );
+        for (const [token, value] of map) harita.set(token, value);
+        haritaYaziliyor++;
+        mesaj({ type: 'ortu:store-map', host, entries: [...map.entries()] },
+            () => { haritaYaziliyor--; });
     }
+
+    const metinOnayli = (text) =>
+        !!onay && Date.now() < onay.son && norm(text) === onay.metin;
+    const onayla = (text) => { onay = { metin: norm(text), son: Date.now() + 800 }; };
 
     // ── 1. Gönderim koruması ─────────────────────────────────────────────────
 
     function submitGuard(event, el, resume) {
         const text = readValue(el);
+        if (metinOnayli(text)) return false;
         // Analiz preventDefault'tan ÖNCE çalışır: metin temizse veya motor hata
         // verirse gönderim hiç kesilmez. Kullanıcının mesajını rehin almıyoruz.
         let findings = [];
@@ -343,28 +393,32 @@
             (complianceStops(rep) && findings.length === 0)
         );
 
+        // Panel açıkken harita tazelenebilir; önizlemede görülen token ile
+        // giden token aynı kalsın diye bu kararın haritası sabitleniyor.
+        const onceki = new Map(harita);
+
         if (settings.sendMode === 'otomatik' && !forcePanel) {
-            const masked = ortuMask(text, findings, { style: settings.style, labels });
+            const masked = ortuMask(text, findings, { style: settings.style, labels, adlar, onceki });
             storeMap(masked.map);
             (async () => {
-            if (!await writeValue(el, masked.text)) return writeFailed(masked.text);
-            bump(findings.length);
-            logCompliance(rep, { action: 'send', masked: findings.length, kept: 0 });
-            // Otomatik modda panel açılmıyor ama uyum bulgusu varsa bildirimde
-            // anılıyor; yoksa kullanıcı yükümlülükten hiç haberdar olmaz.
-            const note = compSummary(rep);
-            ORTU_UI.toast(findings.length + T('toast.maskedSending') + (note ? ' · ' + note : ''));
-            setTimeout(() => resume(el), 30);
+                if (!await writeValue(el, masked.text)) return writeFailed(masked.text);
+                bump(findings.length);
+                logCompliance(rep, { action: 'send', masked: findings.length, kept: 0 });
+                // Otomatik modda panel açılmıyor ama uyum bulgusu varsa bildirimde
+                // anılıyor; yoksa kullanıcı yükümlülükten hiç haberdar olmaz.
+                const note = compSummary(rep);
+                ORTU_UI.toast(findings.length + T('toast.maskedSending') + (note ? ' · ' + note : ''));
+                setTimeout(() => resume(el), 30);
             })();
             return true;
         }
 
         ORTU_UI.showPanel({
-            text, findings, settings, labels, lang, reason: 'send',
+            text, findings, settings, labels, adlar, lang, onceki, reason: 'send',
             compliance: rep,
             onSettings: (patch) => saveSettings(patch),
             onConfirm: async (kept, s) => {
-                const masked = ortuMask(text, findings, { style: s.style, kept, labels });
+                const masked = ortuMask(text, findings, { style: s.style, kept, labels, adlar, onceki });
                 storeMap(masked.map);
                 // Yazma tutmazsa gönderim BAŞLAMAZ: kullanıcı onayladığı için
                 // maskelenmiş sanıp gerçek metni göndermemeli.
@@ -382,44 +436,53 @@
     // Gönderimi yeniden tetikle. Başarısız olursa mesaj KAYBOLMAZ: maskeli
     // metin alanda hazır bekler ve kullanıcıya Enter'a basması söylenir.
     function resumeByEnter(el) {
-        bypass = true;
+        onayla(readValue(el));
         el.focus();
         const opts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
         el.dispatchEvent(new KeyboardEvent('keydown', opts));
         el.dispatchEvent(new KeyboardEvent('keyup', opts));
-        setTimeout(() => { bypass = false; }, 250);
         // Denetim her durumda yapılır. Eskiden yalnızca olay iptal EDİLMEDİĞİNDE
         // yedek yol deneniyordu; oysa sayfa preventDefault çağırıp yine de
         // göndermeyebiliyor (düğme pasifse) ve mesaj sessizce asılı kalıyordu.
         setTimeout(() => {
             if (readValue(el).trim().length) {
                 const btn = findSendButton(el);
-                if (btn) { bypass = true; btn.click(); setTimeout(() => { bypass = false; }, 250); }
+                if (btn) btn.click();
                 else ORTU_UI.toast(T('toast.readyPressEnter'));
             }
         }, 220);
     }
 
     function resumeByClick(btn) {
-        return () => {
-            bypass = true;
+        return (el) => {
+            onayla(readValue(el));
             btn.click();
-            setTimeout(() => { bypass = false; }, 250);
         };
     }
 
     window.addEventListener('keydown', (e) => {
-        if (bypass || !active() || settings.sendMode === 'kapali') return;
+        // Panel karar beklerken odak editöre kaçabiliyor: Tab ile, ya da sohbet
+        // sitelerinin her tuşta odağı metin kutusuna geri çekmesiyle. Bu dal
+        // eskiden yalnızca "return" idi ve o anda basılan Enter ham metni
+        // gönderiyordu — kullanıcı daha panele cevap vermemişken.
+        if (ORTU_UI.isPanelOpen()) {
+            if (isEditable(e.target) && !e.metaKey && !e.ctrlKey && e.key !== 'Escape') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                ORTU_UI.focusPanel();
+            }
+            return;
+        }
+        if (!active() || settings.sendMode === 'kapali') return;
         if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
-        if (ORTU_UI.isPanelOpen()) return;
         const el = e.target;
         if (!isEditable(el)) return;
         submitGuard(e, el, resumeByEnter);
     }, true);
 
     window.addEventListener('click', (e) => {
-        if (bypass || !active() || settings.sendMode === 'kapali') return;
-        if (ORTU_UI.isPanelOpen()) return;
+        const panelAcik = ORTU_UI.isPanelOpen();
+        if (!panelAcik && (!active() || settings.sendMode === 'kapali')) return;
         const btn = e.target.closest && e.target.closest('button, [role="button"]');
         if (!btn) return;
         // DİKKAT: btn.type özelliği, nitelik yazılmamış her <button> için
@@ -429,7 +492,14 @@
                       (btn.getAttribute('aria-label') || '') + ' ' +
                       (btn.getAttribute('type') || '')).toLowerCase();
         // Tanımadığı düğmeye karışmaz. Enter yolu birincil, bu yol yedek.
-        if (!/send|gönder|enviar|submit/.test(hint)) return;
+        // "envia" Katalancayı da (Envia) kapsıyor, "enviar"ı zaten içeriyor.
+        if (!/send|gönder|envia|envoyer|submit/.test(hint)) return;
+        // Panel karar beklerken klavyeyle gönder düğmesine basılırsa da durur.
+        if (panelAcik) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
         const el = editableFor(btn);
         if (!el || !readValue(el).trim()) return;
         submitGuard(e, el, resumeByClick(btn));
@@ -457,27 +527,38 @@
             (complianceStops(rep) && findings.length === 0)
         );
 
+        const onceki = new Map(harita);
+
         if (settings.pasteMode === 'sessiz' && !forcePanel) {
-            const masked = ortuMask(text, findings, { style: settings.style, labels });
+            const masked = ortuMask(text, findings, { style: settings.style, labels, adlar, onceki });
             storeMap(masked.map);
             const before = readValue(el);
-            insertAtCursor(el, masked.text);
-            bump(findings.length);
-            logCompliance(rep, { action: 'paste', masked: findings.length, kept: 0 });
-            ORTU_UI.toast(findings.length + T('toast.masked'), T('toast.undo'), async () => {
-                if (!await writeValue(el, before + text)) writeFailed(before + text);
-            });
+            (async () => {
+                // Sonuç beklenmeden "maskelendi" deniyordu; yazma tutmadığında
+                // kullanıcı boş alana bakarken başarı bildirimi görüyordu.
+                if (!await insertAtCursor(el, masked.text)) return writeFailed(masked.text, true);
+                bump(findings.length);
+                logCompliance(rep, { action: 'paste', masked: findings.length, kept: 0 });
+                ORTU_UI.toast(findings.length + T('toast.masked'), T('toast.undo'), () => {
+                    // Yalnızca yapıştırılan parça geri alınır. Metin satır
+                    // ortasına girmiş ya da ardından yazılmış olabilir.
+                    const simdi = readValue(el);
+                    const i = simdi.indexOf(masked.text);
+                    writeValue(el, i < 0 ? before + text
+                        : simdi.slice(0, i) + text + simdi.slice(i + masked.text.length));
+                });
+            })();
             return;
         }
 
         ORTU_UI.showPanel({
-            text, findings, settings, labels, lang, reason: 'paste',
+            text, findings, settings, labels, adlar, lang, onceki, reason: 'paste',
             compliance: rep,
             onSettings: (patch) => saveSettings(patch),
             onConfirm: async (kept, s) => {
-                const masked = ortuMask(text, findings, { style: s.style, kept, labels });
+                const masked = ortuMask(text, findings, { style: s.style, kept, labels, adlar, onceki });
                 storeMap(masked.map);
-                if (!await insertAtCursor(el, masked.text)) return writeFailed(masked.text);
+                if (!await insertAtCursor(el, masked.text)) return writeFailed(masked.text, true);
                 bump(findings.length - kept.size);
                 logCompliance(rep, { action: 'paste', masked: findings.length - kept.size, kept: kept.size });
             },
@@ -507,22 +588,39 @@
     // güven üreten tek durum buydu. Artık sayfa başına BİR KEZ haber
     // veriliyor — metne dokunulmadan, hiç tarama yapılmadan. Tekrarı yok:
     // korumayı bilerek kapatmış olana dırdır etmemek gerekiyor.
-    let kapaliUyariVerildi = false;
-
+    // (Bayrak yukarıda: applySettings koruma açılınca sıfırlıyor.)
     function kapaliUyari(el) {
         if (kapaliUyariVerildi || ORTU_UI.isPanelOpen()) return;
         const text = readValue(el);
         if (!text || text.length < settings.minLength) return;
         kapaliUyariVerildi = true;
-        const genelKapali = !settings.enabled;
-        ORTU_UI.showBadge(el, T(genelKapali ? 'badge.allOff' : 'badge.siteOff'), () => {
-            const yeni = genelKapali
-                ? { ...settings, enabled: true }
-                : { ...settings, perSite: { ...(settings.perSite || {}), [host]: true } };
-            chrome.storage.local.set({ settings: ortuMigrate(yeni) }, () => {
-                ORTU_UI.toast(T('toast.turnedOn'));
-            });
+        ORTU_UI.showBadge(el, T(!settings.enabled ? 'badge.allOff' : 'badge.siteOff'), () => {
+            // İkisi birden kapalı olabilir. Yalnızca genel anahtarı açmak
+            // "koruma açıldı" deyip siteyi kapalı bırakırdı.
+            const yeni = { ...settings, enabled: true };
+            if (!ortuSiteEnabled(yeni, host)) {
+                yeni.perSite = { ...(settings.perSite || {}), [host]: true };
+            }
+            saveSettings(yeni);
+            applySettings(settings);
+            ORTU_UI.toast(T('toast.turnedOn'));
+            // Kutuda duran metin kapalıyken yazıldı ve hiç denetlenmedi:
+            // bir sonraki tuşu beklemeden şimdi bak.
+            tara(el);
         }, 'kapali');
+    }
+
+    // Metne DOKUNULMAZ; yalnızca ne bulunduğu gösterilir.
+    function tara(el) {
+        if (ORTU_UI.isPanelOpen() || !settings.typingHints) return;
+        const text = readValue(el);
+        let findings = [];
+        try { findings = analyze(text); } catch (_) { return; }
+        if (!ortuShouldIntercept(text, findings, settings)) return ORTU_UI.hideBadge();
+        const s = ortuSummarize(findings, labels);
+        const sert = findings.some((f) => ORTU_HARD_IDS.includes(f.entity));
+        ORTU_UI.showBadge(el, s.total + ' · ' + ortuGroupText(s.groups, 2),
+            () => maskField(el), sert ? 'sert' : null);
     }
 
     window.addEventListener('input', (e) => {
@@ -532,16 +630,7 @@
         if (!active()) return kapaliUyari(el);
         if (!settings.typingHints) return;
         clearTimeout(typingTimer);
-        typingTimer = setTimeout(() => {
-            if (ORTU_UI.isPanelOpen()) return;
-            const text = readValue(el);
-            let findings = [];
-            try { findings = analyze(text); } catch (_) { return; }
-            if (!ortuShouldIntercept(text, findings, settings)) return ORTU_UI.hideBadge();
-            const s = ortuSummarize(findings, labels);
-            // Metne DOKUNULMAZ; yalnızca ne bulunduğu gösterilir.
-            ORTU_UI.showBadge(el, s.total + ' · ' + ortuGroupText(s.groups, 2), () => maskField(el));
-        }, 600);
+        typingTimer = setTimeout(() => { if (active()) tara(el); }, 600);
     }, true);
 
     window.addEventListener('scroll', () => ORTU_UI.hideBadge(), true);
@@ -558,14 +647,15 @@
         if (!findings.length && !complianceStops(rep)) {
             return ORTU_UI.toast(T('toast.nothingFound'));
         }
+        const onceki = new Map(harita);
         ORTU_UI.showPanel({
-            text, findings, settings, labels, lang, reason: 'field',
+            text, findings, settings, labels, adlar, lang, onceki, reason: 'field',
             compliance: rep,
             onSettings: (patch) => saveSettings(patch),
             onConfirm: async (kept, s) => {
-                const masked = ortuMask(text, findings, { style: s.style, kept, labels });
+                const masked = ortuMask(text, findings, { style: s.style, kept, labels, adlar, onceki });
                 storeMap(masked.map);
-                if (!await writeValue(target, masked.text)) return writeFailed(masked.text);
+                if (!await writeValue(target, masked.text)) return writeFailed(masked.text, true);
                 bump(findings.length - kept.size);
                 logCompliance(rep, { action: 'field', masked: findings.length - kept.size, kept: kept.size });
             },
@@ -577,9 +667,9 @@
         const sel = String(window.getSelection());
         if (!sel.trim()) return ORTU_UI.toast(T('toast.selectTextFirst'));
         if (!ortuHasTokens(sel)) return ORTU_UI.toast(T('toast.noTokens'));
-        chrome.runtime.sendMessage({ type: 'ortu:get-map', host }, (res) => {
-            if (chrome.runtime.lastError) return;
-            const map = new Map(res && res.entries || []);
+        mesaj({ type: 'ortu:get-map', host }, (res) => {
+            // Service worker'a ulaşılamazsa sayfadaki kopya yeterli.
+            const map = res && Array.isArray(res.entries) ? new Map(res.entries) : harita;
             const decoded = ortuDecode(sel, map);
             if (decoded === sel) return ORTU_UI.toast(T('toast.noMapping'));
             showDecoded(decoded);
@@ -608,12 +698,14 @@
     function saveSettings(patch) {
         settings = ortuMigrate({ ...settings, ...patch });
         enabledCache = null;
-        chrome.storage.local.set({ settings }, () => void chrome.runtime.lastError);
+        try {
+            chrome.storage.local.set({ settings }, () => void chrome.runtime.lastError);
+        } catch (_) { /* eklenti güncellendi; ayar bu sayfa için geçerli kalır */ }
     }
 
     // Yalnızca TOPLAM sayı tutulur. İçerik hiçbir zaman saklanmaz.
     function bump(n) {
         if (!n) return;
-        chrome.runtime.sendMessage({ type: 'ortu:count', n }, () => void chrome.runtime.lastError);
+        mesaj({ type: 'ortu:count', n });
     }
 })();

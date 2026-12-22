@@ -53,12 +53,12 @@ const ok=(ad,iyi,ek)=>{console.log(`  ${iyi?'✓':'✗'} ${ad}${ek?' → '+ek:''
   const cipler = await p.locator('#chips .chip').allTextContents();
   ok('yakalananlar rozet olarak listelendi', cipler.length >= 5, cipler.join(' | '));
   const cikti = await p.locator('#out').textContent();
-  ok('maskeli çıktı jetonlu', /\[KISI_1\]|\[DNI_NIE_1\]/.test(cikti), JSON.stringify(cikti.slice(0,52)));
+  ok('maskeli çıktı jetonlu', /\[PERSONA_1\]|\[DNI_NIE_1\]/.test(cikti), JSON.stringify(cikti.slice(0,52)));
   ok('gerçek değer çıktıda kalmadı', !/María García|12345678Z/.test(cikti));
   ok('sınırlar uyarısı görünüyor', /no todos los datos personales/i.test(await p.locator('section[data-step="3"] .note').textContent()));
   await p.locator('#try').fill('Mi amigo Joaquín Ruiz vive en Calle Mayor 3.');
   await p.waitForTimeout(400);
-  ok('kullanıcı yazınca canlı güncelleniyor', /\[KISI_1\]/.test(await p.locator('#out').textContent()));
+  ok('kullanıcı yazınca canlı güncelleniyor', /\[PERSONA_1\]/.test(await p.locator('#out').textContent()));
   await p.screenshot({path:'wel-3.png'});
 
   // 4. adım

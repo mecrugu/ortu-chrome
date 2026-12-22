@@ -200,8 +200,12 @@ function ortuProviderFor(host) {
 
 // ─── 4. AI Act Art. 5: yasak uygulamalar ────────────────────────────────────
 //
-// Bunlar 2 Şubat 2025'ten beri yürürlükte ve istisnası yok. Bir kullanım
-// buraya düşüyorsa sorun "riski yönet" değil, "yapma" demektir.
+// Bunlar 2 Şubat 2025'ten beri uygulanıyor. Bazı bentlerin dar istisnaları var
+// (ör. 5(1)(f)'de tıbbi ve güvenlik amaçlı kullanım); ipucu metninde anılıyor.
+// Bir kullanım buraya düşüyorsa sorun "riski yönet" değil, "yapma" demektir.
+//
+// EKSİK: Tüzük (AB) 2026/1744 ile eklenen ve 2 Aralık 2026'da uygulanmaya
+// başlayan yeni yasaklar burada YOK.
 
 const ORTU_AIACT_PROHIBITED = [
     {
@@ -217,7 +221,7 @@ const ORTU_AIACT_PROHIBITED = [
     },
     {
         code: 'emotion-work', article: '5(1)(f)', label: 'İşyeri/eğitimde duygu tanıma',
-        hint: 'Çalışanların veya öğrencilerin duygularını yapay zekayla çıkarmak yasak.',
+        hint: 'Çalışanların veya öğrencilerin duygularını yapay zekayla çıkarmak yasak; tıbbi ve güvenlik amaçlı kullanım istisna.',
         cues: [
             'çalışanların duygu', 'personelin ruh hali', 'öğrencilerin duygu',
             'duygu tanıma sistem', 'çalışan motivasyonunu yüzünden',
@@ -279,6 +283,8 @@ const ORTU_AIACT_PROHIBITED = [
 // Yasak değil ama yükümlülük yoğun: risk yönetimi, veri yönetişimi, kayıt,
 // insan gözetimi, doğruluk ve sağlamlık. Kullanıcı burada çoğu zaman
 // "deployer" (dağıtıcı) konumunda ve Art. 26 yükümlülükleri doğuyor.
+// Uygulama tarihi 2 Ağustos 2026'dan 2 Aralık 2027'ye ertelendi:
+// Tüzük (AB) 2026/1744, https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202601744
 
 const ORTU_AIACT_HIGH_RISK = [
     {
@@ -405,7 +411,7 @@ const ORTU_AIACT_HIGH_RISK = [
 const ORTU_AIACT_TRANSPARENCY = [
     {
         code: 'synthetic-content', article: '50(2)', label: 'Üretilen içeriğin işaretlenmesi',
-        hint: 'Yapay zekayla üretilen metin, görsel, ses ve videonun makine okunur biçimde işaretlenmesi gerekir.',
+        hint: 'Makine okunur işaretleme sağlayıcının yükümlülüğüdür. Kamuyu ilgilendiren konularda metin yayımlıyorsan, insan denetiminden geçmedikçe ve biri editoryal sorumluluk üstlenmedikçe açıklama gerekir (Art. 50(4)).',
         cues: [
             'blog yazısı yaz', 'makale yaz', 'sosyal medya paylaşımı yaz', 'haber metni yaz',
             'basın bülteni yaz', 'write an article', 'write a blog post', 'draft a press release',
@@ -675,14 +681,15 @@ function ortuAiActAssess(text, host, opts) {
         duties.push({
             article: '5', label: 'Yasak uygulama',
             text: 'Bu kullanım Art. 5 kapsamında yasaklanmış bir uygulamaya benziyor. Yasak 2 Şubat 2025\'ten ' +
-                  'beri yürürlükte ve istisnası yok. Devam etmeden önce hukuki değerlendirme alınmalı.',
+                  'beri uygulanıyor; istisnaları çok dar. Devam etmeden önce hukuki değerlendirme alınmalı.',
         });
     }
     if (highRisk.length && role === 'deployer') {
         duties.push({
             article: '26', label: 'Dağıtıcı yükümlülükleri',
             text: 'Yüksek riskli bir alanda dağıtıcı olarak: kullanım talimatlarına uyma, insan gözetimi atama, ' +
-                  'girdi verisinin amaca uygunluğunu sağlama ve kayıt tutma yükümlülükleriniz doğar.',
+                  'girdi verisinin amaca uygunluğunu sağlama ve kayıt tutma yükümlülükleriniz doğar. Annex III ' +
+                  'sistemleri için 2 Aralık 2027\'den itibaren uygulanır (Tüzük 2026/1744).',
         });
         duties.push({
             article: '27', label: 'Temel haklar etki değerlendirmesi',

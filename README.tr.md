@@ -21,10 +21,10 @@ hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
   silinir.
 - **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 28 kural.
   Varsayılan olarak kapalı.
-- **207 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
-  ayrıca gerçek ProseMirror ve Lexical editörleriyle uçtan uca koşum.
+- **242 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+  ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v0.6.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v0.7.0. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -51,11 +51,11 @@ maskeleneceğini gösteren tek bir pencere açılır:
       Tümü maskelenecek        tümünü maskele · tümünü açık bırak
 
  ☑  Ada Yılmaz
-    Kişi        ▬▬▬▬▬ %90                                 KISI
+    Kişi        ▬▬▬▬▬ %90                             [KISI_1]
  ☑  10000000146
-    TC Kimlik   ▬▬▬▬▬ %95                            TC_KIMLIK
+    TC Kimlik   ▬▬▬▬▬ %95                        [TC_KIMLIK_1]
  ☑  Çınar Sokak No: 5 Düzce
-    Adres       ▬▬▬▬▭ %85                                ADRES
+    Adres       ▬▬▬▬▭ %85                            [ADRES_1]
 
  ▾ Gidecek metin
    Müvekkilim [KISI_1] (TC [TC_KIMLIK_1]), [ADRES_1] adresinde
@@ -68,7 +68,7 @@ Yukarıdaki veriler kurgusaldır.
 
 **Gidecek metin** bloğu son kontroldür: yapay zekâya tam olarak ne ulaşacağını
 gösterir. Bir satırın işaretini kaldırdığın anda blok yeniden hesaplanır, o veri
-üstü çizili görünür ve kırmızı **açık gidecek** uyarısı alır. Yani göndermeden
+üstü çizili görünür ve **açık gidecek** uyarısı alır. Yani göndermeden
 önce hem "ne bulundu" hem "ne gidiyor" listesini görürsün.
 
 **Neden gönderim anı?** Elle yazdığın veri yalnızca buradan geçer ve veri tam o
@@ -120,7 +120,7 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # dört takımda 175 test, bağımlılık yok
+npm test          # dört takımda 188 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -270,7 +270,7 @@ Politikanın tamamı, üç dilde: <https://mecrugu.github.io/ortu-chrome/>
   dışı.
 - **Dosya yükleme kapsam dışı.** Siteye dosya olarak eklenen belge denetlenmez.
 - **Gerçek editör testi var, gerçek site testi yok.** `tools/editor-test.js`
-  gerçek ProseMirror ve Lexical kurup eklentiyi içlerinde çalıştırıyor ve
+  gerçek ProseMirror, Lexical ve Quill kurup eklentiyi içlerinde çalıştırıyor ve
   editörün DOM'unu değil **iç modelini** ölçüyor. Ama bunlar sitelerin kendisi
   değil: ChatGPT veya Claude arayüzünü değiştirdiğinde gönder düğmesi
   eşleştirmesi yine kayabilir. Enter yolu birincil olduğu için bu durumda da
@@ -309,9 +309,9 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # dört takımda 175 test, bağımlılık yok
+npm test              # dört takımda 188 test, bağımlılık yok
 npm i -D jsdom
-npm run test:dom      # 32 DOM testi
+npm run test:dom      # 54 DOM testi
 ```
 
 **Birim testleri** (`test.js`) — sağlama doğrulayıcıları (TC, IBAN, Luhn, VKN),
@@ -342,7 +342,7 @@ giden metinde, önizlemede, sayfanın okuyabildiği DOM'da, kalıcı depoda ve
 konsolda bulunmadığı doğrulanıyor.
 
 **Tarayıcı koşum takımları** (Playwright gerektirir) — `tools/editor-test.js`
-eklentiyi gerçek ProseMirror ve Lexical editörlerinin içinde çalıştırır;
+eklentiyi gerçek ProseMirror, Lexical ve Quill editörlerinin içinde çalıştırır;
 `tools/welcome-test.js` ilk açılış akışını gezer ve yeniden kurulumda tekrar
 açılmadığını denetler.
 

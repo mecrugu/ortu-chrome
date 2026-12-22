@@ -167,9 +167,23 @@ function ortuMigrate(settings) {
 // `text` Türkçe kanonik metin olarak KALIYOR: mevcut testler ve dil katmanı
 // yüklenmemiş ortamlar onu kullanıyor. `key` dil katmanındaki karşılığıdır;
 // arayüz onu tercih eder.
-function ortuProtectionSummary(settings) {
+//
+// `yer` verilirse özet O SİTE için konuşur: { host, kapsamda }. Bu olmadan
+// popup, Örtü'nün kapalı olduğu bir sitede bile "korunuyor" diyordu — genel
+// ayarı okuyup siteye hiç bakmıyordu.
+function ortuProtectionSummary(settings, yer) {
     const s = ortuMigrate(settings);
     if (!s.enabled) return { level: 'kapali', key: 'status.off', text: 'Örtü kapalı' };
+    if (yer && yer.host) {
+        if (yer.kapsamda === false) {
+            return { level: 'disarida', key: 'status.notCovered',
+                     text: 'Bu site kapsam dışında. Burada hiçbir şey denetlenmiyor' };
+        }
+        if (!ortuSiteEnabled(s, yer.host)) {
+            return { level: 'kapali', key: 'status.siteOff',
+                     text: 'Örtü bu sitede kapalı. Burada hiçbir şey denetlenmiyor' };
+        }
+    }
     const paste = s.pasteMode !== 'kapali';
     const send = s.sendMode !== 'kapali';
     if (!paste && !send) {
@@ -282,8 +296,11 @@ function ortuStarMask(value) {
  * Seçili stile göre metni maskeler.
  * @param {string} text
  * @param {Array} findings
- * @param {{style?:string, kept?:Set<number>|number[], labels?:Object}} opts
- * @returns {{text:string, map:Map<string,string>}}  map yalnızca token stilinde dolu
+ * @param {{style?:string, kept?:Set<number>|number[], labels?:Object,
+ *          onceki?:Map<string,string>, adlar?:Object}} opts
+ *   onceki: oturumdaki token haritası, adlar: seçili dildeki token adları
+ * @returns {{text:string, map:Map<string,string>, parcalar:Array}}
+ *   map yalnızca token stilinde dolu; parcalar bkz. ortuTokenize
  */
 function ortuMask(text, findings, opts) {
     const o = opts || {};
@@ -293,22 +310,28 @@ function ortuMask(text, findings, opts) {
 
     if (style === 'token') {
         // Token üretimi motorda: numaralandırma ve geri çözme tek yerde kalsın.
-        return ortuTokenize(text, findings, isKept);
+        return ortuTokenize(text, findings, isKept, o.onceki, o.adlar);
     }
 
     const L = o.labels || (typeof ORTU_LABELS !== 'undefined' ? ORTU_LABELS : {});
-    let out = '', pos = 0;
+    const parcalar = [];
+    let pos = 0;
     for (const f of findings) {
         if (f.start < pos) continue;
-        out += text.slice(pos, f.start);
+        if (f.start > pos) parcalar.push({ tur: 'duz', metin: text.slice(pos, f.start) });
         const idx = typeof f.index === 'number' ? f.index : -1;
-        if (isKept(idx)) out += text.slice(f.start, f.end);
-        else if (style === 'yildiz') out += ortuStarMask(f.value);
-        else out += '<' + (L[f.entity] || f.entity) + '>';
+        const acik = isKept(idx);
+        parcalar.push({
+            tur: acik ? 'acik' : 'maske',
+            metin: acik ? text.slice(f.start, f.end)
+                : style === 'yildiz' ? ortuStarMask(f.value)
+                : '<' + (L[f.entity] || f.entity) + '>',
+            entity: f.entity, index: idx,
+        });
         pos = f.end;
     }
-    out += text.slice(pos);
-    return { text: out, map: new Map() };
+    if (pos < text.length) parcalar.push({ tur: 'duz', metin: text.slice(pos) });
+    return { text: parcalar.map((p) => p.metin).join(''), map: new Map(), parcalar };
 }
 
 if (typeof module !== 'undefined' && module.exports) {

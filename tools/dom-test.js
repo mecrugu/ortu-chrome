@@ -555,6 +555,231 @@ test('kapalıyken kısa metinde uyarı verilmez', async () => {
     assert.ok(!q(state, '.badge'));
 });
 
+test('iki anahtar da kapalıyken rozet ikisini birden açar', async () => {
+    // Yalnızca genel anahtarı açmak "koruma açıldı" deyip siteyi kapalı
+    // bırakıyordu.
+    const { w, state } = build({ settings: { enabled: false, ...KAPALI_SITE } });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    q(state, '.badge').click();
+    await wait(10);
+    assert.equal(state.local.settings.enabled, true);
+    assert.equal(state.local.settings.perSite['chatgpt.com'], true);
+    assert.ok(enter(ta).defaultPrevented, 'artık gerçekten korumalı');
+});
+
+test('rozetten açınca kutuda duran metin hemen taranır', async () => {
+    const { w, state } = build({ settings: KAPALI_SITE });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    q(state, '.badge.off').click();
+    await wait(10);
+    const badge = q(state, '.badge');
+    assert.ok(badge && !badge.classList.contains('off'), 'bir sonraki tuş beklenmemeli');
+    assert.match(badge.textContent, /^\d/);
+});
+
+test('aynı sayfada yeniden kapatılırsa uyarı yeniden verilir', async () => {
+    const { w, state } = build({ settings: KAPALI_SITE });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    const yaz = () => ta.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    const degistir = (acik) => state.onChanged({ settings: {
+        newValue: { lang: 'tr', perSite: { 'chatgpt.com': acik } } } }, 'local');
+    ta.value = KIRLI;
+    yaz();
+    w.dispatchEvent(new w.Event('scroll'));
+    degistir(true);
+    degistir(false);
+    yaz();
+    assert.ok(q(state, '.badge.off'));
+});
+
+// ─── Panel karar beklerken ───────────────────────────────────────────────────
+//
+// Panel açıkken dinleyiciler "return" ediyordu: odak editöre kaçtığında basılan
+// Enter, kullanıcı panele hiç cevap vermeden ham metni gönderiyordu.
+
+test('panel açıkken editörde Enter siteye ulaşmaz', () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    let siteGordu = false;
+    w.addEventListener('keydown', () => { siteGordu = true; }, true);
+    ta.focus();
+    assert.ok(enter(ta).defaultPrevented);
+    assert.ok(!siteGordu, 'ham metin gönderilebilirdi');
+    assert.equal(state.root.activeElement.textContent, 'Maskele ve gönder', 'odak panele dönmeli');
+});
+
+test('panel açıkken gönder düğmesine tıklama siteye ulaşmaz', () => {
+    const { w } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    let siteGordu = false;
+    w.addEventListener('click', () => { siteGordu = true; }, true);
+    const ev = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+    w.document.getElementById('send').dispatchEvent(ev);
+    assert.ok(ev.defaultPrevented);
+    assert.ok(!siteGordu);
+});
+
+test('Tab panelin içinde döner', () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    const n = state.root.querySelectorAll('.panel button, .panel input, .panel summary').length;
+    for (let i = 0; i < n + 3; i++) {
+        const ev = new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        w.dispatchEvent(ev);
+        assert.ok(ev.defaultPrevented);
+        assert.ok(state.root.activeElement, i + '. Tab panelden çıktı');
+        assert.ok(!state.root.activeElement.closest('.opts'), 'gizli ayarlara odak gitmemeli');
+    }
+});
+
+test('basılı tutulan Enter paneli okunmadan onaylamaz', () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    const ev = new w.KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+    w.dispatchEvent(ev);
+    assert.ok(ev.defaultPrevented);
+    assert.ok(panel(state));
+});
+
+test('vazgeçince odak yazılan alana döner', () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    ta.focus();
+    enter(ta);
+    q(state, '.x').click();
+    assert.equal(w.document.activeElement, ta);
+});
+
+test('gönderim izni o metne özel: hemen ardından yazılan başka metin denetlenir', async () => {
+    // Eskiden onaydan sonra 250 ms boyunca HER metin denetimsiz geçiyordu.
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    buttonByText(state, 'Maskesiz gönder').click();
+    assert.ok(!enter(ta).defaultPrevented, 'onaylanan metin geçmeli');
+    ta.value = 'Karşı taraf Mehmet Kaya, tel 0532 765 43 21';
+    assert.ok(enter(ta).defaultPrevented, 'onaylanmamış metin geçmemeli');
+});
+
+// ─── Token haritası mesajlar arasında ────────────────────────────────────────
+
+test('ikinci mesajdaki başka kişi aynı token\'ı almaz', async () => {
+    const { w, state } = build({ settings: { sendMode: 'otomatik' } });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    const gonder = async (metin) => { ta.value = metin; enter(ta); await wait(300); return ta.value; };
+    assert.match(await gonder('Müvekkilim Ada Yılmaz ile görüştüm'), /\[KISI_1\]/);
+    assert.match(await gonder('Karşı taraf Mehmet Kaya ile görüştüm'), /\[KISI_2\]/);
+    assert.match(await gonder('Müvekkilim Ada Yılmaz aradı'), /\[KISI_1\]/, 'aynı kişi aynı kalmalı');
+    const harita = new Map(state.messages.filter((m) => m.type === 'ortu:store-map').flatMap((m) => m.entries));
+    assert.equal(harita.get('[KISI_1]'), 'Ada Yılmaz');
+    assert.equal(harita.get('[KISI_2]'), 'Mehmet Kaya');
+});
+
+test('sayfa yenilense de numaralama oturumdaki haritadan sürer', async () => {
+    const { w, state } = build();
+    state.map = [['[KISI_1]', 'Ada Yılmaz'], ['[KISI_2]', 'Mehmet Kaya']];
+    w.dispatchEvent(new w.Event('focus'));
+    const ta = w.document.getElementById('ta');
+    ta.value = 'Müvekkilim Elif Demir ile Mehmet Kaya görüştü';
+    enter(ta);
+    assert.match(preview(state), /\[KISI_3\]/);
+    assert.match(preview(state), /\[KISI_2\]/);
+    assert.ok(!preview(state).includes('[KISI_1]'));
+});
+
+// ─── Eklenti güncellenince açık kalan sekme ──────────────────────────────────
+
+test('service worker bağlantısı kopmuşsa bile maskeleme tamamlanır', async () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    w.chrome.runtime.sendMessage = () => { throw new Error('Extension context invalidated.'); };
+    buttonByText(state, 'Maskele ve gönder').click();
+    await wait(300);
+    assert.match(ta.value, /\[TC_KIMLIK_1\]/);
+    for (const s of SIRLAR) assert.ok(!ta.value.includes(s));
+});
+
+// ─── Sessiz yapıştırma dürüst mü ─────────────────────────────────────────────
+
+test('sessiz yapıştırmada yazma tutmazsa "maskelendi" denmez', async () => {
+    const { w, state } = build({ settings: { pasteMode: 'sessiz' } });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    Object.defineProperty(ta, 'value', { get: () => '', set: () => { } });
+    w.document.execCommand = () => true;
+    paste(ta, KIRLI);
+    await wait(1500);
+    const t = q(state, '.toast');
+    assert.ok(t.classList.contains('hata'), t.textContent);
+    assert.ok(!/maskelendi/.test(t.textContent));
+    assert.ok(!state.messages.some((m) => m.type === 'ortu:count'), 'sayaç da artmamalı');
+});
+
+test('geri al yalnızca yapıştırılan parçayı geri çevirir', async () => {
+    const { w, state } = build({ settings: { pasteMode: 'sessiz' } });
+    await wait(0);
+    const ta = w.document.getElementById('ta');
+    ta.value = 'Baş  son';
+    ta.focus();
+    ta.setSelectionRange(4, 4);
+    paste(ta, 'ada.yilmaz@ornek.com');
+    await wait(100);
+    assert.equal(ta.value, 'Baş [EPOSTA_1] son');
+    buttonByText(state, 'geri al').click();
+    await wait(300);
+    assert.equal(ta.value, 'Baş ada.yilmaz@ornek.com son');
+});
+
+// ─── Panel dili ve şeritler ──────────────────────────────────────────────────
+
+test('panelde seçili dilin dışında metin yok', () => {
+    // Genel kural: Türkçe tablodaki bir arayüz metni İngilizce ve İspanyolca
+    // panelde geçmemeli. "Maskeleme stili" ve "<Kişi>" böyle kalmıştı.
+    const { ORTU_STRINGS } = require(path.join(ROOT, 'src/i18n.js'));
+    for (const dil of ['en', 'es']) {
+        const { w, state } = build({ settings: { lang: dil, gdprMode: true, aiActMode: true } });
+        const ta = w.document.getElementById('ta');
+        ta.value = KIRLI;
+        enter(ta);
+        const metin = panel(state).textContent;
+        for (const [k, v] of Object.entries(ORTU_STRINGS.tr)) {
+            if (!/^(ui|style|popup\.style|comp|panel|entity)/.test(k) || v.length < 5) continue;
+            if (Object.values(ORTU_STRINGS[dil]).some((d) => d.includes(v))) continue;
+            assert.ok(!metin.includes(v), dil + ' panelinde Türkçe: ' + v);
+        }
+    }
+});
+
+test('satırdaki şerit ile gidecek metindeki token aynı', () => {
+    const { w, state } = build();
+    const ta = w.document.getElementById('ta');
+    ta.value = KIRLI;
+    enter(ta);
+    const seritler = [...state.root.querySelectorAll('.row .tag')].map((n) => n.textContent);
+    assert.ok(seritler.length >= 5);
+    for (const s of seritler) assert.ok(preview(state).includes(s), s);
+});
+
 // ─── Komutlar ────────────────────────────────────────────────────────────────
 
 test('alanı maskele komutu paneli açar', () => {

@@ -210,7 +210,7 @@ async function bump(n) {
     const total = maskedTotal + count;
     await chrome.storage.local.set({ maskedTotal: total });
     chrome.action.setBadgeText({ text: total > 999 ? '999+' : String(total) });
-    chrome.action.setBadgeBackgroundColor({ color: '#1f7a63' });
+    chrome.action.setBadgeBackgroundColor({ color: '#2F6B55' });
     return total;
 }
 

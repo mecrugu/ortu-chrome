@@ -603,6 +603,87 @@ test('welcome.html gerekli betikleri doğru sırada yüklüyor', () => {
     assert.deepEqual(sira, beklenen, 'betik sırası motorun yüklenme sırasına uymuyor');
 });
 
+test('koruma özeti siteye bakar: site kapalıysa "korunuyor" demez', () => {
+    // Popup, Örtü'nün kapalı olduğu Gemini'de bile "Yapıştırma ve gönderim
+    // korunuyor" yazıyordu; sorun iki oturum boyunca bu yüzden bulunamadı.
+    const s = { ...ORTU_DEFAULTS, perSite: { 'gemini.google.com': false } };
+    assert.equal(ortuProtectionSummary(s, { host: 'chatgpt.com', kapsamda: true }).level, 'tam');
+    assert.equal(ortuProtectionSummary(s, { host: 'gemini.google.com', kapsamda: true }).key, 'status.siteOff');
+    assert.equal(ortuProtectionSummary(s, { host: 'ornek.com', kapsamda: false }).key, 'status.notCovered');
+    assert.equal(ortuProtectionSummary({ ...s, enabled: false }, { host: 'gemini.google.com' }).key, 'status.off');
+});
+
+test('token numarası önceki haritadan ve metindeki token\'lardan sürer', () => {
+    const maskele = (t, onceki) => ortuMask(t, detect(t), { onceki });
+    const ilk = maskele('Müvekkilim Ada Yılmaz geldi');
+    const ikinci = maskele('Müvekkilim Elif Demir geldi', ilk.map);
+    assert.match(ikinci.text, /\[KISI_2\]/);
+    // Haritada olmasa da metinde duran bir token'ın numarası doludur.
+    assert.match(maskele('[KISI_4] ile müvekkilim Elif Demir geldi').text, /^\[KISI_4\].*\[KISI_5\]/);
+});
+
+test('token adları seçili dilde, ASCII, benzersiz ve geri çevrilebilir', () => {
+    const { ortuTokenNames } = require('./src/i18n.js');
+    const { ortuDecode, ortuAsciiKey } = require('./engine/tokenize.js');
+    const t = 'Müvekkilim Ada Yılmaz, TC 10000000146, tel 0532 123 45 67, ada@ornek.com, ' +
+        'Çınar Sokak No: 5 Düzce, IBAN TR330006100519786457841326, 2024/1234 E.';
+    const hepsi = { ...ORTU_DEFAULTS, profile: 'tumu' };
+    for (const dil of ['tr', 'en', 'es']) {
+        const adlar = ortuTokenNames(dil);
+        const son = ORTU_ALL_ENTITIES.map((e) => adlar[e] || ortuAsciiKey(e));
+        assert.equal(new Set(son).size, son.length, dil + ': iki tür aynı adı paylaşıyor');
+        for (const a of son) assert.match(a, /^[A-Z][A-Z0-9_]*[A-Z]$/, dil + ': ' + a);
+        const m = ortuMask(t, detect(t, hepsi), { adlar });
+        assert.equal(ortuDecode(m.text, m.map), t);
+        // İkinci geçiş token'ları yeni veri sanmamalı.
+        assert.equal(ortuMask(m.text, detect(m.text, hepsi), { adlar }).text, m.text, dil);
+    }
+    assert.match(ortuMask(t, detect(t), { adlar: ortuTokenNames('en') }).text, /\[PERSON_1\].*\[TURKISH_ID_1\]/);
+});
+
+test('maskeli metnin dilimleri birleşince metnin kendisi çıkar', () => {
+    const t = 'Müvekkilim Ada Yılmaz, TC 10000000146, tel 0532 123 45 67.';
+    const f = detect(t);
+    for (const style of Object.keys(ORTU_STYLES)) {
+        for (const kept of [[], [0], f.map((_, i) => i)]) {
+            const m = ortuMask(t, f, { style, kept });
+            assert.equal(m.parcalar.map((p) => p.metin).join(''), m.text);
+        }
+    }
+});
+
+test('arayüz renkleri okunur: metin/zemin kontrastı en az 4,5', () => {
+    const isik = (h) => {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+            .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const oran = (a, b) => {
+        const [x, y] = [isik(a), isik(b)].sort((m, n) => n - m);
+        return (x + 0.05) / (y + 0.05);
+    };
+    const oku = (dosya) => Object.fromEntries([...read(dosya)
+        .matchAll(/--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
+    const denetle = (dosya, ciftler) => {
+        const v = oku(dosya);
+        for (const [on, arka] of ciftler) {
+            assert.ok(v[on] && v[arka], dosya + ': tanımsız renk ' + on + '/' + arka);
+            assert.ok(oran(v[on], v[arka]) >= 4.5,
+                `${dosya}: ${on} / ${arka} = ${oran(v[on], v[arka]).toFixed(2)}`);
+        }
+    };
+    denetle('src/ui.js', [
+        ...['o-fg', 'o-fg2', 'o-mut', 'o-jade', 'o-ochre', 'o-slate', 'o-clay'].map((c) => [c, 'o-ink']),
+        ['o-mut', 'o-raise'], ['o-slate', 'o-raise'], ['o-fg2', 'o-well'], ['o-ochre', 'o-well'],
+        ['o-fg', 'o-strip'], ['o-ochre', 'o-ochre-bg'], ['o-slate', 'o-slate-bg'],
+        ['o-jade-ink', 'o-jade'],
+    ]);
+    const kagit = [['ink', 'paper'], ['fg2', 'paper'], ['mut', 'paper'], ['mut', 'well'], ['fg2', 'well'],
+        ['jade', 'card'], ['jade', 'jade-bg'], ['ochre', 'ochre-bg']];
+    denetle('src/popup.html', [...kagit, ['slate', 'paper'], ['clay', 'clay-bg'], ['ochre', 'paper']]);
+    denetle('src/welcome.html', kagit);
+});
+
 test('her i18n anahtarı üç dilde de var', () => {
     // Nokta atışı testler yerine genel kural: Türkçe'ye eklenen her anahtar
     // İngilizce ve İspanyolca'da da bulunmalı. Aksi halde o dildeki kullanıcı
