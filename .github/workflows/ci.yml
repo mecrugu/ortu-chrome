@@ -26,4 +26,10 @@ jobs:
         run: npm run icons
 
       - name: İkonlar depodakiyle aynı mı
-        run: git diff --exit-code icons/
+        run: git diff --exit-code icons/ belge/icon.png
+
+      - name: Örtü Belge testleri
+        working-directory: belge
+        run: |
+          npm i --no-audit --no-fund
+          npm test

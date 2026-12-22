@@ -1,0 +1,18 @@
+{
+  "name": "ortu-belge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Örtü Belge: Claude masaüstü için maskeli belge okuma bağlayıcısı",
+  "main": "server/index.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test-belge.js",
+    "paket": "node paketle.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "5.4.624"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0"
+  }
+}

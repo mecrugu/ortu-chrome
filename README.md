@@ -356,6 +356,12 @@ mode and every decision by keyboard inside the three editors;
 extension inside real ProseMirror, Lexical and Quill editors; `tools/welcome-test.js`
 walks the first-run flow and checks it does not reopen on reinstall.
 
+## Documents in the Claude desktop app
+
+[`belge/`](belge/README.md) is a separate local connector that masks Word, PDF and
+text files before Claude sees them. First trial version, not part of the
+extension package.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE).

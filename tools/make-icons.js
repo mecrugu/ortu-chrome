@@ -99,6 +99,9 @@ function draw(size) {
 }
 
 fs.mkdirSync(OUT, { recursive: true });
+// Belge bağlayıcısının simgesi (Claude masaüstü 512 istiyor).
+fs.writeFileSync(path.join(__dirname, '..', 'belge', 'icon.png'), png(512, draw(512)));
+
 for (const size of SIZES) {
     const file = path.join(OUT, `icon${size}.png`);
     fs.writeFileSync(file, png(size, draw(size)));

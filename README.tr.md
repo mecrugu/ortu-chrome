@@ -348,6 +348,12 @@ eklentiyi gerçek ProseMirror, Lexical ve Quill editörlerinin içinde çalışt
 `tools/welcome-test.js` ilk açılış akışını gezer ve yeniden kurulumda tekrar
 açılmadığını denetler.
 
+## Claude masaüstünde belgeler
+
+[`belge/`](belge/README.md), Word, PDF ve metin dosyalarını Claude görmeden önce
+maskeleyen ayrı bir yerel bağlayıcı. İlk deneme sürümü; eklenti paketine dahil
+değil.
+
 ## Lisans
 
 MIT, bkz. [LICENSE](LICENSE).
