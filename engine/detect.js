@@ -29,7 +29,8 @@ function ortuCapRuns(text) {
     while ((m = wordRe.exec(text)) !== null) {
         const start = m.index;
         // Kesme işaretinden sonrası ek: "İstanbul'da" → çekirdek "İstanbul"
-        const core = m[0].replace(/['’][\p{L}]+$/u, '');
+        // Ama "O'Neill" ve "D'Angelo"da kesme işareti adın içinde.
+        const core = /^\p{Lu}['’]\p{Lu}|['’]\p{Lu}\p{Ll}/u.test(m[0]) ? m[0] : m[0].replace(/['’][\p{L}]+$/u, '');
         const coreEnd = start + core.length;
         if (cur && text.slice(cur.end, start) === ' ' && cur.words.length < 4) {
             cur.words.push(core);
@@ -83,6 +84,8 @@ const ORTU_ADDRESS_UNITS =
 const ORTU_ADDRESS_RE = new RegExp(
     '(?<![\\p{L}])' + ortuAlternation(ORTU_ADDRESS_CUES) + '(?![\\p{L}])', 'giu');
 
+const ORTU_KURUM_KISALTMA = /^(?:\p{L}|san|tic|ltd|sti|paz|ins|tur|end|dis|ith|ihr|muh|dan|gid|oto|nak|tek|teks|elek|mak|hiz|tek|co|st|bros|dr|prof|cia|hnos|soc|const)$/u;
+
 function ortuDetectOrgs(text) {
     const out = [];
     ORTU_ORG_RE.lastIndex = 0;
@@ -105,6 +108,9 @@ function ortuDetectOrgs(text) {
         for (let k = chunks.length - 1; k >= 0; k--) {
             const word = ortuLower(chunks[k].trim().replace(/\.+$/, ''));
             if (ORTU_WEAK_BLOCKERS.has(word)) break;
+            // Nokta ya kısaltmadır ("San. Tic. Ltd. Şti.") ya da cümle sonu.
+            // Cümle sonuysa öncesi kuruma ait değil: "Göksu Kaya. Örnek A.Ş."
+            if (/\.\s*$/.test(chunks[k]) && !ORTU_KURUM_KISALTMA.test(ortuSade(word))) break;
             span += chunks[k].length;
         }
         if (span === 0) continue;
@@ -121,11 +127,30 @@ function ortuDetectOrgs(text) {
     return out;
 }
 
+function ortuAvenida(sonra) {
+    const satir = sonra.split(/[\n;]/)[0];
+    if (/^\s*(?:de|del|la|las|los|el)\s/i.test(satir)) return true;
+    const ilk = /^\s*([\p{L}]+)/u.exec(satir);
+    if (ilk && ORTU_AD_SADE.has(ortuSade(ilk[1]))) return false;
+    return /^\s*[\p{L}\d][\p{L}\d'’ .-]*,?\s*(?:n[ºo°.:]*\s*)?\d/u.test(satir);
+}
+
 function ortuDetectAddresses(text) {
     const hits = [];
     ORTU_ADDRESS_RE.lastIndex = 0;
     let m;
-    while ((m = ORTU_ADDRESS_RE.exec(text)) !== null) hits.push({ start: m.index, end: m.index + m[0].length });
+    while ((m = ORTU_ADDRESS_RE.exec(text)) !== null) {
+        const ipucu = ortuSade(m[0]);
+        const son = m.index + m[0].length;
+        // "Kimlik No:", "Dosya No:" bir kapı numarası değil. Eskiden adres
+        // ipucu sayılıyor ve yakındaki gerçek adrese ekleniyordu; araya giren
+        // kimlik numarası da "adres" diye etiketleniyordu.
+        if (/^no[.:]$/.test(ipucu) && ORTU_NO_SAHIBI.has(ortuSade(ortuPrevWord(text, m.index)))) continue;
+        // "Av." Türkçede avukat, İspanyolcada avenida. Ardından bilinen bir ad
+        // geliyorsa ya da yakında kapı numarası yoksa kişi unvanıdır.
+        if (ipucu === 'av.' && !ortuAvenida(text.slice(son, son + 50))) continue;
+        hits.push({ start: m.index, end: son });
+    }
     if (!hits.length) return [];
 
     // Birbirine yakın ipuçlarını tek adrese topla.
@@ -186,6 +211,9 @@ function ortuDetectAddresses(text) {
             const kelime = m2[2];
             const sayi  = /^\d{1,5}[\p{L}]?$/u.test(kelime);
             const buyuk = /^[\p{Lu}]/u.test(kelime);
+            // "Calle de Alcalá 5", "Av. de la Constitución 7": edat adrese aittir
+            // ama adresi orada bitirmez; ardından büyük harfli sözcük gelmeli.
+            if (/^(?:de|del|la|las|los|el)$/.test(kelime)) { imlec += m2[0].length; continue; }
             if (!sayi && !buyuk && !ORTU_ADDRESS_UNITS.test(kelime)) break;
             imlec += m2[0].length;
             end = imlec;
@@ -206,10 +234,10 @@ function ortuDetectNames(text) {
     const out = [];
     for (const run of ortuCapRuns(text)) {
         for (let i = 0; i < run.words.length; i++) {
-            const w = ortuLower(run.words[i]);
-            const prev = i === 0 ? ortuPrevWord(text, run.start) : ortuLower(run.words[i - 1]);
-            const known = ORTU_FIRST_NAMES.has(w);
-            const cued = ORTU_NAME_CUES.includes(prev);
+            const w = ortuSade(run.words[i]);
+            const prev = ortuSade(i === 0 ? ortuPrevWord(text, run.start) : run.words[i - 1]);
+            const known = ORTU_AD_SADE.has(w);
+            const cued = ORTU_IPUCU_SADE.has(prev);
             if (!known && !cued) continue;
             // Sıradan sözcüklerle çakışan adlar ("Mark", "Will", "Rosa")
             // bir ipucu sözcüğü olmadan ancak ardından soyadı gibi büyük
@@ -220,16 +248,20 @@ function ortuDetectNames(text) {
             // sözcük neredeyse kesin cins ad; soyadı sanılan şey de öbeğin
             // devamıdır. İpucu sözcüğü bu engeli kaldırır, çünkü "mi
             // cliente Rosa" açıkça bir kişiyi gösteriyor.
-            if (ORTU_WEAK_NAMES.has(w) && !cued &&
+            if (ORTU_ZAYIF_SADE.has(w) && !cued &&
                 (i + 1 >= run.words.length || ORTU_WEAK_BLOCKERS.has(prev))) continue;
-            if (ORTU_CITIES.has(w)) continue;
-            if (ORTU_NAME_CUES.includes(w)) continue;
+            // Baştan sona büyük harfli cümlede her sözcük "soyadı" gibi durur:
+            // "IN NO EVENT WILL ANY COPYRIGHT HOLDER". İmza satırı ("MARK SMITH")
+            // kısa olduğu için bundan etkilenmiyor.
+            if (ORTU_ZAYIF_SADE.has(w) && !cued && run.words.length >= 4 &&
+                run.text === run.text.toLocaleUpperCase('tr')) continue;
+            if (ORTU_SEHIR_SADE.has(w)) continue;
+            if (ORTU_IPUCU_SADE.has(w)) continue;
 
             // Addan sonraki büyük harfli sözcükler soyadıdır; en çok iki tane.
             let last = i;
             while (last + 1 < run.words.length && last - i < 2) {
-                const nxt = ortuLower(run.words[last + 1]);
-                if (ORTU_CITIES.has(nxt)) break;
+                if (ORTU_SEHIR_SADE.has(ortuSade(run.words[last + 1]))) break;
                 last++;
             }
             const start = run.spans[i].start;
@@ -239,10 +271,44 @@ function ortuDetectNames(text) {
                 value: text.slice(start, end),
                 start,
                 end,
-                score: known && last > i ? 0.9 : known ? 0.75 : 0.65,
+                // Zayıf adla başlayan dizi ("Kaya Hukuk Bürosu") aynı yerde
+                // bulunan kurum adına yol vermeli.
+                score: known && last > i ? (ORTU_ZAYIF_SADE.has(w) ? 0.8 : 0.9) : known ? 0.75 : 0.65,
             });
             i = last;
         }
+    }
+    return out;
+}
+
+// Sözleşme ve formlarda adın önündeki etiket: "Kiracı: Göksu Arslan",
+// "Adı Soyadı: …", "Name: …", "Fdo.: …". Etiket kişinin ne olduğunu söylediği
+// için ad sözlükte olmasa da yakalanıyor. İki nokta şart; onsuz "Kiracı
+// Taşınmazı" gibi başlıklar da ad sanılırdı.
+const ORTU_ETIKET_RE = new RegExp(
+    '(?<![\\p{L}])(?:' + [
+        'ad[ıi]?', 'ad[ıi]?[ -]*(?:ve[ ]+)?soyad[ıi]?', 'soyad[ıi]?', 'kiracı', 'kiralayan', 'kiraya veren',
+        'alıcı', 'satıcı', 'işveren', 'işçi', 'çalışan', 'vekil eden', 'vekil', 'borçlu', 'alacaklı',
+        'kefil', 'şikayetçi', 'davacı', 'davalı', 'müvekkil', 'imza', 'hazırlayan',
+        '(?:full )?name', 'surname', 'landlord', 'tenant', 'buyer', 'seller', 'employer', 'employee',
+        'consultant', 'borrower', 'lender', 'guarantor', 'signed(?: by)?', 'prepared by', 'attn',
+        'nombre(?: y apellidos)?', 'apellidos', 'arrendador[a]?', 'arrendatari[oa]', 'comprador[a]?',
+        'vendedor[a]?', 'empleador[a]?', 'trabajador[a]?', 'fiador[a]?', 'fdo\\.?', 'firmado(?: por)?',
+    ].join('|') + ')[ \\t]*:[ \\t]*(?:(?:av|dr|prof|mr|mrs|ms|sr|sra|d|dña)\\.[ ]*)*', 'giu');
+
+function ortuDetectEtiketli(text) {
+    const out = [];
+    ORTU_ETIKET_RE.lastIndex = 0;
+    let m;
+    while ((m = ORTU_ETIKET_RE.exec(text)) !== null) {
+        const bas = m.index + m[0].length;
+        const ad = /^(?:\p{Lu}\.|\p{Lu}[\p{L}'’-]+)(?:[ ](?:de |del |la |van |von )*(?:\p{Lu}\.|\p{Lu}[\p{L}'’-]+)){0,3}/u.exec(text.slice(bas, bas + 80));
+        if (!ad) continue;
+        const deger = ad[0].replace(/['’][\p{Ll}]+$/u, '');
+        const ilk = ortuSade(deger.split(' ')[0]);
+        if (deger.length < 3 || ORTU_WEAK_BLOCKERS.has(ilk) || ORTU_SEHIR_SADE.has(ilk) ||
+            /^(?:bkz|see|not|none|to|ver|vease|no|kase|bos|n)$/.test(ilk)) continue;
+        out.push({ entity: 'KISI', value: deger, start: bas, end: bas + deger.length, score: 0.7 });
     }
     return out;
 }
@@ -332,10 +398,10 @@ function ortuDetectLowerNames(text) {
     const re = /(?<![\p{L}])(\p{Ll}[\p{L}]+)(?![\p{L}])/gu;
     let m;
     while ((m = re.exec(text)) !== null) {
-        const w = ortuLower(m[1]);
-        if (!ORTU_FIRST_NAMES.has(w) || ORTU_WEAK_NAMES.has(w)) continue;
-        if (ORTU_CITIES.has(w) || ORTU_NAME_CUES.includes(w)) continue;
-        if (!ORTU_NAME_CUES.includes(ortuPrevWord(text, m.index))) continue;
+        const w = ortuSade(m[1]);
+        if (!ORTU_AD_SADE.has(w) || ORTU_ZAYIF_SADE.has(w)) continue;
+        if (ORTU_SEHIR_SADE.has(w) || ORTU_IPUCU_SADE.has(w)) continue;
+        if (!ORTU_IPUCU_SADE.has(ortuSade(ortuPrevWord(text, m.index)))) continue;
 
         // Soyadı: ardından gelen en çok iki sözcük. İpucu, şehir ya da
         // bilinen bir bağlaç gelirse orada durulur.
@@ -344,7 +410,7 @@ function ortuDetectLowerNames(text) {
             const sonra = /^[ ]([\p{L}]{2,})(?![\p{L}])/u.exec(text.slice(end));
             if (!sonra) break;
             const s2 = ortuLower(sonra[1]);
-            if (ORTU_NAME_CUES.includes(s2) || ORTU_CITIES.has(s2) || ORTU_STOP.has(s2)) break;
+            if (ORTU_IPUCU_SADE.has(ortuSade(s2)) || ORTU_SEHIR_SADE.has(ortuSade(s2)) || ORTU_STOP.has(s2)) break;
             end += sonra[0].length;
         }
         out.push({ entity: 'KISI', value: text.slice(m.index, end), start: m.index, end, score: 0.7 });
@@ -367,8 +433,8 @@ const ORTU_CUE_ENTITY = {
     dni: 'DNI_NIE', nie: 'DNI_NIE', nif: 'DNI_NIE',
     tc: 'TC_KIMLIK', tckn: 'TC_KIMLIK', kimlik: 'TC_KIMLIK',
     pasaport: 'PASAPORT', pasaporte: 'PASAPORT', passport: 'PASAPORT',
-    telefon: 'TELEFON', telefonu: 'TELEFON', telefono: 'TELEFON', tel: 'TELEFON',
-    movil: 'TELEFON', celular: 'TELEFON', phone: 'TELEFON', mobile: 'TELEFON',
+    telefon: 'TELEFON', telefonu: 'TELEFON', telefono: 'TELEFON', 'teléfono': 'TELEFON', tel: 'TELEFON',
+    movil: 'TELEFON', 'móvil': 'TELEFON', celular: 'TELEFON', phone: 'TELEFON', mobile: 'TELEFON',
     cep: 'TELEFON', gsm: 'TELEFON', whatsapp: 'TELEFON',
     iban: 'IBAN', ssn: 'SSN', nin: 'NIN', vkn: 'VERGI_NO',
 };
@@ -484,6 +550,7 @@ function ortuDetect(text, options) {
         ...ortuDetectAddresses(text),
         ...ortuDetectOrgs(text),
         ...ortuDetectNames(text),
+        ...ortuDetectEtiketli(text),
         ...ortuDetectPlaces(text),
         ...ortuDetectHealth(text),
         ...ortuDetectOccupations(text),
@@ -499,7 +566,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         ortuDetect, ortuResolve, ortuLower, ortuCapRuns,
         ortuDetectPatterns, ortuDetectNames, ortuDetectPlaces,
-        ortuDetectAddresses, ortuDetectOrgs, ortuDetectHealth, ortuDetectCued, ortuDetectLowerNames,
+        ortuDetectEtiketli, ortuDetectAddresses, ortuDetectOrgs, ortuDetectHealth, ortuDetectCued, ortuDetectLowerNames,
         ORTU_OCCUPATIONS,
     };
 }

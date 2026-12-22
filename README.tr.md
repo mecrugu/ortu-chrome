@@ -21,10 +21,10 @@ hangi metnin gideceğini gösterir. Her maddeyi tek tek açıp kapatabilirsin.
   silinir.
 - **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 31 kural.
   Varsayılan olarak kapalı.
-- **247 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+- **256 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v0.7.1. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v0.7.2. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -120,7 +120,7 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # dört takımda 192 test, bağımlılık yok
+npm test          # dört takımda 201 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -310,7 +310,7 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # dört takımda 192 test, bağımlılık yok
+npm test              # dört takımda 201 test, bağımlılık yok
 npm i -D jsdom
 npm run test:dom      # 55 DOM testi
 ```
@@ -342,7 +342,8 @@ token çözme ve ayrı bir **sızıntı denetimi**: 5 gerçek değer tek tek ara
 giden metinde, önizlemede, sayfanın okuyabildiği DOM'da, kalıcı depoda ve
 konsolda bulunmadığı doğrulanıyor.
 
-**Tarayıcı koşum takımları** (Playwright gerektirir) — `tools/editor-test.js`
+**Tarayıcı koşum takımları** (Playwright gerektirir) — `tools/modes-test.js` her
+modu ve her kararı üç editörde klavyeyle sürer; `tools/editor-test.js`
 eklentiyi gerçek ProseMirror, Lexical ve Quill editörlerinin içinde çalıştırır;
 `tools/welcome-test.js` ilk açılış akışını gezer ve yeniden kurulumda tekrar
 açılmadığını denetler.

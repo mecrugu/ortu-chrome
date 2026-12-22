@@ -453,3 +453,83 @@ test('kullanıcının bildirdiği metin baştan sona maskeleniyor', () => {
         assert.ok(!maskeli.includes(deger), 'metinde kaldı: ' + deger);
     }
 });
+
+// ─── 0.7.2: yaygın adlar, aksansız ve büyük harfli yazım, etiketli adlar ────
+
+test('en sık kullanılan adlar üç dilde de tanınıyor', () => {
+    const adlar = {
+        tr: ['Ömer', 'Uğur', 'Süleyman', 'Abdullah', 'Bülent', 'Hülya', 'Kübra', 'Şükrü', 'Çiğdem', 'Seda'],
+        en: ['John', 'Donald', 'Ian', 'Betty', 'Melissa', 'Sophie', 'Louise', 'Neil', 'Joe', 'Maria'],
+        es: ['Iván', 'Isabel', 'Inés', 'Ignacio', 'Irene', 'Jordi', 'Míriam', 'Lorena', 'Laia', 'Iker'],
+    };
+    for (const l of Object.keys(adlar)) for (const ad of adlar[l]) {
+        assert.ok(hit(all('Dün ' + ad + ' Arslan ile'), 'KISI', ad + ' Arslan'), l + ': ' + ad);
+    }
+});
+
+test('aksansız ve baştan sona büyük harfli adlar kaçmıyor', () => {
+    for (const ad of ['Ayse Yilmaz', 'Omer Sahin', 'Ugur Biricik', 'Jose Garcia', 'Ines Lopez',
+                      'DAVID SMITH', 'MICHAEL BROWN', 'ISABEL GARCÍA', 'İSMAİL KAYA', 'ISMAIL KAYA']) {
+        assert.ok(hit(all('İmza ' + ad + '.'), 'KISI', ad), ad);
+    }
+});
+
+test('"Av." avukat unvanı adres sanılmıyor, avenida adres kalıyor', () => {
+    assert.ok(hit(all('Av. Zeynep Kaya imzalar'), 'KISI', 'Zeynep Kaya'));
+    assert.ok(hit(all('Av. Göksu Arslan imzalar'), 'KISI', 'Göksu Arslan'));
+    assert.equal(hit(all('Av. Zeynep Kaya, Örnek Danışmanlık A.Ş. adına'), 'ADRES'), false);
+    assert.ok(hit(all('vive en Av. Diagonal 123, Barcelona'), 'ADRES'));
+    assert.ok(hit(all('Av. de la Constitución 5'), 'ADRES', 'Av. de la Constitución 5'));
+    assert.ok(hit(all('vive en la calle de Alcalá 14 de Madrid'), 'ADRES', 'calle de Alcalá 14 de Madrid'));
+});
+
+test('"Kimlik No:" yakındaki adrese karışmıyor', () => {
+    const f = all('Ada Yılmaz (T.C. Kimlik No: 10000000146), Bağdat Caddesi No: 12 Kadıköy');
+    assert.ok(hit(f, 'TC_KIMLIK', '10000000146'));
+    assert.ok(f.some(x => x.entity === 'ADRES' && x.value.startsWith('Bağdat Caddesi')));
+});
+
+test('İspanyol telefonunun yaygın yazılışları', () => {
+    for (const t of ['678 654 567', '678-654-567', '93 412 34 56', '0044 20 7946 0958']) {
+        assert.ok(hit(all('llámame al ' + t + ' mañana'), 'TELEFON', t), t);
+        assert.ok(hit(all('Tel. ' + t), 'TELEFON', t), 'Tel. ' + t);
+    }
+    assert.ok(hit(all('teléfono 678654567'), 'TELEFON', '678654567'));
+    for (const t of ['678 654 567 €', '678 654 567 TL', '1 678 654 567', '678 654 567 890', '678 654 567 euros']) {
+        assert.equal(hit(all('importe ' + t), 'TELEFON'), false, t);
+    }
+});
+
+test('etiketten sonra gelen ad sözlükte olmasa da yakalanıyor', () => {
+    const orn = [['Kiracı: Göksu Bozdağ', 'Göksu Bozdağ'], ['Adı Soyadı: Xerin Tanrıkulu', 'Xerin Tanrıkulu'],
+        ['Tenant: Oluwaseun Adeyemi', 'Oluwaseun Adeyemi'], ['Fdo.: Txema Goikoetxea', 'Txema Goikoetxea'],
+        ['Signed: J. Carter', 'J. Carter'], ['İşveren: Av. Göksu Bozdağ', 'Göksu Bozdağ']];
+    for (const [t, ad] of orn) assert.ok(hit(all(t), 'KISI', ad), t);
+    for (const t of ['Tenant: See Schedule 2', 'Buyer: Not Applicable', 'Alıcı: Bkz. Ek 2', 'Name: The Company',
+                     'Kiracı Taşınmazı korur', 'Alıcı: İstanbul']) {
+        assert.equal(hit(all(t), 'KISI'), false, 'yanlış pozitif: ' + t);
+    }
+});
+
+test('yeni adlar sıradan cümlede yanlış alarm vermiyor', () => {
+    for (const s of ['Metin aşağıda verilmiştir.', 'Yaşar kalması için', 'Engin deneyim aranır.', 'Can güvenliği esastır.',
+                     'Zafer hakkı saklıdır.', 'Güneş battı.', 'Çağrı merkezi aranır.', 'KİRA SÖZLEŞMESİ', 'GENEL HÜKÜMLER',
+                     'Sue for damages.', 'Dean of the faculty.', 'Jordan is a country.', 'Christian values.',
+                     'IN NO EVENT WILL ANY COPYRIGHT HOLDER BE LIABLE', 'Sol y sombra.', 'Rosario de la aurora.', 'Julio de 2026.']) {
+        assert.equal(hit(all(s), 'KISI'), false, 'yanlış pozitif: ' + s);
+    }
+});
+
+test('kesme işaretli soyadı bölünmüyor, Türkçe ek adın dışında kalıyor', () => {
+    assert.ok(hit(all('Dün Margaret O’Neill geldi'), 'KISI', 'Margaret O’Neill'));
+    assert.ok(hit(all('Dün Ada Yılmaz’ın evi'), 'KISI', 'Ada Yılmaz'));
+    assert.ok(hit(all('ADA YILMAZ’IN EVİ'), 'KISI', 'ADA YILMAZ'));
+});
+
+test('kurum adı önceki cümlenin son sözcüğünü yutmuyor, kısaltmalar kalıyor', () => {
+    const f = all('Sayın Göksu Kaya. Örnek Danışmanlık A.Ş. adına');
+    assert.ok(hit(f, 'KISI', 'Göksu Kaya'));
+    assert.ok(hit(f, 'KURUM', 'Örnek Danışmanlık A.Ş.'));
+    assert.ok(hit(all('Yıldız Gıda San. Tic. Ltd. Şti. kaydı'), 'KURUM'));
+    assert.ok(hit(all('dosya Kaya Hukuk Bürosu elinde'), 'KURUM', 'Kaya Hukuk Bürosu'));
+});

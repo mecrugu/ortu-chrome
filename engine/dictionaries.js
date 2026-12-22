@@ -230,6 +230,8 @@ ORTU_ADDRESS_CUES.push(
      'apartment', 'apt', 'suite', 'po box', 'postcode',
 );
 
+ORTU_ORG_TAILS.push('hukuk bürosu', 'avukatlık bürosu', 'avukatlık ortaklığı', 'hukuk danışmanlık');
+
 ORTU_HEALTH_TERMS.push(
      'cáncer', 'tumor', 'diabetes', 'hipertensión', 'asma', 'depresión', 'ansiedad',
      'esquizofrenia', 'epilepsia', 'vih', 'sida', 'hepatitis', 'alzhéimer', 'párkinson',
@@ -268,6 +270,116 @@ const ORTU_NAMES_ES_EK = [
 ];
 for (const n of ORTU_NAMES_ES_EK) ORTU_FIRST_NAMES.add(n);
 
+// 0.7.2: yaygın adlar. İlk listeler dar kalmıştı; "Ömer", "Uğur", "John" gibi
+// en sık adlar bile yoktu ve bu adlar maskelenmeden gidiyordu.
+const ORTU_NAMES_EK = [
+    'göksu', 'ömer', 'süleyman', 'abdullah', 'bekir', 'musa', 'sedat', 'ersin', 'erkan', 'cengiz',
+    'bülent', 'tuncay', 'cüneyt', 'şükrü', 'selçuk', 'turgut', 'haluk', 'tamer', 'taner',
+    'soner', 'caner', 'koray', 'eymen', 'göktuğ', 'uğur', 'uğurcan', 'cemil', 'celal',
+    'necati', 'nihat', 'nevzat', 'nuri', 'sami', 'tahsin', 'tayfun', 'turan', 'vedat', 'yunus',
+    'zeki', 'meryem', 'şerife', 'hanife', 'havva', 'zeliha', 'fadime', 'hacer', 'rukiye',
+    'sevim', 'hülya', 'zübeyde', 'kübra', 'seda', 'nurcan', 'aysel', 'aysun', 'ayten',
+    'belgin', 'berna', 'burcu', 'cansu', 'çiğdem', 'didem', 'dilara', 'feyza', 'funda',
+    'gülşen', 'gülten', 'ilayda', 'jale', 'mehtap', 'mualla', 'münevver', 'naciye', 'neslihan',
+    'nilgün', 'nurten', 'oya', 'reyhan', 'sabiha', 'semra', 'senem', 'serpil', 'suna', 'tülay',
+    'türkan', 'ümmühan', 'vildan', 'yeliz', 'zerrin', 'abdulkadir', 'abdurrahman', 'alperen',
+    'aykut', 'aytaç', 'bora', 'buğra', 'cihat', 'çağatay', 'çağlar', 'çağrı', 'devrim',
+    'doğukan', 'emrah', 'ercan', 'ergin', 'erhan', 'ersan', 'ertan', 'ertuğrul', 'evren',
+    'fahri', 'faruk', 'fikret', 'fuat', 'gürkan', 'habib', 'hamza', 'haydar', 'hikmet',
+    'hilmi', 'hulusi', 'idris', 'ihsan', 'ilhan', 'ilyas', 'irfan', 'ishak', 'kamil', 'kazım',
+    'kenan', 'kürşat', 'lütfi', 'mazhar', 'mesut', 'mithat', 'muammer', 'muharrem', 'muhammed',
+    'muhammet', 'mücahit', 'münir', 'müslüm', 'naci', 'nazım', 'necdet', 'necmettin', 'nejat',
+    'numan', 'oktay', 'okay', 'ömür', 'rasim', 'refik', 'remzi', 'rıdvan', 'rıfat', 'rıza',
+    'sefa', 'semih', 'serdar', 'serhat', 'sezer', 'sezgin', 'sıtkı', 'şaban', 'şakir', 'şenay',
+    'şükran', 'tarkan', 'tekin', 'timur', 'turhan', 'vehbi', 'yakup', 'yalçın', 'yasin',
+    'yener', 'zekai', 'zekeriya', 'alev', 'arzu', 'asuman', 'ayça', 'ayfer', 'aynur',
+    'ayşegül', 'ayşenur', 'aytül', 'başak', 'begüm', 'behiye', 'belma', 'berrak', 'beyza',
+    'birgül', 'cemile', 'damla', 'döne', 'duru', 'emsal', 'ender', 'esin', 'eylem', 'fulya',
+    'gaye', 'gökçe', 'gülay', 'gülbahar', 'gülcan', 'güler', 'gülnur', 'gülseren', 'gülşah',
+    'güzin', 'habibe', 'halime', 'handan', 'hayriye', 'hediye', 'huriye', 'ışıl', 'ışık',
+    'jülide', 'kezban', 'makbule', 'mediha', 'melahat', 'melike', 'meliha', 'mukaddes',
+    'nadide', 'nadire', 'nagihan', 'nalan', 'nazan', 'nazife', 'nazmiye', 'necla', 'nermin',
+    'nevin', 'nimet', 'nuriye', 'nurhan', 'nurgül', 'nursel', 'oylum', 'perihan', 'pervin',
+    'pınar', 'ruken', 'safiye', 'saliha', 'satı', 'selda', 'selma', 'semiha', 'serra',
+    'sevcan', 'sevinç', 'sıla', 'simge', 'şaziye', 'şengül', 'şermin', 'tansu', 'tijen',
+    'tuana', 'tülin', 'ülker', 'zeynel', 'zümrüt', 'azra', 'miray', 'zümra', 'ecrin', 'defne',
+    'hiranur', 'john', 'donald', 'gary', 'larry', 'justin', 'brandon', 'jerry', 'kyle', 'carl',
+    'arthur', 'terry', 'joe', 'jesse', 'bryan', 'billy', 'willie', 'roy', 'eugene', 'logan',
+    'louis', 'bobby', 'johnny', 'bradley', 'charlie', 'leo', 'neil', 'ian', 'betty', 'ashley',
+    'melissa', 'cynthia', 'brenda', 'nicole', 'debra', 'carolyn', 'maria', 'diane', 'julie',
+    'joyce', 'ruth', 'kelly', 'christina', 'evelyn', 'cheryl', 'janice', 'ann', 'anne',
+    'kathryn', 'frances', 'judy', 'doris', 'danielle', 'kayla', 'alexis', 'lori', 'sophie',
+    'louise', 'gemma', 'tracy', 'aidan', 'alistair', 'angus', 'barry', 'bradford', 'callum',
+    'cameron', 'clive', 'connor', 'dean', 'declan', 'desmond', 'duncan', 'elaine', 'ella',
+    'ellie', 'erin', 'esme', 'eva', 'evie', 'florence', 'freya', 'geraldine', 'giles', 'gwen',
+    'hugh', 'imogen', 'isla', 'ivy', 'jamie', 'jill', 'jodie', 'josephine', 'katie', 'kate',
+    'kieran', 'kirsty', 'kirk', 'lee', 'leah', 'lewis', 'luke', 'maisie', 'maureen', 'millie',
+    'mohammed', 'muhammad', 'molly', 'neville', 'patsy', 'peggy', 'poppy', 'priya', 'raj',
+    'rupert', 'ross', 'sally', 'sebastian', 'shaun', 'sienna', 'stella', 'stewart', 'sue',
+    'suzanne', 'tessa', 'theo', 'tim', 'tina', 'toby', 'tom', 'tony', 'tristan', 'ursula',
+    'vera', 'zoe', 'alison', 'alex', 'ben', 'bob', 'chris', 'dan', 'dave', 'ed', 'greg',
+    'jeff', 'jim', 'jon', 'josh', 'kim', 'matt', 'mike', 'phil', 'rick', 'ron', 'sam', 'steve',
+    'ted', 'wendell', 'jose', 'raul', 'ivan', 'ismael', 'aitor', 'josep', 'jordi', 'xavier',
+    'xavi', 'hector', 'iker', 'marc', 'concepcion', 'encarnacion', 'rosario', 'lorena',
+    'nerea', 'miriam', 'celia', 'lidia', 'fatima', 'ariadna', 'laia', 'mireia', 'oriol',
+    'pere', 'adela', 'agata', 'alejandra', 'amaya', 'amalio', 'andreu', 'anselmo', 'araceli',
+    'ariel', 'arnau', 'asier', 'bartolome', 'begoña', 'berta', 'bruno', 'candela', 'cayetano',
+    'cecilia', 'cesar', 'clemente', 'cosme', 'cristobal', 'damaso', 'debora', 'delfina',
+    'edgar', 'edurne', 'eloy', 'encarni', 'ester', 'eugenio', 'fabian', 'fabiola', 'felix',
+    'fermin', 'gerard', 'german', 'ginés', 'gisela', 'gorka', 'horacio', 'humberto', 'ibai',
+    'idoia', 'ignasi', 'ikerne', 'ingrid', 'iñaki', 'iñigo', 'isaias', 'isidro', 'itziar',
+    'izan', 'jacobo', 'jairo', 'jonatan', 'jordina', 'julio', 'karina', 'leire', 'leonardo',
+    'leopoldo', 'lola', 'lucas', 'macarena', 'maite', 'manel', 'manolo', 'marcelo', 'marcial',
+    'maribel', 'marisa', 'marisol', 'marta', 'mauricio', 'maximo', 'mikel', 'milagros',
+    'moises', 'montse', 'nadia', 'nahia', 'narciso', 'nestor', 'nicolasa', 'norberto',
+    'octavio', 'olivia', 'pau', 'paulina', 'paulino', 'pep', 'pepa', 'pepe', 'quim', 'ramiro',
+    'rebeca', 'reinaldo', 'roger', 'roque', 'samanta', 'sandro', 'sonia', 'tamara', 'tania',
+    'teo', 'tatiana', 'unai', 'urko', 'valentin', 'vanesa', 'walter', 'ximena', 'yago',
+    'yaiza', 'zulema', 'monica', 'veronica', 'lucia', 'sofia', 'ines', 'rocio', 'angela',
+    'alvaro', 'andres', 'joaquin', 'nicolas', 'ruben', 'ramon', 'tomas', 'agustin', 'victor',
+    'jaime', 'joan',
+];
+for (const n of ORTU_NAMES_EK) ORTU_FIRST_NAMES.add(n);
+
+// Aynı zamanda sıradan sözcük (ya da soyadı) olanlar: "Metin aşağıdadır",
+// "Christian values". Yanında soyadı ya da ipucu yoksa ad sayılmaz.
+const ORTU_WEAK_EK = [
+    'can', 'ela', 'ata', 'alp', 'tuna', 'inci', 'ipek', 'lale', 'hale', 'hilal', 'doruk',
+    'poyraz', 'rüzgar', 'yaşar', 'metin', 'sultan', 'şeref', 'zafer', 'şule', 'gonca',
+    'yıldız', 'kader', 'sevda', 'erdem', 'engin', 'şahin', 'saadet', 'seher', 'çınar',
+    'toprak', 'güneş', 'kaya', 'yılmaz', 'demir', 'devrim', 'evren', 'ışık', 'duru', 'damla',
+    'alev', 'simge', 'hediye', 'nimet', 'sıla', 'başak', 'ömür', 'berrak', 'eylem', 'sevinç',
+    'tekin', 'ender', 'duygu', 'asli', 'gaye', 'çağrı', 'ergin', 'emsal', 'hikmet', 'mesut',
+    'kamil', 'satı', 'christian', 'randy', 'austin', 'jordan', 'carol', 'jean', 'joan',
+    'amber', 'brittany', 'madison', 'lee', 'dean', 'ross', 'kirk', 'ivy', 'poppy', 'olive',
+    'florence', 'sue', 'ella', 'rick', 'ed', 'ted', 'sam', 'dan', 'kim', 'raj', 'ruth',
+    'logan', 'cameron', 'stella', 'rosario', 'sol', 'pau', 'pere', 'lola', 'teo', 'cesar',
+    'angel', 'jon', 'ariel', 'clemente', 'julio', 'marcial', 'maximo', 'candela', 'narciso',
+];
+for (const n of ORTU_WEAK_EK) { ORTU_WEAK_NAMES.add(n); ORTU_FIRST_NAMES.add(n); }
+
+// Sözlüğe bakmadan önce sözcüğü sade biçime indirger: küçük harf, aksansız.
+//
+// Bunsuz üç ayrı kaçak vardı. Türkçe küçültme "Isabel"i "ısabel", "DAVID"i
+// "davıd" yapıyordu, ikisi de sözlükte yok. Aksansız yazılan adlar ("Jose",
+// "Ayse", "Omer") da tanınmıyordu; e-postada insanlar tam böyle yazıyor.
+const ortuSade = (s) => String(s).replace(/[İIı]/g, 'i').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const ortuSadeKume = (liste) => new Set([...liste].map(ortuSade));
+
+const ORTU_AD_SADE = ortuSadeKume(ORTU_FIRST_NAMES);
+const ORTU_ZAYIF_SADE = ortuSadeKume(ORTU_WEAK_NAMES);
+const ORTU_SEHIR_SADE = ortuSadeKume(ORTU_CITIES);
+const ORTU_IPUCU_SADE = ortuSadeKume(ORTU_NAME_CUES);
+
+// "No:" bu sözcüklerden sonra kapı numarası değil, bir kayıt numarasıdır.
+const ORTU_NO_SAHIBI = ortuSadeKume([
+    'kimlik', 'vergi', 'dosya', 'fatura', 'sicil', 'esas', 'karar', 'hesap', 'telefon', 'tel',
+    'pasaport', 'müşteri', 'poliçe', 'abone', 'üye', 'personel', 'öğrenci', 'hasta', 'protokol',
+    'ruhsat', 'seri', 'sıra', 'madde', 'ek', 'belge', 'kayıt', 'account', 'policy', 'customer',
+    'employee', 'patient', 'case', 'reference', 'invoice', 'passport', 'id', 'expediente',
+]);
+
 // Soyadı yürüyüşünü durduran bağlaç ve edatlar.
 const ORTU_STOP = new Set([
     've', 'ile', 'veya', 'ya', 'ama', 'için', 'gibi', 'olan', 'adlı', 'isimli',
@@ -281,5 +393,6 @@ if (typeof module !== 'undefined' && module.exports) {
         ORTU_FIRST_NAMES, ORTU_NAME_CUES, ORTU_CITIES, ORTU_ORG_TAILS,
         ORTU_ADDRESS_CUES, ORTU_HEALTH_TERMS, ORTU_LABELS, ORTU_ALL_ENTITIES,
         ORTU_WEAK_NAMES, ORTU_WEAK_BLOCKERS, ORTU_STOP, ORTU_OCCUPATIONS_ES_EN,
+        ORTU_AD_SADE, ORTU_ZAYIF_SADE, ORTU_SEHIR_SADE, ORTU_IPUCU_SADE, ORTU_NO_SAHIBI, ortuSade, ortuSadeKume,
     };
 }

@@ -136,9 +136,9 @@ const ORTU_PATTERNS = [
         score: 0.9,
     },
     {
-        // Uluslararası biçim: ülke kodu başta, ardından 7-14 hane.
+        // Uluslararası biçim: ülke kodu başta (+44 ya da 0044), ardından 7-14 hane.
         entity: 'TELEFON',
-        re: /(?<![\d+])\+\d{1,3}[ .-]?\d(?:[ .-]?\d){6,13}(?!\d)/g,
+        re: /(?<![\d+])(?:\+|00(?=[1-9]))\d{1,3}[ .-]?\d(?:[ .-]?\d){6,13}(?!\d)/g,
         score: 0.85,
     },
     {
@@ -146,6 +146,19 @@ const ORTU_PATTERNS = [
         // Ayırıcı şartı tutarlarla karışmayı önlüyor.
         entity: 'TELEFON',
         re: /(?<![\d.,+])[6-9]\d{2}[ .-]\d{2}[ .-]?\d{2}[ .-]?\d{2}(?![\d.,])/g,
+        score: 0.7,
+    },
+    {
+        // İspanya'da en yaygın yazılış: 678 654 567. Boşluk ya da tire şart ve
+        // ardından para birimi gelmemeli, yoksa bir tutar da olabilir.
+        entity: 'TELEFON',
+        re: /(?<!\d[ .,-]?|\+)[6-9]\d{2}([ -])\d{3}\1\d{3}(?![\d.,]*\d| ?(?:€|\$|£|eur|tl|try|usd|gbp|\d))/gi,
+        score: 0.7,
+    },
+    {
+        // İspanya sabit hat: 93 412 34 56.
+        entity: 'TELEFON',
+        re: /(?<!\d[ .,-]?|\+)[89]\d[ -]\d{3}[ -]\d{2}[ -]\d{2}(?![ -]?\d)/g,
         score: 0.7,
     },
     {
