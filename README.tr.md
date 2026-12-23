@@ -31,7 +31,7 @@ aynı işi sohbetten ayrılmadan yapar.
 - **292 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v1.2.1. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
+> **Durum:** v1.2.2. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
 > öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
@@ -129,7 +129,7 @@ Kaynaktan:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # beş takımda 232 test, bağımlılık yok
+npm test          # beş takımda 237 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
@@ -185,11 +185,13 @@ içinde çalışıyor:
   sınıflandırır (Art. 4(1)), özel nitelikli verileri (Art. 9(1)) ve ceza
   mahkûmiyeti verisini (Art. 10) işaretler, ve gönderdiğin sağlayıcı için
   aktarım dayanağını söyler (Bölüm V, AB–ABD Veri Gizliliği Çerçevesi yeterlilik
-  kararı, Art. 46 güvenceleri).
+  kararı, Art. 46 güvenceleri). Art. 9 için düz cümleleri de tanır ("Daniel has
+  diabetes", "es delegada sindical"), ama yalnızca metin belirli bir kişiden söz
+  ediyorsa; "What is diabetes?" uyarı üretmez.
 - **AB Yapay Zeka Yasası** — Art. 5(1)'deki bütün yasaklar (Aralık 2026'da
   Tüzük (AB) 2026/1744 ile eklenen ikisi dahil), 10 yüksek riskli alan
   (Ek III), 3 şeffaflık yükümlülüğü (Art. 50) ve dağıtıcı yükümlülükleri
-  (Art. 26). Toplam 31 kural, üç dilde 495 ipucuyla eşleşiyor. Yasaklı bir
+  (Art. 26). Toplam 31 kural, üç dilde 494 ipucuyla eşleşiyor. Yasaklı bir
   uygulamada kart dolu "devam et" düğmesi sunmaz.
 
 Bu modüllerin ürettiği değerlendirmeler otomatik işaretlerdir. **Hukuki görüş
@@ -339,7 +341,7 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # beş takımda 232 test, bağımlılık yok
+npm test              # beş takımda 237 test, bağımlılık yok
 npm i -D jsdom
 npm run test:dom      # 60 DOM testi
 ```

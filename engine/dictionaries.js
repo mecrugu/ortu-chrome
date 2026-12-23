@@ -239,6 +239,7 @@ ORTU_HEALTH_TERMS.push(
      'cancer', 'tumour', 'hypertension', 'asthma', 'depression', 'anxiety', 'schizophrenia',
      'epilepsy', 'hiv', 'aids', 'alzheimer', 'parkinson', 'chemotherapy', 'dialysis', 'disability',
      'pregnancy', 'miscarriage', 'transplant', 'stroke',
+     'multiple sclerosis', 'esclerosis múltiple', 'multipl skleroz',
 );
 
 // detect.js kendi meslek listesini tutuyor; oradan okunuyor.

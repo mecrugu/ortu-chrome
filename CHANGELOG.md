@@ -1,7 +1,13 @@
 # Değişiklik günlüğü
 
-Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-1.2.1.md`, `CHANGELOG-1.2.0.md`, `CHANGELOG-1.1.0.md`, `CHANGELOG-1.0.0.md`, `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
+Sürüm ayrıntıları kendi dosyalarında: `CHANGELOG-1.2.2.md`, `CHANGELOG-1.2.1.md`, `CHANGELOG-1.2.0.md`, `CHANGELOG-1.1.0.md`, `CHANGELOG-1.0.0.md`, `CHANGELOG-0.9.0.md`, `CHANGELOG-0.8.0.md`, `CHANGELOG-0.7.2.md`, `CHANGELOG-0.7.1.md`, `CHANGELOG-0.7.0.md`,
 `CHANGELOG-0.6.0.md`, `CHANGELOG-0.5.0.md`, `CHANGELOG-0.4.3.md` ve öncekiler.
+
+## 1.2.2 — Art. 9 düz cümlelerde de uyarıyor
+
+"Daniel has diabetes" örtülüyor ama GDPR Art. 9 uyarısı üretmiyordu. "Tanık" ve
+"asma kilit" sağlık verisi sanılıyordu. Ad artık simgenin ölçüleriyle çizili.
+Ayrıntı: `CHANGELOG-1.2.2.md`.
 
 ## 1.2.1 — yeni simge
 

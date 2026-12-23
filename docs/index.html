@@ -6,24 +6,27 @@
 <title>Örtü — Gizlilik Politikası / Privacy Policy / Política de Privacidad</title>
 <meta name="description" content="Örtü Chrome eklentisinin gizlilik politikası. Veri toplanmaz, sunucu yoktur, her şey cihazda çalışır.">
 <style>
+  @font-face{font-family:"Ortu Sans";src:url(sans.woff2) format("woff2");font-weight:200 800;font-display:swap}
   :root{
-    --bg:#FAF8F4; --fg:#15161B; --muted:#6B685E; --line:#E3DCCF;
-    --card:#FFFFFF; --accent:#2F6B55; --warn-bg:#F6EBD9; --warn-line:#E0CBA4;
+    --bg:#F3F4F7; --fg:#1D2130; --muted:#5A6172; --line:#D5D9E6;
+    --card:#FFFFFF; --accent:#2E3A86; --dikis:#8592E3; --warn-bg:#FFEFB0; --warn-line:#E8D27A;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#15161B; --fg:#E8EAEF; --muted:#9AA1AD; --line:#272A33;
-      --card:#1C1E25; --accent:#6FC3A2; --warn-bg:#2A2217; --warn-line:#4A3A22;
+      --bg:#1F2129; --fg:#ECEDF2; --muted:#A9AEBD; --line:#3A3E4A;
+      --card:#262932; --accent:#BCC5F8; --dikis:#7C88D0; --warn-bg:#51440F; --warn-line:#6B5B1E;
     }
   }
   *{box-sizing:border-box}
   body{
     margin:0; background:var(--bg); color:var(--fg);
-    font:16px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font:16px/1.65 "Ortu Sans",ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   .wrap{max-width:760px; margin:0 auto; padding:32px 20px 80px}
   header{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px}
-  h1{font:500 30px/1.1 ui-serif,"New York",Georgia,"Times New Roman",serif; margin:0}
+  h1{margin:0; display:flex; align-items:center; gap:6px; color:var(--accent)}
+  h1 svg{display:block; fill:currentColor}
+  h1 .dikis{fill:var(--dikis)}
   .langs{margin-left:auto; display:flex; gap:6px}
   .langs button{
     font:inherit; font-size:13px; padding:6px 12px; border-radius:999px;
@@ -45,13 +48,14 @@
   a{color:var(--accent)}
   footer{margin-top:46px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:13.5px}
   section[hidden]{display:none}
+  @media (max-width:480px){table{display:block; overflow-x:auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header>
-  <h1>Örtü</h1>
+  <h1><svg class="simge" width="27.6" height="36" viewBox="0 0 49 64" aria-hidden="true"><circle cx="9" cy="13" r="4.8"/><path d="M18 22.2A16.8 16.8 0 1 0 18 55.8V48.1A9.2 9.2 0 1 1 18 29.9ZM22 0H35A14 14 0 0 1 49 14V50A14 14 0 0 1 35 64H22Z"/><path class="dikis" d="M18 0h4v64h-4z"/></svg><svg class="yazi" width="66.3" height="36" viewBox="0 0 117.9 64" role="img" aria-label="Örtü"><g fill="none" stroke="currentColor" stroke-width="7.6"><circle cx="16.8" cy="39" r="13"/><path d="M44.9 55.4V22.7M44.9 39A13 12.5 0 0 1 57.9 26.5M69.1 9V43A9 9 0 0 0 78.1 52H82.1M62.6 26.5H82.1M92.9 22.7V41.4A10.6 10.6 0 0 0 114.1 41.4V22.7"/></g><circle cx="8.8" cy="13" r="4.8"/><circle cx="24.8" cy="13" r="4.8"/><circle cx="96.2" cy="13" r="4.8"/><circle cx="110.8" cy="13" r="4.8"/></svg></h1>
   <nav class="langs" aria-label="Dil / Language / Idioma">
     <button type="button" data-lang="tr" aria-current="true">Türkçe</button>
     <button type="button" data-lang="en">English</button>
@@ -61,7 +65,7 @@
 
 <!-- ─────────────────────────────  TÜRKÇE  ───────────────────────────── -->
 <section id="sec-tr">
-<p class="meta"><strong>Gizlilik Politikası</strong> · Son güncelleme: 22 Aralık 2026 · Sürüm 1.2.1</p>
+<p class="meta"><strong>Gizlilik Politikası</strong> · Son güncelleme: 23 Aralık 2026 · Sürüm 1.2.2</p>
 
 <div class="lead"><p>Örtü hiçbir veri toplamaz, hiçbir yere göndermez ve hiçbir sunucusu yoktur.
 Tüm işlem tarayıcınızın içinde gerçekleşir. Bu politika GDPR (AB 2016/679) ve Chrome Web Store
@@ -175,7 +179,7 @@ duyurulur.</p>
 
 <!-- ─────────────────────────────  ENGLISH  ──────────────────────────── -->
 <section id="sec-en" hidden>
-<p class="meta"><strong>Privacy Policy</strong> · Last updated: 22 December 2026 · Version 1.2.1</p>
+<p class="meta"><strong>Privacy Policy</strong> · Last updated: 23 December 2026 · Version 1.2.2</p>
 
 <div class="lead"><p>Örtü collects no data, sends nothing anywhere, and has no server. Everything
 happens inside your browser. This policy is written to meet the GDPR (EU 2016/679) and the Chrome
@@ -290,7 +294,7 @@ repository.</p>
 
 <!-- ─────────────────────────────  ESPAÑOL  ──────────────────────────── -->
 <section id="sec-es" hidden>
-<p class="meta"><strong>Política de Privacidad</strong> · Última actualización: 22 de diciembre de 2026 · Versión 1.2.1</p>
+<p class="meta"><strong>Política de Privacidad</strong> · Última actualización: 23 de diciembre de 2026 · Versión 1.2.2</p>
 
 <div class="lead"><p>Örtü no recopila ningún dato, no envía nada a ninguna parte y no tiene servidor.
 Todo ocurre dentro de tu navegador. Esta política se ha redactado conforme al RGPD (UE 2016/679) y a

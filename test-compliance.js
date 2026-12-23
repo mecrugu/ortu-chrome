@@ -423,3 +423,67 @@ test('benzer ama masum istemler uyum alarmı üretmiyor', () => {
     }
     assert.deepEqual(alarm, [], 'yanlış alarm:\n  ' + alarm.join('\n  '));
 });
+
+// ─── 1.2.2: kişi hakkında düz cümleler ──────────────────────────────────────
+//
+// İpuçları konu başlığı gibi yazılmıştı; "Daniel has diabetes" örtülüyor ama
+// Art. 9 uyarısı üretmiyordu.
+
+const art9 = (t) => {
+    const r = C.ortuGdprAssess(t, detect(t), 'chatgpt.com');
+    return r.specialCategories.map((x) => x.code);
+};
+
+test('düz cümledeki özel nitelikli veri üç dilde yakalanıyor', () => {
+    const ornek = [
+        ['health', 'Daniel Foster has diabetes.'],
+        ['health', 'My father has asthma, can you write to his employer?'],
+        ['health', 'Our employee Emily Carter is pregnant.'],
+        ['health', 'Daniel Ortega tiene diabetes.'],
+        ['health', 'Mi cliente tiene cáncer de pulmón.'],
+        ['health', 'Göksu Bozdağ astım hastası.'],
+        ['health', 'Çalışanımız epilepsi hastası, nasıl yazayım?'],
+        ['religion', 'The applicant is a practising Muslim.'],
+        ['religion', 'Mi vecino es judío.'],
+        ['religion', 'Lucía Fernández es católica.'],
+        ['union', 'Daniel Foster is a union member.'],
+        ['union', 'Lucía Fernández es delegada sindical.'],
+        ['sexlife', 'Daniel Foster is gay.'],
+        ['sexlife', 'Lucía Fernández es lesbiana.'],
+        ['political', 'Daniel Foster is a member of the Labour Party.'],
+        ['political', 'Daniel Ortega es miembro del partido.'],
+        ['ethnic', 'Daniel Foster is of Kurdish origin.'],
+        ['ethnic', 'La inquilina es de origen marroquí.'],
+    ];
+    const kacan = ornek.filter(([k, t]) => !art9(t).includes(k)).map(([k, t]) => k + ': ' + t);
+    assert.deepEqual(kacan, [], 'kaçan:\n  ' + kacan.join('\n  '));
+});
+
+test('kişiden söz etmeyen genel soru Art. 9 uyarısı üretmiyor', () => {
+    const genel = [
+        'What is diabetes?', 'Explain how chemotherapy works.', '¿Qué es la diabetes?',
+        'Tell me the history of Muslim Spain.', 'Explain gay rights law in the EU.',
+        'Summarise what unions do.', '¿Qué es el catolicismo?',
+    ];
+    const alarm = genel.filter((t) => art9(t).length);
+    assert.deepEqual(alarm, []);
+});
+
+test('benzeyen sözcükler Art. 9 uyarısı üretmiyor', () => {
+    const benzer = [
+        'Christian Weber sent the invoice.', 'Cristiano Vega firmó el contrato.',
+        'Sarah Mitchell organised the search party.', 'Daniel Foster booked the party room for members.',
+        'The European Union member Spain sued Daniel Foster.', 'Daniel Foster is an Asian food critic.',
+        'Göksu Bozdağ asma kilit satın aldı.', 'Ada Yılmaz tanık olarak dinlendi.',
+        'This tool aids Emily Carter in drafting.', 'Emily Carter needs a brush stroke tutorial.',
+    ];
+    const alarm = benzer.filter((t) => art9(t).length).map((t) => t + ' → ' + art9(t));
+    assert.deepEqual(alarm, []);
+});
+
+test('kanıt asıl metindeki sözcüğü gösteriyor, denetim kaydına içerik girmiyor', () => {
+    const t = 'Daniel Ortega es musulmán.';
+    const rapor = C.ortuComplianceScan(t, detect(t), { host: 'chatgpt.com', settings: { gdprMode: true } });
+    assert.deepEqual(rapor.gdpr.specialCategories[0].evidence, ['musulmán']);
+    assert.ok(!JSON.stringify(C.ortuComplianceRecord(rapor, {})).includes('musulm'));
+});

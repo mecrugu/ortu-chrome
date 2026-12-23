@@ -40,6 +40,8 @@ button { background: none; border: 0; cursor: pointer; text-align: inherit }
 :focus-visible { outline: 2px solid var(--murekkep); outline-offset: 2px }
 .simge { flex: none; display: block; color: var(--murekkep); fill: currentColor }
 .simge .dikis { fill: var(--dikis) }
+/* Ad, simgenin halkasıyla aynı ölçüde çizildi; yazı tipi değil. */
+.yazi { flex: none; display: block; color: var(--murekkep); fill: currentColor }
 
 /* Düğmeler */
 .btn { min-height: 46px; padding: 0 18px; border-radius: 9px; font-size: 16px; line-height: 1.25; text-align: center }

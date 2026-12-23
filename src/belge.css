@@ -9,7 +9,7 @@ header nav { display: flex; gap: 4px }
 header nav button { min-height: 40px; padding: 0 14px; border-radius: 8px }
 header nav button:hover { background: var(--secili) }
 header nav button[aria-pressed=true] { font-weight: 600; background: var(--ortu); color: var(--ortuyazi) }
-header .simge + strong { margin: 0 18px 0 -6px; font-size: 19px }
+header .simge + .yazi { margin: 0 18px 0 -15px }
 header .ne { color: var(--kursun) }
 header .ad { margin-left: auto; color: var(--kursun); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 44vw }
 
@@ -120,7 +120,7 @@ footer .btn:only-of-type, footer #vazgec { grid-column: 1 / -1 }
   .gorunum span { flex: 1 0 100%; text-align: left; margin: 4px 0 0 2px }
   header { padding: 0 16px; gap: 2px }
   header .simge { margin-right: 8px }
-  header .simge + strong { display: none }
+  header .simge + .yazi { display: none }
   header .ad { display: none }
   #sec { padding: 8px 16px 0 }
   .birak { grid-template-columns: minmax(0, 460px); padding: 32px 24px 48px; align-content: start }

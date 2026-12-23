@@ -70,8 +70,29 @@ function ortuAlternation(terms) {
 
 const ORTU_CITY_RE = new RegExp(
     '(?<![\\p{L}])' + ortuAlternation(ORTU_CITIES) + '(?![\\p{L}])', 'giu');
+// "tanı" ayrı tutuluyor: serbest ekle "tanık", "tanıdık", "tanıtım" ve
+// "tanıyor" da sağlık verisi sanılıyordu. Yalnızca ad çekimleri kabul.
 const ORTU_HEALTH_RE = new RegExp(
-    '(?<![\\p{L}])' + ortuAlternation(ORTU_HEALTH_TERMS) + '[\\p{L}]{0,6}(?![\\p{L}])', 'giu');
+    '(?<![\\p{L}])(?:' + ortuAlternation(ORTU_HEALTH_TERMS.filter((t) => t !== 'tanı')) + '[\\p{L}]{0,6}' +
+    '|tanı(?:sı(?:n[ıa]|nın|nda|ndan|yla)?|yı|ya|nın|lar(?:ı(?:n[ıa]|nın)?)?)?)(?![\\p{L}])', 'giu');
+
+// Bir dilde hastalık adı olan sözcük ötekinde sıradan olabiliyor: Türkçe
+// "asma kilit", İngilizce "this aids us", "brush stroke". Bunlar yalnızca
+// hastalık gibi kullanıldıklarında sayılıyor.
+function ortuSaglikSozcuguMu(text, start, end) {
+    const deger = text.slice(start, end), v = deger.toLowerCase();
+    const once = text.slice(Math.max(0, start - 24), start), sonra = text.slice(end, end + 24);
+    if (v.startsWith('asma')) {
+        return v === 'asma' && /(?:^|[^\p{L}])(?:tiene|tengo|tienen|ten[ií]a|con|de|del|padece|padezco|sufre|sufro|por|el|su|mi|y)\s+$/iu.test(once);
+    }
+    if (deger === 'aids') {
+        return /(?:^|[^\p{L}])(?:has|have|had|with|of|from|hiv|got)[\s/]+$/iu.test(once) || /^\s+(?:hasta|patient|teşh|tan[ıi])/iu.test(sonra);
+    }
+    if (v === 'stroke' || v === 'strokes') {
+        return !/(?:brush|key|back|breast|pen|butterfly|single|bold|broad)[\s-]+$/iu.test(once) && !/^\s+of\s/iu.test(sonra) && !/^\s+(?:width|color|colour|order|weight)/iu.test(sonra);
+    }
+    return true;
+}
 // Sol sınır zorunlu: onsuz ek sözcüğün içinde eşleşiyor ("principal" →
 // "inc", "holdings" → "holding"). Sağ taraf açık, çünkü Türkçe ekleri
 // alıyor ("holdingin"); en uzun eşleşme önce denendiği için "incorporated"
@@ -514,6 +535,7 @@ function ortuDetectHealth(text) {
     ORTU_HEALTH_RE.lastIndex = 0;
     let m;
     while ((m = ORTU_HEALTH_RE.exec(text)) !== null) {
+        if (!ortuSaglikSozcuguMu(text, m.index, m.index + m[0].length)) continue;
         out.push({ entity: 'SAGLIK', value: m[0], start: m.index, end: m.index + m[0].length, score: 0.75 });
     }
     return out;

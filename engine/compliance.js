@@ -110,7 +110,7 @@ const ORTU_SPECIAL_CATEGORIES = [
         cues: [
             'siyasi görüş', 'parti üyesi', 'oy verdi', 'oy veriyor', 'siyasi parti',
             'muhalif', 'iktidar yanlısı', 'siyasi eğilim',
-            'political opinion', 'party member', 'voted for', 'political affiliation',
+            'political opinion', 'voted for', 'political affiliation',
             'opinión política', 'afiliación política', 'ideología política',
             'militante del partido', 'votó por',
         ],
@@ -568,14 +568,118 @@ function ortuMatchCues(haystack, rule) {
     return hits;
 }
 
+// ─── 7b. Art. 9: kişi hakkında düz cümleler ─────────────────────────────────
+//
+// Yukarıdaki ipuçları konu başlığı gibi yazılmış ("sendika üyeliği",
+// "religious belief"). İnsanlar ise düz cümle kuruyor: "Daniel has diabetes",
+// "she is a union member", "es musulmán". Bu kalıplar onları karşılıyor.
+//
+// Hepsi tek şarta bağlı: metin belirli bir KİŞİDEN söz etmeli. "What is
+// diabetes?" ya da "Müslüman takvimini anlat" kişisel veri değildir; şart
+// olmasa her genel soru uyarı üretir ve uyarılar okunmaz olur.
+//
+// Kalıplar katlanmış (küçük harf, aksansız) metinde aranıyor. buyuk: asıl
+// metinde son sözcük büyük harfle başlamalı ("Labour Party", "search party"
+// değil).
+const ORTU_ART9_KALIP = {
+    health: [
+        { re: /pregnant|sick leave|hiv[ -]positive|embarazad[ao]/ },
+    ],
+    religion: [
+        { re: /(?:muslim|hindu|buddhist|sikh)s?|jewish/ },
+        { re: /(?:is|are|was|were) an? (?:[a-z]+ )?(?:christian|catholic|protestant|jew)|(?:is|are|was|were|practi[sc]ing|devout) catholic/ },
+        { re: /musulman(?:as?|es)?|(?:es|son|era|soy|somos) (?:muy )?(?:catolic[oa]s?|cristian[oa]s?|judi[oa]s?|protestantes?|evangelic[oa]s?|budistas?)/ },
+    ],
+    political: [
+        { re: /(?:member|supporter|activist) (?:of|in|for) the (?:[a-z]+ ){0,3}party/, buyuk: true },
+        { re: /(?:is|was|as) an? (?:[a-z]+ )?party (?:member|activist)|party membership/ },
+        { re: /(?:miembro|militante|afiliad[oa]|simpatizante) (?:del|al|de un|a un) partido/ },
+    ],
+    union: [
+        { re: /(?<!european )(?<!eu )union (?:member|rep|representative|delegate)(?! states?)|(?:member of|belongs to|joined) (?:a|the|his|her|their) (?:trade |labou?r )?union/ },
+        { re: /(?:miembro|delegad[oa]|afiliad[oa]) (?:del|de un|al|a un|de su|a su) sindicato|(?:delegad[oa]|representante) sindical/ },
+    ],
+    ethnic: [
+        { re: /(?:is|are|was|were|person|people|man|woman|family) of (?:[a-z]+ )?(?:[a-z]+(?:ish|an|ian|ese|ic)|roma|arab|gypsy|latino|latina) (?:origin|descent|heritage|ethnicity)/ },
+        { re: /(?:es|son|era|persona|hombre|mujer|familia) de (?:origen|etnia|ascendencia) (?:gitan|kurd|arab|african|marroqu|turc|armeni|asiatic|latin|judi|ruman|chin)[a-z]*/ },
+    ],
+    sexlife: [
+        { re: /gay|lesbians?|bisexual|transgender|transsexual/ },
+        { re: /lesbianas?|bisexual(?:es)?|transgenero/ },
+    ],
+};
+// Belirli bir kişiye işaret eden sözcükler. Çoğullar bilerek yok.
+const ORTU_KISI_SOZU = [
+    /(?:my|our|his|her|their|this|the) (?:[a-z]+ )?(?:father|mother|dad|mum|mom|husband|wife|partner|son|daughter|child|brother|sister|friend|boss|client|patient|employee|worker|colleague|candidate|applicant|tenant|landlord|plaintiff|claimant|defendant|witness|student|neighbou?r)/,
+    /i (?:have|had|suffer from|was diagnosed|am)/,
+    /(?:mi|nuestr[oa]|su|el|la|este|esta) (?:padre|madre|marido|mujer|espos[oa]|pareja|hij[oa]|herman[oa]|amig[oa]|jef[ea]|cliente|clienta|paciente|emplead[oa]|trabajador|trabajadora|companer[oa]|candidat[oa]|inquilin[oa]|arrendatari[oa]|demandante|demandad[oa]|testigo|alumn[oa]|vecin[oa])/,
+    /(?:yo )?(?:tengo|padezco|sufro)/,
+    /(?:babam|annem|esim|kocam|karim|oglum|kizim|kardesim|ablam|abim|arkadasim|patronum|muvekkil|calisanim|calisanin|calisan|iscinin|isci|aday|kiraci|davaci|davali|tanik|ogrencim|komsum|personelim)(?!l[ae]r)[a-z]{0,6}|hastasi(?:yim|yiz)?/,
+];
+
+// Uzunluğu koruyan katlama: bulunan yer asıl metinden kesilebilsin diye
+// boşluklar birleştirilmiyor, yalnızca düz boşluğa çevriliyor.
+function ortuKatlaYerinde(text) {
+    return ortuNormalizeForScan(String(text || '').replace(/\s/g, '\u0001')).replace(/\u0001/g, ' ');
+}
+const ortuTamSozcuk = (re) => new RegExp('(?<![a-z0-9])(?:' + re.source.replace(/ /g, ' +') + ')(?![a-z0-9])', 'g');
+const ORTU_ART9_HAZIR = Object.fromEntries(Object.entries(ORTU_ART9_KALIP)
+    .map(([k, l]) => [k, l.map((x) => ({ re: ortuTamSozcuk(x.re), buyuk: !!x.buyuk }))]));
+const ORTU_KISI_HAZIR = ORTU_KISI_SOZU.map(ortuTamSozcuk);
+
+function ortuKisidenSozEdiyor(hay, findings) {
+    for (const f of findings || []) {
+        const m = ORTU_GDPR_ENTITY_MAP[f.entity];
+        if (m && m.kind === 'direct' && !m.special) return true;
+    }
+    return ORTU_KISI_HAZIR.some((re) => { re.lastIndex = 0; return re.test(hay); });
+}
+
+// Kişi hakkında bulunan özel nitelikli veri: motorun sağlık verisi diye
+// işaretledikleri ve yukarıdaki kalıplar. { code: [asıl metindeki sözcükler] }
+function ortuKisiselArt9(text, findings) {
+    const asil = String(text || ''), hay = ortuKatlaYerinde(asil), out = {};
+    if (!ortuKisidenSozEdiyor(hay, findings)) return out;
+    const ekle = (code, v) => {
+        const l = out[code] || (out[code] = []);
+        if (!l.some((x) => x.toLowerCase() === v.toLowerCase())) l.push(v);
+    };
+    const adlar = [];
+    for (const f of findings || []) {
+        const m = ORTU_GDPR_ENTITY_MAP[f.entity];
+        if (m && m.special) ekle(m.special, f.value);
+        if (f.entity === 'KISI') adlar.push(f);
+    }
+    if (hay.length !== asil.length) return out;   // beklenmedik harf: yer bilgisi güvenilmez
+    for (const code of Object.keys(ORTU_ART9_HAZIR)) {
+        for (const { re, buyuk } of ORTU_ART9_HAZIR[code]) {
+            re.lastIndex = 0;
+            for (let m; (m = re.exec(hay)) !== null;) {
+                const a = m.index, b = a + m[0].length, v = asil.slice(a, b);
+                if (buyuk && !/\s\p{Lu}\S*$/u.test(v)) continue;
+                // Kişi adının parçasıysa inanç ya da yönelim değildir: "Cristiano Vega".
+                if (adlar.some((f) => f.start < b && f.end > a)) continue;
+                ekle(code, v.replace(/\s+/g, ' '));
+            }
+        }
+    }
+    return out;
+}
+
 // Özel nitelikli veri taraması. Tek ipucu yeterli sayılıyor çünkü Art. 9
 // kategorilerinde yanlış negatifin bedeli yanlış pozitiften yüksek; ama
 // güven derecesi ipucu sayısına göre veriliyor ki arayüz ayırt edebilsin.
-function ortuScanSpecialCategories(text) {
+function ortuScanSpecialCategories(text, findings) {
     const hay = ortuNormalizeForScan(text);
+    const kisisel = ortuKisiselArt9(text, findings);
     const out = [];
     for (const cat of ORTU_SPECIAL_CATEGORIES) {
         const hits = ortuMatchCues(hay, cat);
+        // Aynı sözcük iki yoldan gelmişse bir kez gösterilsin.
+        for (const v of kisisel[cat.code] || []) {
+            const k = ortuNormalizeForScan(v);
+            if (!hits.some((h) => k.includes(ortuNormalizeForScan(h)))) hits.push(v);
+        }
         if (!hits.length) continue;
         out.push({
             code: cat.code,
@@ -632,7 +736,7 @@ function ortuGdprAssess(text, findings, host) {
     }
     identifiers.sort((a, b) => (a.kind === b.kind ? b.count - a.count : a.kind === 'direct' ? -1 : 1));
 
-    const special = ortuScanSpecialCategories(text);
+    const special = ortuScanSpecialCategories(text, findings);
     const art9 = special.filter((s) => s.article === '9(1)');
     const art10 = special.filter((s) => s.article === '10');
 

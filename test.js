@@ -879,3 +879,15 @@ test('mağaza metin sınırları aşılmıyor', () => {
     }
     assert.deepEqual(asan, [], 'mağaza sınırı aşıldı:\n  ' + asan.join('\n  '));
 });
+
+test('"tanık", "tanıdık" ve "asma kilit" sağlık verisi sanılmıyor', () => {
+    const saglik = (t) => ortuDetect(t, { enabled: ORTU_ALL_ENTITIES }).filter((f) => f.entity === 'SAGLIK').map((f) => f.value);
+    for (const t of ['Tanıkların ifadesi alındı.', 'Tanıdık bir avukat aradı.', 'Tanıtım metnini yaz.', 'Onu tanıyorum.',
+        'Asma kilit aldım.', 'This tool aids the team.', 'Use a thin brush stroke.']) {
+        assert.deepEqual(saglik(t), [], t);
+    }
+    assert.deepEqual(saglik('Kanser tanısı kondu.'), ['Kanser', 'tanısı']);
+    assert.deepEqual(saglik('Tiene asma.'), ['asma']);
+    assert.deepEqual(saglik('She had a stroke.'), ['stroke']);
+    assert.deepEqual(saglik('He has aids.'), ['aids']);
+});
