@@ -104,11 +104,16 @@
     <!-- 4 — hazır -->
     <section data-step="4" hidden>
       <h1 data-i18n="wel.s4.title">Hazırsın</h1>
-      <p class="body" data-i18n="wel.s4.body">Desteklenen yapay zeka sitelerinde artık devredesin.</p>
+      <p class="body" id="devrede" data-i18n="wel.s4.body">Desteklenen yapay zeka sitelerinde artık devredesin.</p>
+      <div id="izin" hidden>
+        <p class="body" data-i18n="wel.s4.izin"></p>
+        <button type="button" class="btn ana" id="izinVer" data-i18n="wel.s4.izinVer"></button>
+      </div>
       <ul>
         <li data-i18n-html="wel.s4.send"></li>
         <li data-i18n-html="wel.s4.pin"></li>
         <li data-i18n-html="wel.s4.settings"></li>
+        <li id="ozel" hidden></li>
       </ul>
       <p class="note" data-i18n="wel.s4.limits"></p>
     </section>

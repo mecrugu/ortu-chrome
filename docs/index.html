@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Örtü — Gizlilik Politikası / Privacy Policy / Política de Privacidad</title>
-<meta name="description" content="Örtü Chrome eklentisinin gizlilik politikası. Veri toplanmaz, sunucu yoktur, her şey cihazda çalışır.">
+<meta name="description" content="Örtü tarayıcı eklentisinin gizlilik politikası. Veri toplanmaz, sunucu yoktur, her şey cihazda çalışır.">
 <style>
   @font-face{font-family:"Ortu Sans";src:url(sans.woff2) format("woff2");font-weight:200 800;font-display:swap}
   :root{
@@ -65,11 +65,12 @@
 
 <!-- ─────────────────────────────  TÜRKÇE  ───────────────────────────── -->
 <section id="sec-tr">
-<p class="meta"><strong>Gizlilik Politikası</strong> · Son güncelleme: 23 Aralık 2026 · Sürüm 1.2.2</p>
+<p class="meta"><strong>Gizlilik Politikası</strong> · Son güncelleme: 31 Aralık 2026 · Sürüm 1.3.0</p>
 
 <div class="lead"><p>Örtü hiçbir veri toplamaz, hiçbir yere göndermez ve hiçbir sunucusu yoktur.
-Tüm işlem tarayıcınızın içinde gerçekleşir. Bu politika GDPR (AB 2016/679) ve Chrome Web Store
-Kullanıcı Verileri Politikası uyarınca hazırlanmıştır.</p></div>
+Tüm işlem tarayıcınızın içinde gerçekleşir. Bu politika GDPR (AB 2016/679), Chrome Web Store
+Kullanıcı Verileri Politikası ve Mozilla Eklenti Politikaları gözetilerek hazırlanmıştır; Chrome ve
+Firefox sürümleri için aynen geçerlidir.</p></div>
 
 <h2>1. Veri sorumlusu</h2>
 <p>Örtü, geliştiricisi tarafından ücretsiz ve açık kaynak olarak sunulur.
@@ -100,6 +101,11 @@ açık sekmenin belleğinde, sayfanın erişemediği yalıtık alanda durur; sek
 veri <em>türleri ve sayıları</em> ve madde numaraları saklanır. Metninizin kendisi veya tespit
 edilen değerler hiçbir zaman kaydedilmez; bu kısıt otomatik testle doğrulanır.</p>
 
+<p><strong>Gizli pencereler.</strong> Tarayıcı, siz izin vermedikçe Örtü'yü gizli pencerede
+çalıştırmaz. İzin verirseniz gizli pencereden diske hiçbir şey yazılmaz: denetim kaydı tutulmaz,
+sayaç artmaz. O pencerelerin jeton haritası bellekte ayrı tutulur ve son gizli pencere kapanınca
+silinir. Yalnızca sizin bilerek değiştirdiğiniz ayarlar (örneğin eklediğiniz bir site) saklanır.</p>
+
 <h2>4. Okunan ama saklanmayan veriler</h2>
 <p>Örtü'nün çalışabilmesi için desteklenen sitelerde yazdığınız metni o an okuması gerekir. Bu
 okuma yalnızca bellekte ve yalnızca o işlem süresince gerçekleşir; sonuç hiçbir yere yazılmaz.</p>
@@ -112,6 +118,7 @@ oturumluk jeton haritası kalır. Örtü bilgisayarınızdaki başka hiçbir dos
 <tr><th>İzin</th><th>Neden</th></tr>
 <tr><td><code>storage</code></td><td>Ayarlar ve oturumluk jeton haritası</td></tr>
 <tr><td><code>contextMenus</code></td><td>Sağ tık komutları</td></tr>
+<tr><td><code>activeTab</code></td><td>Eklenti düğmesine bastığınızda açık sekmenin adresini okuyup orada korunup korunmadığınızı söylemek</td></tr>
 <tr><td><code>scripting</code></td><td>Sizin eklediğiniz sitelere betik kaydetmek</td></tr>
 <tr><td>12 yapay zeka sitesine erişim</td><td>Metni gönderilmeden önce denetlemek</td></tr>
 </table>
@@ -179,11 +186,12 @@ duyurulur.</p>
 
 <!-- ─────────────────────────────  ENGLISH  ──────────────────────────── -->
 <section id="sec-en" hidden>
-<p class="meta"><strong>Privacy Policy</strong> · Last updated: 23 December 2026 · Version 1.2.2</p>
+<p class="meta"><strong>Privacy Policy</strong> · Last updated: 31 December 2026 · Version 1.3.0</p>
 
 <div class="lead"><p>Örtü collects no data, sends nothing anywhere, and has no server. Everything
-happens inside your browser. This policy is written to meet the GDPR (EU 2016/679) and the Chrome
-Web Store User Data Policy.</p></div>
+happens inside your browser. This policy is written to meet the GDPR (EU 2016/679), the Chrome
+Web Store User Data Policy and the Mozilla Add-on Policies, and applies equally to the Chrome and
+Firefox versions.</p></div>
 
 <h2>1. Controller</h2>
 <p>Örtü is offered free and open source by its developer.
@@ -214,6 +222,11 @@ only in the open tab's memory, in an isolated space the page cannot read, and go
 <em>types and counts</em> of data found, and article numbers. Your text and the detected values are
 never recorded; an automated test enforces this.</p>
 
+<p><strong>Private windows.</strong> The browser keeps Örtü out of private windows unless you allow it.
+If you do, nothing from a private window is written to disk: no audit log entry, no change to the
+counter. The token map of private windows is kept apart in memory and deleted when the last one
+closes. Only settings you change on purpose, such as a site you add, are saved.</p>
+
 <h2>4. Read but not stored</h2>
 <p>To do its job, Örtü has to read what you type on the supported sites at that moment. That read
 happens in memory only, for the duration of the operation; the result is never written anywhere.</p>
@@ -226,6 +239,7 @@ remains. Örtü cannot access any other file on your computer.</p>
 <tr><th>Permission</th><th>Why</th></tr>
 <tr><td><code>storage</code></td><td>Settings and the session token map</td></tr>
 <tr><td><code>contextMenus</code></td><td>Right-click commands</td></tr>
+<tr><td><code>activeTab</code></td><td>Reading the address of the open tab when you click the extension button, to tell you whether you are protected there</td></tr>
 <tr><td><code>scripting</code></td><td>Registering the content script on sites you add</td></tr>
 <tr><td>Access to 12 AI sites</td><td>Checking text before it is sent</td></tr>
 </table>
@@ -294,11 +308,12 @@ repository.</p>
 
 <!-- ─────────────────────────────  ESPAÑOL  ──────────────────────────── -->
 <section id="sec-es" hidden>
-<p class="meta"><strong>Política de Privacidad</strong> · Última actualización: 23 de diciembre de 2026 · Versión 1.2.2</p>
+<p class="meta"><strong>Política de Privacidad</strong> · Última actualización: 31 de diciembre de 2026 · Versión 1.3.0</p>
 
 <div class="lead"><p>Örtü no recopila ningún dato, no envía nada a ninguna parte y no tiene servidor.
-Todo ocurre dentro de tu navegador. Esta política se ha redactado conforme al RGPD (UE 2016/679) y a
-la Política de Datos de Usuario de Chrome Web Store.</p></div>
+Todo ocurre dentro de tu navegador. Esta política se ha redactado conforme al RGPD (UE 2016/679), a
+la Política de Datos de Usuario de Chrome Web Store y a las políticas de complementos de Mozilla, y se
+aplica por igual a las versiones de Chrome y Firefox.</p></div>
 
 <h2>1. Responsable del tratamiento</h2>
 <p>Örtü lo ofrece su desarrollador de forma gratuita y en código abierto.
@@ -330,6 +345,11 @@ una copia en la memoria de la pestaña abierta, en un espacio aislado que la pá
 acción, los <em>tipos y recuentos</em> de datos detectados y los números de artículo. Ni tu texto ni
 los valores detectados se registran nunca; una prueba automática lo garantiza.</p>
 
+<p><strong>Ventanas privadas.</strong> El navegador no ejecuta Örtü en ventanas privadas salvo que tú lo
+permitas. Si lo permites, nada de una ventana privada se escribe en disco: no se registra en la
+auditoría ni aumenta el recuento. El mapa de tokens de esas ventanas se guarda aparte, en memoria, y se
+borra al cerrar la última. Solo se guardan los ajustes que cambies a propósito, como un sitio que añadas.</p>
+
 <h2>4. Datos leídos pero no almacenados</h2>
 <p>Para funcionar, Örtü debe leer en ese momento lo que escribes en los sitios admitidos. Esa lectura
 ocurre solo en memoria y solo durante la operación; el resultado no se escribe en ningún sitio.</p>
@@ -343,6 +363,7 @@ de tu ordenador.</p>
 <tr><th>Permiso</th><th>Por qué</th></tr>
 <tr><td><code>storage</code></td><td>Ajustes y mapa de tokens de sesión</td></tr>
 <tr><td><code>contextMenus</code></td><td>Comandos del menú contextual</td></tr>
+<tr><td><code>activeTab</code></td><td>Leer la dirección de la pestaña abierta al pulsar el botón de la extensión, para decirte si allí estás protegido</td></tr>
 <tr><td><code>scripting</code></td><td>Registrar el script en los sitios que añadas</td></tr>
 <tr><td>Acceso a 12 sitios de IA</td><td>Revisar el texto antes de enviarlo</td></tr>
 </table>
@@ -410,7 +431,7 @@ repositorio.</p>
 </section>
 
 <footer>
-  <p>Örtü · <span id="foot-note">açık kaynak Chrome eklentisi</span></p>
+  <p>Örtü · <span id="foot-note">açık kaynak tarayıcı eklentisi</span></p>
 </footer>
 
 </div>
@@ -419,7 +440,7 @@ repositorio.</p>
   // Dil seçimi. Dış kaynak yok, çerez yok, istek yok — politikanın kendisi
   // "hiçbir ağ isteği yok" diyor, bu sayfanın da öyle olması gerekiyor.
   (function () {
-    var NOT = { tr: 'açık kaynak Chrome eklentisi', en: 'open-source Chrome extension', es: 'extensión de Chrome de código abierto' };
+    var NOT = { tr: 'açık kaynak tarayıcı eklentisi', en: 'open-source browser extension', es: 'extensión de navegador de código abierto' };
     var diller = ['tr', 'en', 'es'];
     var dugmeler = document.querySelectorAll('.langs button');
 

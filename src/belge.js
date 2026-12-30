@@ -56,10 +56,14 @@
     const settings = ortuMigrate(ham);
     const dil = ortuPickLang(settings, navigator.language);
 
+    // Gizli pencerede (Firefox) ayrı anahtar: pencere kapanınca background.js siliyor.
+    const buSekme = await chrome.tabs.getCurrent().catch(() => null);
+    const G = buSekme && buSekme.incognito ? 'gizli:' : '';
+
     // Oturum her seferinde depodan okunuyor: başka bir sekmede belge maskelenmiş
     // ya da popup'tan harita silinmiş olabilir.
     const oturumOku = async () =>
-        OrtuBelgeOturum.yukle((await chrome.storage.session.get('belgeOturum')).belgeOturum);
+        OrtuBelgeOturum.yukle((await chrome.storage.session.get(G + 'belgeOturum'))[G + 'belgeOturum']);
 
     const pdfjsYukle = async () => {
         const p = await import(chrome.runtime.getURL('vendor/pdfjs/pdf.min.mjs'));
@@ -72,7 +76,7 @@
     // aynen kalıyor (ekranda görülen yer tutucular dosyadakiyle aynı olsun diye),
     // kaydedilip sonra popup'tan silinmişse yenisi açılıyor.
     async function oturumTazele() {
-        const v = (await chrome.storage.session.get('belgeOturum')).belgeOturum;
+        const v = (await chrome.storage.session.get(G + 'belgeOturum'))[G + 'belgeOturum'];
         if (v || kayitli || !oturum) oturum = OrtuBelgeOturum.yukle(v);
         kayitli = !!v;
     }
@@ -104,7 +108,7 @@
         await oturumTazele();
         const m = maske(oturum, ekran.secimler());
         // belgeHarita: sohbet sayfasında seçip çözerken service worker bunu ekliyor.
-        await chrome.storage.session.set({ belgeOturum: oturum.veri(), belgeHarita: [...oturum.harita()] });
+        await chrome.storage.session.set({ [G + 'belgeOturum']: oturum.veri(), [G + 'belgeHarita']: [...oturum.harita()] });
         kayitli = true;
         const n = m.gruplar.filter((g) => !g.acik).reduce((t, g) => t + g.adet, 0);
         chrome.runtime.sendMessage({ type: 'ortu:count', n }, () => void chrome.runtime.lastError);

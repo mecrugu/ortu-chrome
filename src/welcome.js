@@ -14,6 +14,9 @@
     const $ = (id) => document.getElementById(id);
     const ADIM_SAYISI = 4;
 
+    const manifest = chrome.runtime.getManifest();
+    const siteler = { origins: manifest.host_permissions || [] };
+
     let settings = { ...ORTU_DEFAULTS };
     let lang = 'tr';
     let adim = 1;
@@ -35,10 +38,16 @@
         for (const n of document.querySelectorAll('[data-i18n]')) {
             n.textContent = T(n.getAttribute('data-i18n'));
         }
-        // Yalnızca <b> ve <kbd> geçen kısa kalıplar; metinler bizim
-        // i18n tablomuzdan geliyor, dışarıdan girdi yok.
+        $('ozel').setAttribute('data-i18n-html', manifest.browser_specific_settings ? 'wel.s4.ozelFx' : 'wel.s4.ozelCr');
+        // Yalnızca <b> ve <kbd> geçen kısa kalıplar. innerHTML kullanılmıyor.
         for (const n of document.querySelectorAll('[data-i18n-html]')) {
-            n.innerHTML = T(n.getAttribute('data-i18n-html'));
+            n.replaceChildren(...T(n.getAttribute('data-i18n-html')).split(/(<(?:b|kbd)>.*?<\/(?:b|kbd)>)/).map((p) => {
+                const m = /^<(b|kbd)>(.*)<\//.exec(p);
+                if (!m) return document.createTextNode(p);
+                const e = document.createElement(m[1]);
+                e.textContent = m[2];
+                return e;
+            }));
         }
         $('next').textContent = adim === ADIM_SAYISI ? T('wel.finish') : T('wel.next');
     }
@@ -156,6 +165,22 @@
         }
     }
 
+    // ─── Tarayıcı izinleri ───────────────────────────────────────────────────
+    //
+    // "Hazırsın" yalnızca doğruysa söylensin: Firefox'ta site izni kurulumda
+    // reddedilebiliyor, gizli pencerede ise iki tarayıcı da eklentiyi kapalı
+    // tutuyor. İkisi de sessizce korumasız kalmak demek.
+
+    async function izinleriGoster() {
+        const izinli = await chrome.permissions.contains(siteler).catch(() => true);
+        $('izin').hidden = izinli;
+        $('devrede').hidden = !izinli;
+        const gizliAcik = await new Promise((r) => {
+            try { chrome.extension.isAllowedIncognitoAccess(r); } catch (_) { r(true); }
+        });
+        $('ozel').hidden = gizliAcik;
+    }
+
     function bitir() {
         kaydet({ onboarded: true });
         // Kapatma her ortamda izinli değil; kapanmazsa son adım zaten
@@ -176,6 +201,8 @@
         };
         $('back').onclick = () => { adim = Math.max(1, adim - 1); ciz(); };
         $('skip').onclick = bitir;
+        $('izinVer').onclick = () => chrome.permissions.request(siteler).catch(() => false).then(izinleriGoster);
+        izinleriGoster();
         $('try').addEventListener('input', () => {
             $('try').dataset.dokunuldu = '1';
             dene();

@@ -23,6 +23,11 @@ let host = '';
 // Content script bu sitede yükleniyor mu? Yüklenmiyorsa site anahtarının ve
 // "korunuyor" yazısının hiçbir karşılığı yok.
 let kapsamda = true;
+// Site Örtü'nün listesinde ama tarayıcı izni kapalı: Firefox'ta ve Chrome'da
+// kullanıcı bunu site bazında kapatabiliyor. Betik yüklenmiyor, "korunuyor"
+// demek yanlış olur. Değer, geri istenecek izin kalıbı.
+let kapaliIzin = null;
+let adres = '';
 
 init();
 
@@ -32,12 +37,15 @@ async function init() {
     // Dil, T() kullanan İLK satırdan önce belirleniyor. Eskiden paint()
     // içinde belirleniyordu ve bu satır hep varsayılan dilde çiziliyordu.
     lang = ortuPickLang(settings, navigator.language);
-    $('total').textContent = (res.maskedTotal || 0) + T('popup.totalMasked');
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    host = ortuHostOf(tab && tab.url);
+    // Gizli pencerenin sayacı yalnızca bellekte (bkz. background.js).
+    const gizli = !!(tab && tab.incognito), sayac = gizli ? 'gizli:toplam' : 'maskedTotal';
+    $('total').textContent = adet(gizli ? (await chrome.storage.session.get(sayac))[sayac] : res.maskedTotal, 'popup.totalMasked');
+    adres = (tab && tab.url) || '';
+    host = ortuHostOf(adres);
     $('siteName').textContent = host;
-    kapsamda = await isCovered(host);
+    await kapsamaBak();
 
     buildSegments();
     paint();
@@ -70,8 +78,8 @@ async function init() {
     $('removeSite').onclick = removeCurrentSite;
     // Sayaç arka planda artıyor; popup açıkken de güncel kalsın.
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === 'local' && changes.maskedTotal) {
-            $('total').textContent = (changes.maskedTotal.newValue || 0) + T('popup.totalMasked');
+        if (area === (gizli ? 'session' : 'local') && changes[sayac]) {
+            $('total').textContent = adet(changes[sayac].newValue, 'popup.totalMasked');
         }
     });
 
@@ -94,33 +102,35 @@ async function init() {
 // kullanıcı izni burada, tıklama anında verir; content script o origin için
 // dinamik kaydedilir. İzin verilmezse hiçbir şey değişmez.
 
-async function isCovered(h) {
-    if (!h) return true;
-    const list = chrome.runtime.getManifest().host_permissions || [];
-    if (list.some(p => p.includes('://' + h + '/') || p.includes('://*.' + h + '/'))) return true;
-    return !!await ekKayit(h);
+async function kapsamaBak() {
+    const liste = chrome.runtime.getManifest().host_permissions || [];
+    const kalip = liste.find((p) => adres.startsWith(p.slice(0, -1)));
+    const ek = kalip ? null : await ekKayit(host);
+    const izin = kalip || (ek && 'https://*.' + ek + '/*');
+    const var_ = !!izin && await chrome.permissions.contains({ origins: [izin] }).catch(() => false);
+    kapsamda = var_;
+    kapaliIzin = izin && !var_ ? izin : null;
 }
 
 // Ek site izni alt alan adlarını da kapsıyor ("https://*.ornek.com/*").
 async function ekKayit(h) {
+    if (!h) return null;
     const { extraSites = [] } = await chrome.storage.local.get('extraSites');
     return extraSites.find((s) => h === s || h.endsWith('.' + s)) || null;
 }
 
 async function addCurrentSite() {
     if (!host) return;
-    const origin = 'https://*.' + host + '/*';
+    // İstek ilk satırda: Firefox, tıklamadan sonra beklenen bir şey varsa reddediyor.
+    const geri = kapaliIzin;
+    const origin = geri || 'https://*.' + host + '/*';
     const granted = await chrome.permissions.request({ origins: [origin] }).catch(() => false);
     if (!granted) {
         $('addSite').textContent = T('popup.permissionDenied');
         setTimeout(refreshAddRow, 1800);
         return;
     }
-    const { extraSites = [] } = await chrome.storage.local.get('extraSites');
-    if (!extraSites.includes(host)) {
-        await chrome.storage.local.set({ extraSites: [...extraSites, host] });
-    }
-    chrome.runtime.sendMessage({ type: 'ortu:register-sites' }, () => {
+    chrome.runtime.sendMessage({ type: 'ortu:register-sites', ekle: geri ? null : host }, () => {
         $('addSite').textContent = T('popup.added');
     });
 }
@@ -139,10 +149,11 @@ async function removeCurrentSite() {
 }
 
 async function refreshAddRow() {
-    $('addRow').hidden = kapsamda;
+    // Yalnızca https siteler eklenebiliyor; tarayıcının kendi sayfaları değil.
+    $('addRow').hidden = kapsamda || !/^https:/.test(adres);
     $('removeRow').hidden = !await ekKayit(host);
     $('siteRow').hidden = !host || !kapsamda;
-    $('addSite').textContent = T('popup.addSite');
+    $('addSite').textContent = T(kapaliIzin ? 'popup.izinVer' : 'popup.addSite');
     $('removeSite').textContent = T('popup.removeSite');
 }
 
@@ -224,7 +235,7 @@ function paint() {
 
     // Özet BU site için: genel ayar açıkken site kapalıysa "korunuyor" demek
     // yanlış güven veriyordu.
-    const st = ortuProtectionSummary(settings, { host, kapsamda });
+    const st = ortuProtectionSummary(settings, { host, kapsamda, izinYok: !!kapaliIzin });
     $('statusText').textContent = st.key ? T(st.key) : st.text;
     $('durum').className = 'durum ' + st.level;
 
@@ -299,11 +310,16 @@ function chip(text, tur) {
 // İndirme için chrome.downloads izni istenmedi — data: URL ile bir <a> tıklaması
 // yeterli ve eklentiye yeni bir izin eklemek, gizlilik iddiasını zayıflatırdı.
 
+// "1 registros" yazmasın: İspanyolca ve İngilizcede tekil biçim ayrı.
+function adet(n, anahtar) {
+    return (n || 0) + T(anahtar + (n === 1 ? '1' : ''));
+}
+
 function refreshAudit() {
     chrome.runtime.sendMessage({ type: 'ortu:audit-read' }, (res) => {
         if (chrome.runtime.lastError) return;
         const n = (res && res.log || []).length;
-        $('auditCount').textContent = n ? n + T('popup.records') : T('popup.noRecords');
+        $('auditCount').textContent = n ? adet(n, 'popup.records') : T('popup.noRecords');
     });
 }
 

@@ -891,3 +891,91 @@ test('"tanık", "tanıdık" ve "asma kilit" sağlık verisi sanılmıyor', () =>
     assert.deepEqual(saglik('She had a stroke.'), ['stroke']);
     assert.deepEqual(saglik('He has aids.'), ['aids']);
 });
+
+// ─── Arka plan: gizli pencere ────────────────────────────────────────────────
+//
+// Mozilla "gizli oturum verisi saklanamaz" diyor ve kullanıcının beklediği de bu.
+// background.js sahte bir chrome ile gerçekten çalıştırılıyor.
+
+function arkaPlan() {
+    const vm = require('node:vm');
+    const depo = { local: {}, session: {} }, dinleyici = {}, rozet = [];
+    let pencereler = [{ id: 1, incognito: false }];
+    const olay = (ad) => ({ addListener: (f) => { dinleyici[ad] = f; } });
+    const alan = (ad) => ({
+        get: async (k) => {
+            const hepsi = structuredClone(depo[ad]);
+            if (k == null) return hepsi;
+            return Object.fromEntries([].concat(k).filter((x) => x in hepsi).map((x) => [x, hepsi[x]]));
+        },
+        set: async (o) => { Object.assign(depo[ad], structuredClone(o)); },
+        remove: async (k) => { for (const x of [].concat(k)) delete depo[ad][x]; },
+        clear: async () => { depo[ad] = {}; },
+    });
+    const chrome = {
+        runtime: { onInstalled: olay('kurulum'), onStartup: olay('acilis'), onMessage: olay('mesaj') },
+        storage: { local: alan('local'), session: alan('session'), onChanged: olay('degisim') },
+        contextMenus: { onClicked: olay('menu') }, commands: { onCommand: olay('kisayol') },
+        permissions: { onAdded: olay('izinEk'), onRemoved: olay('izinCik') },
+        windows: { onRemoved: olay('pencere'), getAll: async () => pencereler },
+        action: { setBadgeText: (o) => rozet.push(o), setBadgeBackgroundColor() {}, setBadgeTextColor() {} },
+    };
+    vm.runInNewContext(read('src/background.js'),
+        { chrome, console, structuredClone });
+    return {
+        depo, rozet,
+        soyle: (msg, incognito) => new Promise((r) => dinleyici.mesaj(msg, { tab: { id: 7, incognito } }, r)),
+        pencere: async (liste, kapanan) => { pencereler = liste; await dinleyici.pencere(kapanan); },
+    };
+}
+
+test('gizli pencereden diske hiçbir şey yazılmıyor', async () => {
+    const a = arkaPlan();
+    await a.soyle({ type: 'ortu:audit', rec: { ts: 1, host: 'claude.ai' } }, true);
+    await a.soyle({ type: 'ortu:count', n: 3 }, true);
+    await a.soyle({ type: 'ortu:store-map', host: 'claude.ai', entries: [['[KISI_1]', 'Ada Yılmaz']] }, true);
+    assert.deepEqual(a.depo.local, {});
+    assert.equal(a.depo.session['gizli:toplam'], 3);
+    assert.equal(a.rozet.at(-1).tabId, 7, 'gizli sayaç bütün pencerelerin rozetine yazıldı');
+
+    await a.soyle({ type: 'ortu:audit', rec: { ts: 1, host: 'claude.ai' } }, false);
+    await a.soyle({ type: 'ortu:count', n: 2 }, false);
+    assert.equal(a.depo.local.auditLog.length, 1);
+    assert.equal(a.depo.local.maskedTotal, 2);
+});
+
+test('gizli pencerenin haritası normal pencereden görünmüyor, pencereyle birlikte gidiyor', async () => {
+    const a = arkaPlan();
+    const oku = async (gizli) => (await a.soyle({ type: 'ortu:get-map', host: 'claude.ai', belge: true }, gizli)).entries.map((e) => e[1]);
+    await a.soyle({ type: 'ortu:store-map', host: 'claude.ai', entries: [['[KISI_1]', 'Ada Yılmaz']] }, true);
+    await a.soyle({ type: 'ortu:store-map', host: 'claude.ai', entries: [['[KISI_1]', 'Can Demir']] }, false);
+    a.depo.session['gizli:belgeHarita'] = [['[KISI_ABC_1]', 'Ece Kaya']];
+    assert.deepEqual(await oku(false), ['Can Demir']);
+    assert.deepEqual(await oku(true), ['Ada Yılmaz', 'Ece Kaya']);
+
+    await a.pencere([{ id: 1, incognito: false }, { id: 3, incognito: true }], 2);
+    assert.deepEqual(await oku(true), ['Ada Yılmaz', 'Ece Kaya'], 'başka gizli pencere açıkken silindi');
+    await a.pencere([{ id: 1, incognito: false }], 3);
+    assert.deepEqual(Object.keys(a.depo.session), ['map:claude.ai']);
+});
+
+// ─── Firefox paketi ──────────────────────────────────────────────────────────
+
+test('Firefox manifest\'i Chrome\'unkinden yalnızca gereken yerde ayrılıyor', () => {
+    const { firefoxManifest } = require('./tools/package.js');
+    const f = firefoxManifest(manifest);
+    const fark = [...new Set([...Object.keys(manifest), ...Object.keys(f)])]
+        .filter((k) => JSON.stringify(manifest[k]) !== JSON.stringify(f[k])).sort();
+    assert.deepEqual(fark, ['background', 'browser_specific_settings', 'minimum_chrome_version']);
+    // Firefox'ta importScripts yok: aynı dosyalar aynı sırada manifest'te olmalı.
+    assert.deepEqual(f.background, { scripts: ['src/i18n.js', 'src/policy.js', 'src/background.js'] });
+    const g = f.browser_specific_settings.gecko;
+    assert.equal(g.id, 'ortu@mecrugu.github.io', 'kimlik mağazaya yüklendikten sonra değişemez');
+    assert.deepEqual(g.data_collection_permissions, { required: ['none'] });
+});
+
+test('koruma özeti: tarayıcı izni kapalıysa ve adres okunamıyorsa "korunuyor" demiyor', () => {
+    const s = { ...ORTU_DEFAULTS };
+    assert.equal(ortuProtectionSummary(s, { host: 'chatgpt.com', kapsamda: false, izinYok: true }).key, 'status.izinYok');
+    assert.equal(ortuProtectionSummary(s, { host: '', kapsamda: false }).key, 'status.notCovered');
+});

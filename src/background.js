@@ -1,4 +1,4 @@
-// Örtü — service worker
+// Örtü — arka plan (Chrome'da service worker, Firefox'ta event page)
 //
 // Görevleri:
 //   • token → gerçek değer haritasını tutmak (chrome.storage.session: yalnızca
@@ -7,11 +7,16 @@
 //   • kullanıcının eklediği ek siteler için content script'i dinamik kaydetmek
 //   • yalnızca "kaç veri maskelendi" sayacını tutmak (içerik asla saklanmaz)
 //
+// Gizli pencereden diske HİÇBİR ŞEY yazılmaz: denetim kaydı ve sayaç dahil.
+// Haritası da ayrı durur ve son gizli pencere kapanınca silinir.
+//
 // Haritanın kalıcı olmaması bilinçli. Diske yazmak, tarayıcı yenilendikten
 // sonra da çözebilmeyi sağlardı ama kişisel veriyi diske indirirdi. Oturum
 // belleği bu iş için yeterli.
 
-importScripts('/src/i18n.js', '/src/policy.js');
+// Firefox'ta importScripts yok; orada bu iki dosyayı manifest yüklüyor
+// (tools/package.js, firefoxManifest).
+if (typeof importScripts === 'function') importScripts('/src/i18n.js', '/src/policy.js');
 
 const MAP_LIMIT = 4000;      // site başına en fazla token
 const SCRIPT_ID = 'ortu-extra';
@@ -115,16 +120,17 @@ function send(tabId, type) {
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     if (!msg || !msg.type) return;
+    const gizli = !!(sender && sender.tab && sender.tab.incognito);
 
     if (msg.type === 'ortu:store-map') {
-        storeMap(msg.host, msg.entries).then(() => respond({ ok: true }));
+        storeMap(msg.host, msg.entries, gizli).then(() => respond({ ok: true }));
         return true;
     }
 
     if (msg.type === 'ortu:get-map') {
         // Belge jetonları yalnızca çözme anında ekleniyor; numaralandırma için
         // istenen haritada işleri yok.
-        getMap(msg.host, msg.belge).then(entries => respond({ entries }));
+        getMap(msg.host, msg.belge, gizli).then(entries => respond({ entries }));
         return true;
     }
 
@@ -134,16 +140,17 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     }
 
     if (msg.type === 'ortu:count') {
-        bump(msg.n).then(total => respond({ total }));
+        bump(msg.n, gizli && sender.tab.id).then(total => respond({ total }));
         return true;
     }
 
     if (msg.type === 'ortu:register-sites') {
-        registerExtraSites().then(() => respond({ ok: true }));
+        ekSiteler([msg.ekle], []).then(() => respond({ ok: true }));
         return true;
     }
 
     if (msg.type === 'ortu:audit') {
+        if (gizli) { respond({ ok: true, n: 0 }); return; }
         appendAudit(msg.rec).then((n) => respond({ ok: true, n }));
         return true;
     }
@@ -183,13 +190,24 @@ async function appendAudit(rec) {
 
 // ─── Token haritası (oturum belleği) ─────────────────────────────────────────
 
-function mapKey(host) {
-    return 'map:' + String(host || '').toLowerCase();
+const GIZLI = 'gizli:';     // yalnızca gizli pencerelere ait anahtarlar
+
+function mapKey(host, gizli) {
+    return (gizli ? GIZLI : '') + 'map:' + String(host || '').toLowerCase();
 }
 
-async function storeMap(host, entries) {
+// Son gizli pencere kapanınca ona ait bellek de gider. Tarayıcı açık kaldıkça
+// oturum belleği durduğu için kendiliğinden silinmezdi.
+chrome.windows.onRemoved.addListener(async (id) => {
+    const acik = await chrome.windows.getAll();
+    if (acik.some((w) => w.incognito && w.id !== id)) return;
+    const hepsi = Object.keys(await chrome.storage.session.get(null)).filter((k) => k.startsWith(GIZLI));
+    if (hepsi.length) await chrome.storage.session.remove(hepsi);
+});
+
+async function storeMap(host, entries, gizli) {
     if (!host || !Array.isArray(entries) || !entries.length) return;
-    const key = mapKey(host);
+    const key = mapKey(host, gizli);
     const store = await chrome.storage.session.get(key);
     const merged = new Map(store[key] || []);
     for (const [token, value] of entries) merged.set(token, value);
@@ -198,25 +216,41 @@ async function storeMap(host, entries) {
     await chrome.storage.session.set({ [key]: trimmed });
 }
 
-async function getMap(host, belge) {
-    const key = mapKey(host);
-    const store = await chrome.storage.session.get([key, 'belgeHarita']);
+async function getMap(host, belge, gizli) {
+    const key = mapKey(host, gizli);
+    const store = await chrome.storage.session.get([key, 'belgeHarita', GIZLI + 'belgeHarita']);
     const site = store[key] || [];
     // Belge sayfasında maskelenen bir dosyanın cevabı herhangi bir sitede gelebilir.
-    return belge ? site.concat(store.belgeHarita || []) : site;
+    // Chrome belge sayfasını hep normal pencerede açtığı için gizli pencere ikisine
+    // de bakar; normal pencere gizli olanı hiç görmez.
+    if (!belge) return site;
+    return site.concat(store.belgeHarita || [], (gizli && store[GIZLI + 'belgeHarita']) || []);
 }
 
 // ─── Sayaç ───────────────────────────────────────────────────────────────────
 
-async function bump(n) {
+async function bump(n, gizliSekme) {
     const count = Number(n) || 0;
     if (count <= 0) return 0;
+    if (gizliSekme) {
+        const ad = GIZLI + 'toplam';
+        const total = ((await chrome.storage.session.get(ad))[ad] || 0) + count;
+        await chrome.storage.session.set({ [ad]: total });
+        rozet(total, gizliSekme);
+        return total;
+    }
     const { maskedTotal = 0 } = await chrome.storage.local.get('maskedTotal');
     const total = maskedTotal + count;
     await chrome.storage.local.set({ maskedTotal: total });
-    chrome.action.setBadgeText({ text: total > 999 ? '999+' : String(total) });
-    chrome.action.setBadgeBackgroundColor({ color: '#00FF66' });
+    rozet(total);
     return total;
+}
+
+function rozet(total, tabId) {
+    const yer = tabId ? { tabId } : {};
+    chrome.action.setBadgeText({ text: total > 999 ? '999+' : String(total), ...yer });
+    chrome.action.setBadgeBackgroundColor({ color: '#2E3A86', ...yer });
+    if (chrome.action.setBadgeTextColor) chrome.action.setBadgeTextColor({ color: '#FFFFFF', ...yer });
 }
 
 // ─── Ek siteler ──────────────────────────────────────────────────────────────
@@ -225,6 +259,27 @@ async function bump(n) {
 // değil: kullanıcının kendi bankasında yazdığı veriyi maskelemek anlamsız,
 // veri zaten ait olduğu yere gidiyor. Tez şu: veriyi ÜÇÜNCÜ TARAF bir yapay
 // zekâya taşırken koru. Başka site eklemek isteyen izni çalışma anında verir.
+
+// extraSites'a yalnızca burası yazıyor. Firefox izin penceresini açarken
+// popup'ı kapatabiliyor; popup'ın devam satırı o zaman hiç çalışmıyor ve izin
+// verilmiş ama kaydedilmemiş bir site kalıyordu. İzin olayını dinlemek iki
+// tarayıcıda da işi tamamlıyor. Aynı ek iki yoldan gelebilir; sıra tek.
+let ekSira = Promise.resolve();
+function ekSiteler(ekle, cikar) {
+    ekSira = ekSira.catch(() => {}).then(async () => {
+        const { extraSites = [] } = await chrome.storage.local.get('extraSites');
+        const yeni = [...new Set([...extraSites, ...ekle.filter(Boolean)])].filter((h) => !cikar.includes(h));
+        if (yeni.join() !== extraSites.join()) await chrome.storage.local.set({ extraSites: yeni });
+        await registerExtraSites();
+    });
+    return ekSira;
+}
+// Yalnızca popup'ın istediği biçim: "https://*.ornek.com/*". Kullanıcı tarayıcı
+// ayarından "bütün siteler" iznini açarsa bu bir site eklemek sayılmaz.
+const ekKonaklar = (p) => ((p && p.origins) || [])
+    .map((o) => (/^https:\/\/\*\.([^/*]+)\/\*$/.exec(o) || [])[1]).filter(Boolean);
+chrome.permissions.onAdded.addListener((p) => { const h = ekKonaklar(p); if (h.length) ekSiteler(h, []); });
+chrome.permissions.onRemoved.addListener((p) => { const h = ekKonaklar(p); if (h.length) ekSiteler([], h); });
 
 async function registerExtraSites() {
     const { extraSites = [] } = await chrome.storage.local.get('extraSites');

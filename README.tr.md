@@ -1,4 +1,4 @@
-# Örtü — Chrome eklentisi
+# Örtü — Chrome ve Firefox eklentisi
 
 [English](README.md) · **Türkçe**
 
@@ -28,11 +28,11 @@ aynı işi sohbetten ayrılmadan yapar.
   silinir.
 - **İsteğe bağlı uyum taraması** — GDPR ve AB Yapay Zeka Yasası için 31 kural.
   Varsayılan olarak kapalı.
-- **292 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
+- **302 otomatik test** — birim, DOM, değişmez ve rastgele üreteç testleri;
   ayrıca gerçek ProseMirror, Lexical ve Quill editörleriyle uçtan uca koşum.
 
-> **Durum:** v1.2.2. Chrome Web Store'a henüz yüklenmedi, elle "paketlenmemiş
-> öğe" olarak kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
+> **Durum:** v1.3.0. Chrome Web Store'a ve addons.mozilla.org'a henüz yüklenmedi, elle
+> kurulur. Aşağıdaki **Bilinen sınırlar** bölümünü okumadan güvenme:
 > tespit kural ve sözlük tabanlı, her kişisel veriyi yakalamayı garanti etmez.
 >
 > Gizlilik politikası: <https://mecrugu.github.io/ortu-chrome/> (TR / EN / ES)
@@ -116,9 +116,11 @@ Modlar: **Önce sor** (varsayılan) · **Sessiz** (sormadan maskeler, "geri al"
 
 ## Kurulum
 
+### Chrome, Edge ve diğer Chromium tarayıcılar
+
 Hazır paketle:
 
-1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-….zip` dosyasını indir ve aç.
+1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-1.3.0.zip` dosyasını indir ve aç.
 2. Chrome'da `chrome://extensions` sayfasını aç, sağ üstten **Geliştirici modu**nu
    etkinleştir.
 3. **Paketlenmemiş öğe yükle** de ve açtığın klasörü seç. Klasörü silme, Chrome
@@ -129,17 +131,49 @@ Kaynaktan:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # beş takımda 237 test, bağımlılık yok
+npm test          # beş takımda 242 test, bağımlılık yok
 ```
 
 Chrome'da: `chrome://extensions` → **Geliştirici modu** aç → **Paketlenmemiş öğe
 yükle** → bu klasörü seç. Build adımı yok; `engine/` ve `icons/` depoda hazır.
 
+### Firefox (142 ve sonrası)
+
+Firefox yalnızca Mozilla'nın imzaladığı eklentileri kalıcı kurar. Örtü
+addons.mozilla.org'da onaylanana kadar geçici olarak denenebilir:
+
+1. [Son sürümden](https://github.com/mecrugu/ortu-chrome/releases/latest) `ortu-firefox-1.3.0.zip` dosyasını indir.
+2. `about:debugging#/runtime/this-firefox` sayfasını aç, **Geçici eklenti yükle** de.
+3. Zip dosyasını seç. Firefox kapanınca eklenti kalkar.
+
+Firefox'ta bir eklentinin siteye erişimini istediğin an kapatabilirsin. Desteklenen bir
+sitede kapalıysa popup orada hiçbir şeyin denetlenmediğini söyler ve izni geri açmayı
+önerir.
+
+### Gizli pencereler
+
+Tarayıcılar, sen izin verene kadar eklentileri gizli pencerede çalıştırmaz. Firefox'ta
+`about:addons` → Örtü → **Gizli pencerelerde çalıştır**, Chrome'da `chrome://extensions` →
+Örtü → **Ayrıntılar** → **Gizli modda izin ver**. Örtü gizli pencereden diske hiçbir şey
+yazmaz: ne denetim kaydı ne sayaç. O pencerelerin token haritası bellekte ayrı durur ve
+son gizli pencere kapanınca silinir.
+
+### Tor Browser
+
+Örtü'nün Tor sürümü yok ve Tor Browser'a kurulması önerilmez. Tor Projesi eklenti
+kurulmamasını öneriyor, çünkü eklentiler seni diğer kullanıcılardan ayırt edilebilir
+kılabilir. Metni normal tarayıcında Örtü'nün belge sayfasında maskele, Tor Browser'a
+yalnızca maskeli metni yapıştır.
+
+### Paketleri üretmek
+
 İkonları yeniden üretmek için `npm run icons` (bağımlılık gerekmez, PNG elle
 kodlanır).
 
-Chrome Web Store paketi için `npm run package`: yalnızca eklentinin çalışması
-için gereken dosyaları alan `ortu-<sürüm>.zip` üretir — 33 dosya, ~580 KB (çoğu PDF okuyucu).
+`npm run package`, Chrome için `ortu-<sürüm>.zip`, Firefox için `ortu-firefox-<sürüm>.zip`
+üretir. Kod aynı; yalnızca manifest farklı ve Chrome'unkinden üretiliyor. İkisi de
+yalnızca eklentinin çalışması için gereken dosyaları taşır: 41 dosya, ~710 KB (çoğu PDF
+okuyucu).
 Testler, araçlar, changelog'lar ve `docs/` dışarıda kalır.
 
 ## Ayarlar
@@ -222,7 +256,7 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
 - Bütün analiz yerelde çalışır. **Ağ isteği yok** — bir test Örtü'nün kendi
   dosyalarında `fetch`/`XMLHttpRequest`/`WebSocket`/`EventSource`/`sendBeacon`
   olmadığını denetliyor. Eklentinin sayfalarında dışarı bağlantı ayrıca
-  `connect-src 'none'` ile kapalı; bunu Chrome uygular.
+  `connect-src 'none'` ile kapalı; bunu tarayıcı uygular.
 - Tek üçüncü taraf kod, PDF okumak için `vendor/pdfjs/` (Mozilla pdf.js 5.4.624,
   Apache-2.0, değiştirilmeden). Yalnızca belge sayfasında yükleniyor. İki yazı
   tipi, Atkinson Hyperlegible Next ve Source Serif 4 (SIL OFL 1.1), Latin
@@ -230,7 +264,8 @@ origin için dinamik kaydedilir (`chrome.storage.local` → `extraSites`).
   gezdiğin sitelere hiçbir dosya açılmıyor.
 - Token → gerçek değer haritası `chrome.storage.session` içinde tutulur:
   **yalnızca bellekte**, diske yazılmaz, tarayıcı kapanınca silinir, popup'tan
-  temizlenebilir.
+  temizlenebilir. Gizli pencerelerin haritası ayrıdır, son gizli pencere kapanınca
+  silinir; kalıcı depoya hiçbir şey bırakmaz.
 - Kalıcı depoda (`chrome.storage.local`) yalnızca `settings`, `maskedTotal`,
   `extraSites` ve isteğe bağlı `auditLog` var. Bir test başka anahtar
   yazılmadığını denetliyor. Sayaç yalnızca *kaç veri maskelendi* toplamını
@@ -316,7 +351,7 @@ src/dil.css              Sayfaların ortak renk, yazı ve kelime görünümü
 src/sans.woff2, yazi.js  Arayüz yazı tipi (yazi.js dosyadan üretilir)
 src/serif.woff2          Belge yazı tipi
 src/tablet.svg, zarf.svg Kültepe'nin zarflı tabletlerinden esinle çizimler
-src/background.js        Service worker: token haritası, menü, kısayol, denetim kaydı
+src/background.js        Arka plan (service worker / event page): token haritası, menü, kısayol, denetim kaydı
 src/popup.html/.js       Ayarlar ve "Dene" alanı
 src/welcome.html/.js     İlk açılış tanıtımı
 src/belge.html/.js       Belge maskeleme ve cevabı geri çevirme sayfası
@@ -325,7 +360,7 @@ engine/belge-*.js        Belge okuma, belge boyunca maskeleme, Word yazma (ortak
 vendor/pdfjs/            PDF okuyucu (Mozilla pdf.js)
 belge/                   Örtü Belge: Claude masaüstü bağlayıcısı
 tools/make-icons.js      Bağımlılıksız PNG ikon üretici
-tools/package.js         Chrome Web Store zip üretici
+tools/package.js         Chrome ve Firefox zip üretici
 ```
 
 Katmanlar arasındaki sınır bilinçli: `policy.js`, `engine/` ve `i18n.js` DOM'a ve
@@ -341,7 +376,7 @@ mantığı aynı kalır.
 ## Test
 
 ```
-npm test              # beş takımda 237 test, bağımlılık yok
+npm test              # beş takımda 242 test, bağımlılık yok
 npm i -D jsdom
 npm run test:dom      # 60 DOM testi
 ```

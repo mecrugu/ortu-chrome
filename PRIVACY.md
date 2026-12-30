@@ -1,15 +1,16 @@
 # Örtü — Gizlilik Politikası
 
-**Son güncelleme:** 23 Aralık 2026
-**Sürüm:** 1.2.2
+**Son güncelleme:** 31 Aralık 2026
+**Sürüm:** 1.3.0
 
 ## Kısa cevap
 
 Örtü hiçbir veri toplamaz, hiçbir yere göndermez ve hiçbir sunucusu yoktur.
 Tüm işlem tarayıcınızın içinde gerçekleşir.
 
-Bu politika, GDPR (AB 2016/679) ve Chrome Web Store Kullanıcı Verileri
-Politikası uyarınca hazırlanmıştır.
+Bu politika, GDPR (AB 2016/679), Chrome Web Store Kullanıcı Verileri
+Politikası ve Mozilla Eklenti Politikaları gözetilerek hazırlanmıştır. Chrome ve
+Firefox sürümleri için aynen geçerlidir.
 
 ---
 
@@ -56,6 +57,12 @@ sekmesinin belleğinde (sayfanın erişemediği yalıtık alanda) durur ve sekme
 kapanınca silinir; numaralamanın mesajlar arasında sürmesi için gereklidir. Popup'taki "Token haritasını sil"
 düğmesiyle istediğiniz an elle de silebilirsiniz.
 
+**Gizli pencereler.** Tarayıcı, siz izin vermedikçe Örtü'yü gizli pencerede
+çalıştırmaz. İzin verirseniz gizli pencereden diske hiçbir şey yazılmaz: denetim
+kaydı tutulmaz, sayaç artmaz. O pencerelerin token haritası bellekte ayrı tutulur ve
+son gizli pencere kapanınca silinir. Yalnızca sizin bilerek değiştirdiğiniz ayarlar
+(örneğin eklediğiniz bir site) saklanır.
+
 **Denetim kaydı içerik barındırmaz.** Varsayılan olarak kapalıdır. Açarsanız
 yalnızca şunlar saklanır: zaman damgası, site adı, sağlayıcı adı, işlem türü
 (gönderim/yapıştırma), tespit edilen veri **türleri ve sayıları**, GDPR ve
@@ -85,6 +92,7 @@ başka hiçbir dosyaya erişemez; yalnızca sizin bıraktığınızı okur.
 |---|---|
 | `storage` | Ayarlarınızı ve oturumluk token haritasını saklamak |
 | `contextMenus` | Sağ tık menüsüne "Alanı maskele" ve "Token'ları çöz" eklemek |
+| `activeTab` | Eklenti düğmesine bastığınızda açık sekmenin adresini okuyup o sitede korunup korunmadığınızı söylemek |
 | `scripting` | Sizin elle eklediğiniz ek sitelere içerik betiği kaydetmek |
 | Site erişimi (12 yapay zeka sitesi) | Metni gönderilmeden önce denetlemek |
 | `optional_host_permissions` | Yalnızca siz "Bu siteyi ekle" dediğinizde, o an izin istemek |
@@ -111,8 +119,9 @@ işleme uygulamalarını kontrol edemez.
 kullanılmasını gerektiren bir işleme faaliyeti bulunmamaktadır. Cihazınızda
 saklanan tüm veriler zaten sizin kontrolünüzdedir:
 
-- **Erişim:** `chrome://extensions` → Örtü → "Service worker" → Konsol, veya
-  popup'tan denetim kaydını JSON/CSV olarak indirin.
+- **Erişim:** Popup'tan denetim kaydını JSON/CSV olarak indirin. Depodaki her şeyi
+  görmek için Chrome'da `chrome://extensions` → Örtü → "Service worker",
+  Firefox'ta `about:debugging` → Örtü → "İncele".
 - **Silme:** Popup'tan "Token haritasını sil" ve "Kaydı sil"; ya da eklentiyi
   kaldırmak tüm verileri siler.
 - **Taşınabilirlik:** Denetim kaydı JSON ve CSV olarak dışa aktarılabilir.

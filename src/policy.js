@@ -174,12 +174,17 @@ function ortuMigrate(settings) {
 function ortuProtectionSummary(settings, yer) {
     const s = ortuMigrate(settings);
     if (!s.enabled) return { level: 'kapali', key: 'status.off', text: 'Örtü kapalı' };
-    if (yer && yer.host) {
+    if (yer) {
+        if (yer.izinYok) {
+            return { level: 'disarida', key: 'status.izinYok',
+                     text: 'Tarayıcı Örtü\'ye bu sitede izin vermiyor. Burada hiçbir şey denetlenmiyor' };
+        }
+        // Adresi okunamayan sayfa da (tarayıcının kendi sayfaları) kapsam dışı.
         if (yer.kapsamda === false) {
             return { level: 'disarida', key: 'status.notCovered',
                      text: 'Bu site kapsam dışında. Burada hiçbir şey denetlenmiyor' };
         }
-        if (!ortuSiteEnabled(s, yer.host)) {
+        if (yer.host && !ortuSiteEnabled(s, yer.host)) {
             return { level: 'kapali', key: 'status.siteOff',
                      text: 'Örtü bu sitede kapalı. Burada hiçbir şey denetlenmiyor' };
         }

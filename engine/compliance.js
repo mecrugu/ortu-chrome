@@ -936,6 +936,13 @@ function ortuComplianceSummary(report) {
 // İçerik BARINDIRMAYAN denetim kaydı satırı. Kurumsal modda background.js
 // bunu saklar. Hiçbir alanda metin veya veri değeri yoktur; yalnızca tür,
 // sayı ve hukuki bayraklar.
+// GDPR taraması kapalıyken de "hangi türden kaç tane" sorusu cevapsız kalmasın.
+function turSay(findings) {
+    const say = new Map();
+    for (const f of findings || []) say.set(f.entity, (say.get(f.entity) || 0) + 1);
+    return [...say].map(([entity, count]) => ({ entity, count }));
+}
+
 function ortuComplianceRecord(report, meta) {
     if (!report) return null;
     const m = meta || {};
@@ -943,11 +950,12 @@ function ortuComplianceRecord(report, meta) {
     return {
         ts: m.ts || Date.now(),
         host: report.host || null,
-        provider: (a && a.service && a.service.provider) || (g && g.transfer && g.transfer.provider) || null,
+        provider: (a && a.service && a.service.provider) || (g && g.transfer && g.transfer.provider)
+            || (ortuProviderFor(report.host) || {}).name || null,
         action: m.action || null,              // 'paste' | 'send' | 'field'
         masked: typeof m.masked === 'number' ? m.masked : null,
         kept: typeof m.kept === 'number' ? m.kept : null,
-        entities: g ? g.identifiers.map((i) => ({ entity: i.entity, count: i.count, kind: i.kind })) : [],
+        entities: g ? g.identifiers.map((i) => ({ entity: i.entity, count: i.count, kind: i.kind })) : turSay(m.findings),
         gdpr: g ? {
             risk: g.risk,
             specialCategories: g.specialCategories.map((s) => s.code),

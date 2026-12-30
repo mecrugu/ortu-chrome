@@ -345,9 +345,10 @@
     // Kurumsal denetim kaydı. İÇERİK TAŞIMAZ — ortuComplianceRecord yalnızca
     // tür, sayı ve madde numarası üretir; testle de doğrulanıyor.
     function logCompliance(rep, meta) {
-        if (!settings.auditLog || !rep) return;
+        if (!settings.auditLog) return;
         try {
-            const rec = ortuComplianceRecord(rep, meta);
+            // Taramalar kapalıysa rapor yok; kayıt yine tür ve sayıyla tutulur.
+            const rec = ortuComplianceRecord(rep || { host }, meta);
             if (rec) mesaj({ type: 'ortu:audit', rec });
         } catch (_) { /* kayıt başarısız olursa akış bozulmaz */ }
     }
@@ -405,7 +406,7 @@
             (async () => {
                 if (!await writeValue(el, masked.text)) return writeFailed(masked.text);
                 bump(findings.length);
-                logCompliance(rep, { action: 'send', masked: findings.length, kept: 0 });
+                logCompliance(rep, { action: 'send', masked: findings.length, kept: 0, findings });
                 // Otomatik modda panel açılmıyor ama uyum bulgusu varsa bildirimde
                 // anılıyor; yoksa kullanıcı yükümlülükten hiç haberdar olmaz.
                 const note = compSummary(rep);
@@ -426,7 +427,7 @@
                 // maskelenmiş sanıp gerçek metni göndermemeli.
                 if (!await writeValue(el, masked.text)) return writeFailed(masked.text);
                 bump(findings.length - kept.size);
-                logCompliance(rep, { action: 'send', masked: findings.length - kept.size, kept: kept.size });
+                logCompliance(rep, { action: 'send', masked: findings.length - kept.size, kept: kept.size, findings });
                 setTimeout(() => resume(el), 30);
             },
             onRaw: () => resume(el),
@@ -540,7 +541,7 @@
                 // kullanıcı boş alana bakarken başarı bildirimi görüyordu.
                 if (!await insertAtCursor(el, masked.text)) return writeFailed(masked.text, true);
                 bump(findings.length);
-                logCompliance(rep, { action: 'paste', masked: findings.length, kept: 0 });
+                logCompliance(rep, { action: 'paste', masked: findings.length, kept: 0, findings });
                 ORTU_UI.toast(findings.length + T('toast.masked'), T('toast.undo'), () => {
                     // Yalnızca yapıştırılan parça geri alınır. Metin satır
                     // ortasına girmiş ya da ardından yazılmış olabilir.
@@ -562,7 +563,7 @@
                 storeMap(masked.map);
                 if (!await insertAtCursor(el, masked.text)) return writeFailed(masked.text, true);
                 bump(findings.length - kept.size);
-                logCompliance(rep, { action: 'paste', masked: findings.length - kept.size, kept: kept.size });
+                logCompliance(rep, { action: 'paste', masked: findings.length - kept.size, kept: kept.size, findings });
             },
             onRaw: () => insertAtCursor(el, text),
         });
@@ -658,7 +659,7 @@
                 storeMap(masked.map);
                 if (!await writeValue(target, masked.text)) return writeFailed(masked.text, true);
                 bump(findings.length - kept.size);
-                logCompliance(rep, { action: 'field', masked: findings.length - kept.size, kept: kept.size });
+                logCompliance(rep, { action: 'field', masked: findings.length - kept.size, kept: kept.size, findings });
             },
             onRaw: () => { },
         });

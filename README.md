@@ -1,4 +1,4 @@
-# Örtü — Chrome extension
+# Örtü — Chrome and Firefox extension
 
 **English** · [Türkçe](README.tr.md)
 
@@ -28,11 +28,11 @@ the real names on the same page. If you use the Claude desktop app,
   browser closes.
 - **Optional compliance scanning** — 31 rules for the GDPR and the EU AI Act.
   Off by default.
-- **292 automated tests** — unit, DOM, invariant and fuzz suites, plus
+- **302 automated tests** — unit, DOM, invariant and fuzz suites, plus
   end-to-end runs against real ProseMirror, Lexical and Quill editors.
 
-> **Status:** v1.2.2. Not on the Chrome Web Store yet; installs as an unpacked
-> extension. Read **Known limits** below before trusting it: detection is rule-
+> **Status:** v1.3.0. Not on the Chrome Web Store or addons.mozilla.org yet, so it is
+> installed by hand. Read **Known limits** below before trusting it: detection is rule-
 > and dictionary-based and does not guarantee that every piece of personal data
 > is caught.
 >
@@ -119,9 +119,11 @@ undo) · **Off**.
 
 ## Install
 
+### Chrome, Edge and other Chromium browsers
+
 With the ready-made package:
 
-1. Download `ortu-….zip` from the [latest release](https://github.com/mecrugu/ortu-chrome/releases/latest) and unzip it.
+1. Download `ortu-1.3.0.zip` from the [latest release](https://github.com/mecrugu/ortu-chrome/releases/latest) and unzip it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode** (top right).
 3. Choose **Load unpacked** and pick the unzipped folder. Keep the folder: Chrome
    runs the extension from there.
@@ -131,18 +133,50 @@ From source:
 ```
 git clone https://github.com/mecrugu/ortu-chrome.git
 cd ortu-chrome
-npm test          # 237 tests across five suites, no dependencies
+npm test          # 242 tests across five suites, no dependencies
 ```
 
 In Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked**
 → pick this folder. There is no build step; `engine/` and `icons/` ship in the
 repository.
 
+### Firefox (142 or later)
+
+Firefox only keeps add-ons that Mozilla has signed. Until Örtü is approved on
+addons.mozilla.org, it can be tried temporarily:
+
+1. Download `ortu-firefox-1.3.0.zip` from the [latest release](https://github.com/mecrugu/ortu-chrome/releases/latest).
+2. Open `about:debugging#/runtime/this-firefox` and choose **Load Temporary Add-on**.
+3. Pick the zip file. Firefox removes it when it closes.
+
+In Firefox you can switch off an extension's access to any site. If that happens on a
+supported site, the popup says that nothing is being checked there and offers to turn
+access back on.
+
+### Private windows
+
+Browsers keep extensions out of private windows until you allow them: in Firefox under
+`about:addons` → Örtü → **Run in Private Windows**, in Chrome under
+`chrome://extensions` → Örtü → **Details** → **Allow in Incognito**. Örtü writes
+nothing from a private window to disk: no audit log, no counter. The token map of private
+windows is kept apart in memory and is deleted when the last one closes.
+
+### Tor Browser
+
+There is no Tor version, and installing Örtü in Tor Browser is not recommended. The Tor
+Project advises against adding extensions, because they can make you easier to tell apart
+from other users. Mask the text on Örtü's document page in your normal browser and paste
+only the masked text into Tor Browser.
+
+### Building the packages
+
 To regenerate the icons: `npm run icons` (no dependencies; the PNGs are encoded
 by hand).
 
-To build a Chrome Web Store package: `npm run package` produces
-`ortu-<version>.zip` with only the files the extension needs — 33 files, ~580 KB (mostly the PDF reader).
+`npm run package` produces `ortu-<version>.zip` for Chrome and
+`ortu-firefox-<version>.zip` for Firefox. The code is the same; only the manifest differs,
+and it is generated from Chrome's. Each has just the files the extension needs: 41 files,
+~710 KB (mostly the PDF reader).
 Tests, tooling, changelogs and `docs/` stay out.
 
 ## Settings
@@ -226,7 +260,7 @@ permission back.
 - All analysis runs locally. **No network requests** — a test checks that Örtü's
   own files contain no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or
   `sendBeacon` call. Outgoing connections from the extension's pages are also
-  blocked with `connect-src 'none'`, which Chrome enforces.
+  blocked with `connect-src 'none'`, which the browser enforces.
 - The only third-party code is `vendor/pdfjs/`, for reading PDFs (Mozilla pdf.js
   5.4.624, Apache-2.0, unmodified). It loads on the document page only. Two
   typefaces, Atkinson Hyperlegible Next and Source Serif 4 (SIL OFL 1.1), are
@@ -234,7 +268,8 @@ permission back.
   sites you visit.
 - The token-to-value map lives in `chrome.storage.session`: **memory only**,
   never written to disk, cleared when the browser closes, and clearable from the
-  popup.
+  popup. Private windows have their own map, deleted when the last one closes, and
+  leave nothing in persistent storage.
 - Persistent storage (`chrome.storage.local`) holds only `settings`,
   `maskedTotal`, `extraSites` and the opt-in `auditLog`. A test checks no other
   key is written. The counter holds only *how many values were masked*; no
@@ -322,7 +357,7 @@ src/dil.css              Shared colours, type and word styles for the pages
 src/sans.woff2, yazi.js  Interface typeface (yazi.js is generated from the file)
 src/serif.woff2          Document typeface
 src/tablet.svg, zarf.svg Drawings after the tablets in clay envelopes from Kültepe
-src/background.js        Service worker: token map, menus, shortcuts, audit log
+src/background.js        Background (service worker / event page): token map, menus, shortcuts, audit log
 src/popup.html/.js       Settings and the "Try it" box
 src/welcome.html/.js     First-run walkthrough
 src/belge.html/.js       Page for masking documents and restoring answers
@@ -331,7 +366,7 @@ engine/belge-*.js        Document reading, document-wide masking, Word output (s
 vendor/pdfjs/            PDF reader (Mozilla pdf.js)
 belge/                   Örtü Belge: the Claude desktop connector
 tools/make-icons.js      Dependency-free PNG icon generator
-tools/package.js         Chrome Web Store zip builder
+tools/package.js         Chrome and Firefox zip builder
 ```
 
 The boundary between the layers is deliberate: `policy.js`, `engine/` and
@@ -348,7 +383,7 @@ there is no build step. To grow the engine you add entries to the sets in
 ## Tests
 
 ```
-npm test              # 237 tests across five suites, no dependencies
+npm test              # 242 tests across five suites, no dependencies
 npm i -D jsdom
 npm run test:dom      # 60 DOM tests
 ```

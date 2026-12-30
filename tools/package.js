@@ -1,5 +1,9 @@
-// Chrome Web Store paketi:  node tools/package.js
+// Mağaza paketleri:  node tools/package.js
 //
+//   ortu-<sürüm>.zip          Chrome Web Store
+//   ortu-firefox-<sürüm>.zip  addons.mozilla.org
+//
+// Kod ortak, yalnızca manifest farklı; Firefox'unki burada üretiliyor.
 // Mağazaya YALNIZCA eklentinin çalışması için gereken dosyalar gider.
 // node_modules, testler, koşum takımları, changelog'lar ve docs/ dışarıda
 // kalır — hem paket küçülür hem inceleme yüzeyi daralır.
@@ -8,12 +12,41 @@
 // paketlenecek dosyalar tek tek sayılıyor, klasör süpürülmüyor.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const CIKTI = path.join(ROOT, `ortu-${manifest.version}.zip`);
+
+// Chrome manifest'inden Firefox manifest'i. İzinler ve site listesi aynen
+// kalıyor (test-invariants.js bunu denetliyor).
+function firefoxManifest(m) {
+    const f = structuredClone(m);
+    delete f.minimum_chrome_version;
+    // Firefox'ta service worker yok. background.js'in importScripts ile aldığı
+    // dosyalar burada sırayla veriliyor.
+    f.background = { scripts: [...arkaPlanBagimli(m), m.background.service_worker] };
+    f.browser_specific_settings = {
+        gecko: {
+            // Mağazaya bir kez yüklendikten sonra DEĞİŞTİRİLEMEZ.
+            id: 'ortu@mecrugu.github.io',
+            strict_min_version: '142.0',
+            // Örtü hiçbir veri toplamıyor ve göndermiyor. Mozilla bu beyanı şart koşuyor.
+            data_collection_permissions: { required: ['none'] },
+        },
+    };
+    return f;
+}
+
+function arkaPlanBagimli(m) {
+    const bg = fs.readFileSync(path.join(ROOT, m.background.service_worker), 'utf8');
+    return [...bg.matchAll(/importScripts\(([^)]*)\)/g)]
+        .flatMap((x) => [...x[1].matchAll(/['"]\/?([^'"]+)['"]/g)].map((q) => q[1]));
+}
+
+module.exports = { firefoxManifest };
+if (require.main !== module) return;
 
 // Manifest'in adını andığı her dosya + ikonlar + diller.
 const girenler = new Set(['manifest.json']);
@@ -33,10 +66,7 @@ for (const f of ['src/popup.js', 'src/welcome.html', 'src/welcome.js',
                  'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'vendor/pdfjs/LICENSE']) girenler.add(f);
 
 // background.js importScripts ile ne yüklüyorsa o da girmeli.
-const bg = fs.readFileSync(path.join(ROOT, manifest.background.service_worker), 'utf8');
-for (const m of bg.matchAll(/importScripts\(([^)]*)\)/g)) {
-    for (const q of m[1].matchAll(/['"]\/?([^'"]+)['"]/g)) girenler.add(q[1]);
-}
+for (const f of arkaPlanBagimli(manifest)) girenler.add(f);
 
 // popup.html ve welcome.html'in çağırdığı betikler. Yollar sayfaya göre
 // göreli olabiliyor ("../engine/detect.js") ya da kök göreli ("/src/i18n.js");
@@ -63,9 +93,22 @@ if (eksik.length) {
     process.exit(1);
 }
 
-fs.rmSync(CIKTI, { force: true });
-execFileSync('zip', ['-q', '-X', CIKTI, ...liste], { cwd: ROOT });
+function paketle(cikti, kok) {
+    fs.rmSync(cikti, { force: true });
+    execFileSync('zip', ['-q', '-X', cikti, ...liste], { cwd: kok });
+    console.log(`${path.basename(cikti)} — ${liste.length} dosya, ${(fs.statSync(cikti).size / 1024).toFixed(1)} KB`);
+}
 
-const boyut = fs.statSync(CIKTI).size;
-console.log(`${path.basename(CIKTI)} — ${liste.length} dosya, ${(boyut / 1024).toFixed(1)} KB\n`);
-for (const f of liste) console.log('  ' + f);
+paketle(path.join(ROOT, `ortu-${manifest.version}.zip`), ROOT);
+
+// Firefox: aynı dosyalar geçici klasöre, üstüne kendi manifest'i.
+const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'ortu-fx-'));
+for (const f of liste) {
+    fs.mkdirSync(path.dirname(path.join(gecici, f)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, f), path.join(gecici, f));
+}
+fs.writeFileSync(path.join(gecici, 'manifest.json'), JSON.stringify(firefoxManifest(manifest), null, 2) + '\n');
+paketle(path.join(ROOT, `ortu-firefox-${manifest.version}.zip`), gecici);
+fs.rmSync(gecici, { recursive: true });
+
+console.log('\n' + liste.map((f) => '  ' + f).join('\n'));

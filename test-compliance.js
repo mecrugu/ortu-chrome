@@ -286,6 +286,17 @@ test('kayıt satırı sağlayıcı ve aktarım bilgisini taşıyor', () => {
     assert.strictEqual(rec.gdpr.transfer.adequacy, 'none');
 });
 
+test('taramalar kapalıyken de denetim kaydı tür ve sayı tutuyor, değer tutmuyor', () => {
+    // Kullanıcı yalnızca "Denetim kaydı tut"u açınca hiçbir şey kaydedilmiyordu.
+    const t = 'Ahmet Yılmaz ile Ayşe Kaya, TC 10000000146.';
+    const rec = C.ortuComplianceRecord({ host: 'claude.ai' },
+        { action: 'send', masked: 3, kept: 0, findings: detect(t) });
+    assert.strictEqual(rec.provider, 'Anthropic');
+    assert.deepEqual(rec.entities.find((e) => e.entity === 'KISI'), { entity: 'KISI', count: 2 });
+    assert.strictEqual(rec.gdpr, null);
+    for (const s of ['Ahmet', 'Ayşe', '10000000146']) assert.ok(!JSON.stringify(rec).includes(s));
+});
+
 // ─── Şapkasız yazım ─────────────────────────────────────────────────────────
 //
 // Kullanıcıların önemli bir kısmı Türkçe karakter kullanmadan yazıyor.
